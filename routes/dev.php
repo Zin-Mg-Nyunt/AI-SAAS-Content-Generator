@@ -18,6 +18,10 @@ Route::middleware(PreviewPersona::class)
     ->prefix('dev/ui')
     ->name('dev.ui.')
     ->group(function () {
-        Route::inertia('/', 'dev/UiPreview')->name('index');
-        Route::inertia('admin', 'admin/dev/UiPreview')->name('admin');
+        Route::inertia('/', 'dev/Index')->name('index');
+        Route::inertia('components', 'dev/Components')->name('components');
+        Route::inertia('admin/components', 'dev/admin/Components')->name('admin.components');
+
+        // UI phases A1–A12 add one route per screen here, mirroring the real path
+        // (see resources/js/dev/screens.ts) and passing props from app/Dev/Mock.
     });

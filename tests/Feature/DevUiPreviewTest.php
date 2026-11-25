@@ -20,6 +20,7 @@ it('returns 404 for preview urls to guests and signed-in users', function (strin
     $this->actingAs(User::factory()->create())->get($url)->assertNotFound();
 })->with([
     '/dev/ui',
-    '/dev/ui/admin',
+    '/dev/ui/components',
+    '/dev/ui/admin/components',
     '/dev/ui/generate',
 ]);

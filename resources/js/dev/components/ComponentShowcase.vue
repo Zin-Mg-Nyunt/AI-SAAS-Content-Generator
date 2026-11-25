@@ -11,7 +11,7 @@ import { ERROR_TOAST_DURATION_MS } from '@/lib/flashToast';
 import { statusCatalog } from '@/lib/statuses';
 import type { StatusDomain } from '@/lib/statuses';
 
-/** Local-only showcase of the shared components (step 0.4). Removed in Phase 12. */
+/** Preview-only: showcase of the shared components in either shell (D-012). */
 defineProps<{
     shell: 'user' | 'admin';
 }>();
@@ -27,15 +27,19 @@ function showErrorToast(): void {
 </script>
 
 <template>
-    <div class="flex flex-col gap-6">
+    <div class="flex flex-col gap-6" data-preview-only="__PREVIEW_ONLY__">
         <PageHeader
-            title="UI preview"
+            title="Components"
             :description="`Shared components rendered in the ${shell} shell. Local environment only.`"
         >
             <template #actions>
                 <Button variant="outline" as-child>
                     <Link
-                        :href="shell === 'user' ? '/dev/ui/admin' : '/dev/ui'"
+                        :href="
+                            shell === 'user'
+                                ? '/dev/ui/admin/components?as=admin'
+                                : '/dev/ui/components?as=user'
+                        "
                     >
                         Open in {{ shell === 'user' ? 'admin' : 'user' }} shell
                     </Link>

@@ -15,7 +15,7 @@ beforeEach(function () {
 it('shares the default user persona with mock credits', function () {
     $this->get('/dev/ui')
         ->assertInertia(fn (Assert $page) => $page
-            ->component('dev/UiPreview')
+            ->component('dev/Index')
             ->where('auth.user.name', 'Thiri Aung')
             ->where('auth.user.role', 'user')
             ->where('credits.available', 37)
@@ -29,9 +29,9 @@ it('switches persona and maintenance from the query string and remembers them', 
             ->where('auth.user.role', 'admin')
             ->where('preview.maintenance', true));
 
-    $this->get('/dev/ui/admin')
+    $this->get('/dev/ui/admin/components')
         ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/dev/UiPreview')
+            ->component('dev/admin/Components')
             ->where('preview.persona', 'admin')
             ->where('preview.maintenance', true));
 });

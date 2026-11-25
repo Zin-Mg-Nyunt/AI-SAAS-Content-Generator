@@ -14,10 +14,12 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'Welcome':
+            case name === 'dev/Index':
                 return null;
             case name.startsWith('public/'):
                 return PublicLayout;
             case name.startsWith('admin/'):
+            case name.startsWith('dev/admin/'):
                 return AdminLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
@@ -46,3 +48,11 @@ initializeTheme();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();
+
+// Local UI preview toolbar (D-012). `import.meta.env.DEV` is false in production
+// builds, so this dynamic import and the preview code it loads are removed there.
+if (import.meta.env.DEV) {
+    void import('@/dev/toolbar/mountPreviewToolbar').then(
+        ({ mountPreviewToolbar }) => mountPreviewToolbar(),
+    );
+}

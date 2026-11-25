@@ -61,6 +61,35 @@ export default defineConfig({
             denyWarnings: true,
             typeAware: true,
         },
+        overrides: [
+            {
+                // Production code must never import preview-only or test-only code (D-012).
+                files: ['resources/js/**'],
+                excludeFiles: [
+                    'resources/js/dev/**',
+                    'resources/js/pages/dev/**',
+                ],
+                rules: {
+                    'no-restricted-imports': [
+                        'error',
+                        {
+                            patterns: [
+                                {
+                                    group: [
+                                        '@/dev',
+                                        '@/dev/*',
+                                        '@/pages/dev/*',
+                                        '**/tests/**',
+                                    ],
+                                    message:
+                                        'Preview-only (resources/js/dev, pages/dev) and test-only code must not be imported by production code (D-012).',
+                                },
+                            ],
+                        },
+                    ],
+                },
+            },
+        ],
     },
     fmt: {
         printWidth: 80,

@@ -83,6 +83,10 @@ Approved decisions not already recorded in the HLD. HLD decisions (G-_, F-_) liv
     - `composer verify:production` runs the tests, check, production build and build scan locally before every deploy.
     - `php artisan app:verify-production` runs on the server before `artisan up` (env, debug, flag, route list, `/dev/ui` match).
     - Optional: `exclude-from-classmap` for `app/Dev/` with `--classmap-authoritative`.
+- **Implementation notes (A0.4):**
+    - The sentinel is the template attribute `data-preview-only="__PREVIEW_ONLY__"` on every dev Vue component root; a minifier would drop an unused string constant. `tests/Unit/Dev/PreviewSentinelTest.php` enforces it.
+    - The preview toolbar is mounted from `app.ts` through an `import.meta.env.DEV` dynamic import, so production builds exclude it (verified: 0 toolbar files in the build).
+    - The lint rule checks static imports only, not `import()` calls.
 - **Known limits:** mock data written outside the convention isn't detected; source files remain on the server until deleted; checks rely on the server `.env` being correct.
 
 ## D-013 · 2026-11-25 · Keep GitHub Actions as CI only

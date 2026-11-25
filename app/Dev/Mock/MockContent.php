@@ -24,7 +24,7 @@ final class MockContent
             ['Welcome email for new loyalty members', 'Welcome Email', 'MailOpen', 'Email', 'Friendly Expert', 'system', 'en', "Welcome to the Shwe Café family! Here's how your loyalty card works and your first free drink.", '2026-11-03T11:00:00Z'],
             ['Hiring: barista for our Bahan branch', 'Job Description', 'UserRoundSearch', 'Business', 'Professional', 'system', 'en', 'We are looking for a friendly, detail-oriented barista to join our Bahan team.', '2026-10-30T07:10:00Z'],
             ['Thingyan opening hours', 'Facebook Post', 'MessageSquare', 'Social Media', 'Festive', 'system', 'en', 'Happy Thingyan! Our opening hours change from 13–17 April. Stay cool and celebrate safely.', '2026-10-25T05:00:00Z'],
-            ['Google ads for cold brew delivery', 'Google Ad Copy', 'Megaphone', 'Ads', 'Gen Z hype', 'custom', 'en', 'Cold Brew Delivered Fast | Smooth, Never Bitter | Order by 10am', '2026-10-20T09:00:00Z'],
+            ['Google ads for cold brew delivery', 'Google Ads Headlines', 'Megaphone', 'Ads', 'Gen Z hype', 'custom', 'en', 'Cold Brew Delivered Fast | Smooth, Never Bitter | Order by 10am', '2026-10-20T09:00:00Z'],
             ['Blog outline: brewing pour-over at home', 'Blog Outline', 'ListTree', 'Blog', 'Friendly Expert', 'system', 'en', '1. Why pour-over 2. Gear you need 3. Grind size 4. Step-by-step brew 5. Troubleshooting', '2026-10-18T13:30:00Z'],
         ];
 

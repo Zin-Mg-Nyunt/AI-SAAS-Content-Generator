@@ -45,9 +45,12 @@ final class MockCatalog
      */
     public static function activeCategories(): array
     {
+        $categoriesWithActiveTemplates = array_unique(array_column(self::templates(), 'category_id'));
+
         return array_values(array_filter(
             self::categories(),
-            fn (array $category): bool => $category['is_active'] && $category['templates_count'] > 0,
+            fn (array $category): bool => $category['is_active']
+                && in_array($category['id'], $categoriesWithActiveTemplates, true),
         ));
     }
 
@@ -80,27 +83,36 @@ final class MockCatalog
     {
         $categoryNames = [1 => 'Social Media', 2 => 'Blog', 3 => 'E-commerce', 4 => 'Email', 5 => 'Ads', 6 => 'Business', 7 => 'Seasonal'];
 
+        /**
+         * [id, category_id, name, icon, description, active, sort_order]. The first 12 by
+         * sort order are the cards shown before "Show all templates" (landing design).
+         */
         $templates = [
-            [1, 1, 'Facebook Post', 'MessageSquare', 'An engaging Facebook post with a hook, short body and a clear call to action.', true],
-            [2, 1, 'Instagram Caption', 'Image', 'A short, scroll-stopping caption with line breaks and relevant hashtags.', true],
-            [3, 1, 'LinkedIn Post', 'Briefcase', 'A professional post that shares an insight and invites discussion.', true],
-            [4, 1, 'Hashtag Generator', 'Hash', 'A focused set of hashtags grouped by reach and relevance.', true],
-            [5, 2, 'Blog Article Writer', 'Newspaper', 'A structured, SEO-friendly article with headings and a clear takeaway.', true],
-            [6, 2, 'Blog Outline', 'ListTree', 'A section-by-section outline you can expand into a full article.', true],
-            [7, 2, 'SEO Meta Description', 'Search', 'A 150-character meta description that earns the click.', true],
-            [8, 3, 'Product Description', 'ShoppingBag', 'A benefit-led product description with key features and specs.', true],
-            [9, 3, 'Product Title Ideas', 'Tag', 'Ten searchable product titles for marketplaces and online shops.', true],
-            [10, 4, 'Promotional Email', 'Mail', 'A campaign email with subject line, preview text and one clear offer.', true],
-            [11, 4, 'Welcome Email', 'MailOpen', 'A warm onboarding email for new customers or subscribers.', true],
-            [12, 5, 'Google Ad Copy', 'Megaphone', 'Headlines and descriptions that fit Google Ads character limits.', true],
-            [13, 5, 'Facebook Ad Copy', 'Target', 'Primary text, headline and description for a Facebook ad.', true],
-            [14, 6, 'Business Proposal Intro', 'FileText', 'A persuasive opening section for a business proposal.', true],
-            [15, 6, 'Company Announcement', 'Building2', 'A clear internal or public announcement with key details.', true],
-            [16, 6, 'Job Description', 'UserRoundSearch', 'A role description with responsibilities and requirements.', false],
-            [17, 7, 'Thingyan Greeting', 'PartyPopper', 'A festive Thingyan greeting for customers and partners.', false],
+            [1, 1, 'Facebook Post', 'MessageSquare', 'An engaging post with a hook, body and call to action, sized for the feed.', true, 1],
+            [2, 1, 'Instagram Caption', 'Image', 'A short caption with line breaks and relevant hashtags.', true, 2],
+            [3, 1, 'TikTok Video Script', 'Video', 'A 30–60 second script with a strong opening hook and scene cues.', true, 3],
+            [4, 1, 'LinkedIn Post', 'Briefcase', 'A professional post that shares an insight and invites discussion.', true, 4],
+            [5, 1, 'Hashtag Generator', 'Hash', 'A focused set of hashtags grouped by reach and relevance.', true, 13],
+            [6, 2, 'Blog Article Writer', 'Newspaper', 'A structured, SEO-friendly article with headings and a clear takeaway.', true, 5],
+            [7, 2, 'Blog Outline', 'ListTree', 'A section-by-section outline you can expand into a full article.', true, 6],
+            [8, 2, 'SEO Meta Description', 'Search', 'A 150-character meta description that earns the click.', true, 14],
+            [9, 3, 'Product Description', 'ShoppingBag', 'Benefit-led copy for a product page, with key features and specs.', true, 7],
+            [10, 3, 'Product Title Ideas', 'Tag', 'Ten clear, searchable product title options.', true, 8],
+            [11, 4, 'Promotional Email', 'Mail', 'Subject line, preview text and body for a sale or launch email.', true, 9],
+            [12, 4, 'Newsletter Intro', 'Inbox', 'A warm opening paragraph for your weekly or monthly newsletter.', true, 10],
+            [13, 4, 'Welcome Email', 'MailOpen', 'A warm onboarding email for new customers or subscribers.', true, 15],
+            [14, 5, 'Facebook Ad Copy', 'Target', 'Primary text, headline and description for a Meta ad.', true, 11],
+            [15, 5, 'Google Ads Headlines', 'Megaphone', 'Fifteen short headlines within Google Ads character limits.', true, 12],
+            [16, 6, 'Business Proposal Intro', 'Presentation', 'A persuasive opening section for a business proposal.', true, 16],
+            [17, 6, 'Company Announcement', 'Building2', 'A clear internal or public announcement with key details.', true, 17],
+            [18, 6, 'Press Release', 'FileText', 'A news-style release with headline, dateline and boilerplate.', true, 18],
+            [19, 6, 'Job Description', 'UserRoundSearch', 'A role description with responsibilities and requirements.', false, 19],
+            [20, 7, 'Thingyan Greeting', 'PartyPopper', 'A festive Thingyan greeting for customers and partners.', false, 20],
         ];
 
-        return array_values(array_map(fn (array $row): array => [
+        usort($templates, fn (array $a, array $b): int => $a[6] <=> $b[6]);
+
+        return array_map(fn (array $row): array => [
             'id' => $row[0],
             'slug' => str($row[2])->slug()->toString(),
             'name' => $row[2],
@@ -112,9 +124,9 @@ final class MockCatalog
                 .'Follow the requested tone and language. Use clear Markdown structure. '
                 .'Do not add a preamble or explain what you are doing.',
             'is_active' => $row[5],
-            'sort_order' => $row[0],
+            'sort_order' => $row[6],
             'updated_at' => sprintf('2026-11-%02dT09:%02d:00Z', 1 + ($row[0] % 20), $row[0] * 3 % 60),
-        ], $templates));
+        ], $templates);
     }
 
     /**

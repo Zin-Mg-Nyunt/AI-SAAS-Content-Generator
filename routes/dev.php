@@ -12,7 +12,10 @@
 */
 
 use App\Dev\Http\PreviewPersona;
+use App\Dev\Mock\MockLanding;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::middleware(PreviewPersona::class)
     ->prefix('dev/ui')
@@ -21,6 +24,12 @@ Route::middleware(PreviewPersona::class)
         Route::inertia('/', 'dev/Index')->name('index');
         Route::inertia('components', 'dev/Components')->name('tools.components');
         Route::inertia('admin/components', 'dev/admin/Components')->name('tools.admin.components');
+
+        // A1 · Landing page (HLD A4) → real path "/".
+        Route::get('landing', fn (Request $request) => Inertia::render('public/Landing', MockLanding::page(
+            (string) $request->query('state', 'default'),
+            (bool) $request->attributes->get(PreviewPersona::ATTRIBUTE_MAINTENANCE, false),
+        )))->name('screen.landing');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

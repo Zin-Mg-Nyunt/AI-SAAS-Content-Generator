@@ -107,7 +107,7 @@ final class MockAdmin
             ['Product Description', 'Professional', 'en', 'completed', 377, 512, null],
             ['Facebook Ad Copy', 'Persuasive', 'my', 'failed', 0, null, 'blocked'],
             ['Welcome Email', 'Friendly Expert', 'en', 'cancelled', null, null, null],
-            ['Google Ad Copy', 'Gen Z hype', 'en', 'expired', null, null, 'rate_limit'],
+            ['Google Ads Headlines', 'Gen Z hype', 'en', 'expired', null, null, 'rate_limit'],
         ];
 
         return array_map(fn (array $row, int $index): array => [
@@ -136,7 +136,7 @@ final class MockAdmin
         $logs = [
             ['Kyaw Min', 'user.suspended', 'user', 102, 'Htet Naing (#102)', ['status' => 'active'], ['status' => 'suspended', 'until' => '2026-11-29', 'reason' => 'Repeated scripted generation requests from several IPs.'], '2026-11-22T10:00:00Z'],
             ['Su Su Hlaing', 'credits.adjusted', 'user', 104, 'Nandar Win (#104)', ['balance' => 263], ['balance' => 268, 'amount' => 5, 'reason' => 'Compensation: duplicate failures on 14 Nov'], '2026-11-20T06:30:00Z'],
-            ['Kyaw Min', 'template.updated', 'template', 5, 'Template #5 Blog Article Writer', ['sort_order' => 6], ['sort_order' => 5], '2026-11-19T04:10:00Z'],
+            ['Kyaw Min', 'template.updated', 'template', 6, 'Template #6 Blog Article Writer', ['sort_order' => 6], ['sort_order' => 5], '2026-11-19T04:10:00Z'],
             ['Kyaw Min', 'settings.updated', 'settings', 'credits', 'Settings · Credits', ['signup_bonus' => 25], ['signup_bonus' => 20], '2026-11-18T09:45:00Z'],
             ['Su Su Hlaing', 'provider.updated', 'ai_provider', 1, 'AI provider #1 Google Gemini', ['api_key' => '[redacted]'], ['api_key' => '[redacted]'], '2026-11-16T02:20:00Z'],
             ['Kyaw Min', 'tone.deactivated', 'system_tone', 6, 'System tone #6 Festive', ['is_active' => true], ['is_active' => false], '2026-10-28T09:00:00Z'],

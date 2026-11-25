@@ -36,7 +36,7 @@ export const previewScreens: PreviewScreen[] = [
         hld: 'A4',
         uiPhase: 'A1',
         persona: 'guest',
-        states: ['default', 'empty', 'error', 'terms', 'privacy'],
+        states: ['default', 'empty', 'error'],
     },
     {
         group: 'Auth',

@@ -93,3 +93,10 @@ Approved decisions not already recorded in the HLD. HLD decisions (G-_, F-_) liv
 
 - **Context:** HLD A8 puts CI/CD out of scope. The starter kit's `.github/workflows/tests.yml` exists but fails: it has no MySQL service, and it only triggers on `main` while work happens on `master`.
 - **Decision:** Keep and fix the workflow as **CI only** (tests, checks, build scan) on `master` and pull requests. There is still no automated deployment, so the HLD's no-CD constraint holds.
+
+## D-014 · 2026-11-26 · Action registry for writes in Stage A
+
+- **Context:** D-012 said action composables have mock bodies in Stage A, but the A0.4 lint rule forbids production files from importing `@/dev/*`.
+- **Decision:** Each write feature has a production module `resources/js/composables/actions/<feature>.ts`. It defines the typed interface, and its default implementation reports "not connected yet", plus a `register…` setter. Mock implementations live in `resources/js/dev/actions/*` and are registered by `resources/js/dev/bootstrap.ts`, which `app.ts` loads only behind `import.meta.env.DEV` (together with the toolbar).
+- **Stage D:** the default body becomes the real Inertia/HTTP call and the setter is removed. Pages and components keep calling the same functions.
+- **First use:** the landing contact form (A1.6).

@@ -20,6 +20,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class PreviewPersona
 {
+    /** Request attribute preview routes read to build maintenance-aware mock props. */
+    public const string ATTRIBUTE_MAINTENANCE = 'dev_preview.maintenance';
+
     private const string SESSION_PERSONA = 'dev_preview.persona';
 
     private const string SESSION_MAINTENANCE = 'dev_preview.maintenance';
@@ -28,6 +31,8 @@ final class PreviewPersona
     {
         $persona = $this->resolvePersona($request);
         $maintenance = $this->resolveMaintenance($request);
+
+        $request->attributes->set(self::ATTRIBUTE_MAINTENANCE, $maintenance);
 
         Inertia::share([
             'auth' => ['user' => MockPersonas::user($persona)],

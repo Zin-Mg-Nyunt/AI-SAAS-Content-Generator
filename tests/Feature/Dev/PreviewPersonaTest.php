@@ -65,7 +65,12 @@ it('shares the preview route map for registered screens only', function () {
         ]));
 });
 
-it('shares an empty route map while no screen previews exist', function () {
+it('leaves the index and preview tools out of the route map', function () {
     $this->get('/dev/ui')
-        ->assertInertia(fn (Assert $page) => $page->where('preview.routes', []));
+        ->assertInertia(fn (Assert $page) => $page->where(
+            'preview.routes',
+            fn ($routes) => collect($routes)->doesntContain(
+                fn (string $previewPath) => in_array($previewPath, ['/dev/ui', '/dev/ui/components', '/dev/ui/admin/components'], true),
+            ),
+        ));
 });

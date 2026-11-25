@@ -29,10 +29,14 @@ UI-first Stage A (D-010), phase A0. **A0.1** (TS contracts) is committed. **A0.2
     - `screens.ts` no longer has a manual `status`; `isScreenReady()` uses `preview.routes`.
     - **Every new screen preview route must be named `screen.*`** in `routes/dev.php`.
     - Vitest: `tests/js/**/*.test.ts`, run with `npm run test:js`.
+- **A0.6 done (uncommitted):** `.github/workflows/tests.yml` triggers on push to `master`/`main` and on pull requests. It adds a `mysql:8.4` service (creating `AI_Content_Generator_test`), a step that creates `AI_Content_Generator` for `composer setup`'s migrate, and a job env with only connection details (DB_DATABASE deliberately unset so `phpunit.xml` selects the test DB). `composer ci:check` now also runs `npm run test:js`. Passes locally; GitHub result unconfirmed.
+- **A0.7:** all checks run; review URLs given to the user. A0 is waiting for the user's approval.
 - **The user must add `PREVIEW_UI_ENABLED=true` to their local `.env`** to see `/dev/ui`.
 - Finding for Stage E: Inertia's own DevTools routes (`_inertia/devtools/*`) are enabled only in `local` by default (`config('inertia.devtools.enabled')` null). Add them to `app:verify-production`.
 
 ## Next steps (each needs user confirmation via modal first)
+
+**Next: A1 Landing page** (HLD A4) after the user approves A0. Propose A1's steps first: read HLD A4 and the `Public_Landing_Page` PDF. The preview route must be named `screen.landing` (`/dev/ui/landing`), with props from `MockCatalog::activeCategories()/templates()`, `MockBilling::packages()` and `MockSettings::public()`.
 
 A0 steps, updated after D-012 and D-013:
 
@@ -48,8 +52,8 @@ A0 steps, updated after D-012 and D-013:
     - Build the preview index and floating toolbar.
     - Add the `__PREVIEW_ONLY__` sentinel and the lint import rule.
 4. ~~**A0.5 Preview-aware nav:**~~ done. Was: links point to `/dev/ui/*` in preview mode and turn live as preview pages exist.
-5. **A0.6 Fix GitHub CI (D-013):** MySQL service, trigger on `master` and pull requests.
-6. **A0.7 Checks:** Pint, build, types, `npm run check`, tests; give the user the review URLs.
+5. ~~**A0.6 Fix GitHub CI (D-013):**~~ done. Was: MySQL service, trigger on `master` and pull requests.
+6. ~~**A0.7 Checks:**~~ done. Was: Pint, build, types, `npm run check`, tests; give the user the review URLs.
 
 Stage E items from D-012 (build exclusion, `verify-build.mjs`, `composer verify:production`, `artisan app:verify-production`, classmap exclusion) are **not** part of A0.
 

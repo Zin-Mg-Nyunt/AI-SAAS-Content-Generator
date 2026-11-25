@@ -1,4 +1,6 @@
+import { registerContactActions } from '@/composables/actions/contact';
 import { registerVerificationActions } from '@/composables/actions/verification';
+import { mockContactActions } from './actions/contact';
 import { mockVerificationActions } from './actions/verification';
 import { mountPreviewToolbar } from './toolbar/mountPreviewToolbar';
 
@@ -9,6 +11,7 @@ import { mountPreviewToolbar } from './toolbar/mountPreviewToolbar';
  * Each UI phase registers its mock actions here.
  */
 export function bootstrapPreview(): void {
+    registerContactActions(mockContactActions);
     registerVerificationActions(mockVerificationActions);
     mountPreviewToolbar();
 }

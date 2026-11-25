@@ -32,6 +32,15 @@ Stage A (D-010). **A0 is complete and approved** (2026-11-26). **A1 Landing page
     - **First D-014 action:** `composables/actions/types.ts` (`ActionResult`, `notConnected`), `composables/actions/verification.ts` (`useVerificationActions`, `registerVerificationActions`); the dev mock `dev/actions/verification.ts` is registered in `dev/bootstrap.ts`. Stage D: Fortify resend route.
     - "Show all templates" got its chevron.
     - Note: a dev-only **TS** module merged into a production chunk would not appear in the manifest or carry the .vue sentinel. The safety net for that is the `production-artifact` build (missing file → build fails) plus the lint rule.
+- **A1.6 done (uncommitted), so the landing page is complete:**
+    - `LandingAbout.vue` (placeholder copy, 4 value points, theme-token illustration with a Burmese line `lang="my"`).
+    - `LandingContact.vue`: support email and configured social links; form with live validation from `lib/contact.ts` (`validateContact`, `CONTACT_LIMITS`), counter, hidden honeypot `website`, `started_at`, prefill for signed-in users, focus on the first error. It sends through the D-014 action `composables/actions/contact.ts`; the dev mock `dev/actions/contact.ts` succeeds after 700 ms, or fails when the subject contains "fail".
+    - `SocialLinks.vue`: only configured platforms, text marks because Lucide has no brand icons.
+    - `LandingFooter.vue`: 3 link columns and the copyright.
+    - `LegalDialog.vue` renders `resources/js/content/legal/{terms,privacy}.md` with `markdown-it` (`html: false`); placeholders are marked for owner and legal review (G-34, G-8).
+    - `Landing.vue` opens the dialogs from the footer and from `/#terms` and `/#privacy` (on load and on hash change) and clears the hash on close.
+    - `ActionResult` now has optional per-field `errors` for server validation in Stage D.
+    - Pricing notes now use the design's ✓ and ⓘ icons.
 - **Standing rules recorded:** D-016 (Test Before Pre-Production gate and report) and D-017 (never purchase, configure or deploy; explain and wait for approval). Both are also in `CLAUDE.md`.
 - Earlier context (A0): two-lock preview gate, persona middleware, mock classes, preview index/toolbar, isolation guards (lint, arch, sentinel), preview-aware nav, CI with MySQL. See DECISIONS D-010–D-014.
 - **The user must have `PREVIEW_UI_ENABLED=true` in `.env`** to see `/dev/ui`.
@@ -44,8 +53,8 @@ A1 steps (approved 2026-11-26):
 2. ~~A1.3 Features and How it works~~ done.
 3. ~~A1.4 Templates section~~ done.
 4. ~~A1.5 Pricing~~ done.
-5. **A1.6 About, Contact, Footer, Terms/Privacy** (next; ask in the modal first): About two-column block (placeholder copy plus a small illustration); Contact info from settings (support email, configured social links only) and the form (name 2–100, email ≤254, subject 3–150, message 10–5,000 with counter, hidden honeypot, fill-time stamp, logged-in prefill) via a D-014 `contact` action with a dev mock; Footer (logo, description, Product/Company/Legal columns, contact, copyright); Terms and Privacy dialogs opened from the footer and directly by `/#terms` and `/#privacy`. Read HLD A4.2 §7–9, B5.6 and the landing PDF p3, p10–p16.
-6. A1.7 SEO head, tests, review.
+5. ~~A1.6 About, Contact, Footer, Terms/Privacy~~ done.
+6. **A1.7 Finish A1** (next; ask in the modal first): SEO head (title, description, Open Graph tags printed by the root Blade view for crawlers, HLD C1/A4.3, Stage D will feed real settings), final responsive and accessibility pass over the whole landing page, mark A1 as built and ask the user for the A1 browser review and approval. `sitemap.xml` and `robots.txt` are backend (Stage C, original phase 4).
 
 Stage E items from D-012 (build exclusion, `verify-build.mjs`, `composer verify:production`, `artisan app:verify-production`, classmap exclusion) are **not** part of A0.
 

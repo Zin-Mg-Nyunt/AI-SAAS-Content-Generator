@@ -35,6 +35,7 @@ function retry(): void {
 <template>
     <LandingSection id="pricing">
         <LandingSectionHeader
+            title-id="pricing-title"
             eyebrow="Pricing"
             title="Simple credit packs. No subscription."
             subtitle="1 credit = 1 completed piece of content. Failed or cut-off generations are free."
@@ -72,7 +73,7 @@ function retry(): void {
                 <li
                     v-for="pack in packages"
                     :key="pack.id"
-                    class="w-full sm:w-[calc(50%-0.5rem)] lg:w-64"
+                    class="w-full sm:w-[calc(50%-0.5rem)] lg:w-72"
                 >
                     <PricingCard :pack="pack" :settings="settings" />
                 </li>

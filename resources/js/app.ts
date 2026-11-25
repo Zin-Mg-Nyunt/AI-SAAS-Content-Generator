@@ -22,7 +22,9 @@ const pages = import.meta.env.DEV
 type PageModule = { default: DefineComponent };
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    // A page titled with the app name (the landing page) is not suffixed twice.
+    title: (title) =>
+        title && title !== appName ? `${title} - ${appName}` : appName,
     resolve: async (name) => {
         const module = await pages[`./pages/${name}.vue`]?.();
 

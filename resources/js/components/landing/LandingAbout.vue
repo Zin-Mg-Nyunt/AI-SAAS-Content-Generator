@@ -36,6 +36,7 @@ const values = [
                     About us
                 </p>
                 <h2
+                    id="about-title"
                     class="text-2xl leading-8 font-semibold tracking-tight sm:text-3xl"
                 >
                     Built for people who write every day
@@ -61,9 +62,9 @@ const values = [
                             <strong class="font-semibold">{{
                                 value.title
                             }}</strong>
-                            <span class="text-muted-foreground">
-                                {{ value.text }}</span
-                            >
+                            <span class="ml-1 text-muted-foreground">{{
+                                value.text
+                            }}</span>
                         </span>
                     </li>
                 </ul>

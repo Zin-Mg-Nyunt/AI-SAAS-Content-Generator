@@ -72,6 +72,7 @@ function retry(): void {
 <template>
     <LandingSection id="templates" tone="surface">
         <LandingSectionHeader
+            title-id="templates-title"
             eyebrow="Templates"
             title="Templates for every channel"
             :subtitle="subtitle"
@@ -120,7 +121,7 @@ function retry(): void {
 
         <template v-else>
             <div
-                class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0"
+                class="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
                 role="group"
                 aria-label="Filter templates by category"
             >

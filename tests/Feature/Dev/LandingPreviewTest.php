@@ -74,3 +74,23 @@ it('maps the landing preview to the real root path', function () {
     $this->get('/dev/ui/landing')
         ->assertInertia(fn (Assert $page) => $page->where('preview.routes./', '/dev/ui/landing'));
 });
+
+it('prints the landing SEO tags server-side for crawlers', function () {
+    $response = $this->get('/dev/ui/landing?as=guest');
+
+    $response->assertOk()
+        ->assertSee('<title>Wordcraft</title>', false)
+        ->assertSee('<meta name="description" content="Placeholder: template-based AI writing', false)
+        ->assertSee('<meta property="og:title" content="Wordcraft" data-inertia="og:title">', false)
+        ->assertSee('<meta property="og:type" content="website" data-inertia="og:type">', false)
+        ->assertSee('property="og:url" content="'.url('/dev/ui/landing').'"', false)
+        ->assertSee('<meta name="twitter:card" content="summary" data-inertia="twitter:card">', false)
+        ->assertDontSee('og:image', false);
+});
+
+it('keeps the default title and no landing tags on other pages', function () {
+    $this->get('/dev/ui')
+        ->assertOk()
+        ->assertDontSee('og:title', false)
+        ->assertDontSee('data-inertia="description"', false);
+});

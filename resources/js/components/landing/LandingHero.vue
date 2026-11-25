@@ -23,7 +23,7 @@ const links = computed(() =>
 <template>
     <section class="px-4 pt-10 pb-16 sm:px-6 lg:pt-16 lg:pb-24">
         <div
-            class="mx-auto grid max-w-300 items-center gap-10 lg:grid-cols-2 lg:gap-16"
+            class="mx-auto grid max-w-300 items-center gap-10 md:grid-cols-2 md:gap-8 lg:gap-16"
         >
             <div class="flex flex-col items-start gap-6">
                 <span
@@ -34,7 +34,7 @@ const links = computed(() =>
                 </span>
 
                 <h1
-                    class="text-4xl leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-[56px]"
+                    class="text-4xl leading-tight font-semibold tracking-tight lg:text-5xl lg:leading-[56px]"
                 >
                     Create on-brand content in seconds, not hours
                 </h1>
@@ -47,7 +47,9 @@ const links = computed(() =>
                     itself. Built for creators, businesses and marketing teams.
                 </p>
 
-                <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+                <div
+                    class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap"
+                >
                     <NavButton
                         :href="links.heroPrimary"
                         size="lg"

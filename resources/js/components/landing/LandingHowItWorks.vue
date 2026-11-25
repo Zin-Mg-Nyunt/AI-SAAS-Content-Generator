@@ -31,6 +31,7 @@ const steps = [
 <template>
     <LandingSection id="how-it-works">
         <LandingSectionHeader
+            title-id="how-it-works-title"
             eyebrow="How it works"
             title="From idea to finished copy in five steps"
             subtitle="No prompt writing. No blank page."

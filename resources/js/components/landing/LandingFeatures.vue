@@ -68,6 +68,7 @@ const features = [
 <template>
     <LandingSection id="features" tone="surface">
         <LandingSectionHeader
+            title-id="features-title"
             eyebrow="Features"
             title="Everything you need to write faster"
             subtitle="Templates do the prompt engineering. You bring the topic."

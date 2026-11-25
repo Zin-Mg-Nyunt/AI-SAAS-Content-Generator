@@ -23,6 +23,11 @@ import type { LandingPageProps } from '@/types';
  */
 const props = defineProps<LandingPageProps>();
 
+const pageUrl =
+    typeof window === 'undefined'
+        ? ''
+        : `${window.location.origin}${window.location.pathname}`;
+
 const activeSection = useActiveSection(
     landingSections.map((section) => section.id),
 );
@@ -55,6 +60,11 @@ function syncLegalFromHash(): void {
     }
 }
 
+/** Moves keyboard focus past the navbar to the page content. */
+function skipToContent(): void {
+    document.getElementById('main')?.focus();
+}
+
 onMounted(() => {
     syncLegalFromHash();
     window.addEventListener('hashchange', syncLegalFromHash);
@@ -66,11 +76,47 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+    <!-- head-key values match the data-inertia keys printed by resources/views/app.blade.php. -->
     <Head :title="props.settings.site_name">
-        <meta name="description" :content="props.settings.description" />
+        <meta
+            head-key="description"
+            name="description"
+            :content="props.settings.description"
+        />
+        <meta head-key="og:type" property="og:type" content="website" />
+        <meta
+            head-key="og:site_name"
+            property="og:site_name"
+            :content="props.settings.site_name"
+        />
+        <meta
+            head-key="og:title"
+            property="og:title"
+            :content="props.settings.site_name"
+        />
+        <meta
+            head-key="og:description"
+            property="og:description"
+            :content="props.settings.description"
+        />
+        <meta head-key="og:url" property="og:url" :content="pageUrl" />
+        <meta
+            v-if="props.settings.logo_url"
+            head-key="og:image"
+            property="og:image"
+            :content="props.settings.logo_url"
+        />
+        <meta head-key="twitter:card" name="twitter:card" content="summary" />
     </Head>
 
     <div id="top" class="flex flex-col">
+        <a
+            href="#main"
+            class="sr-only z-50 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+            @click.prevent="skipToContent"
+        >
+            Skip to content
+        </a>
         <MaintenanceBanner
             v-if="props.settings.maintenance.enabled"
             :message="props.settings.maintenance.message"
@@ -80,7 +126,7 @@ onBeforeUnmount(() => {
             :active-section="activeSection"
         />
 
-        <main>
+        <main id="main" tabindex="-1" class="outline-none">
             <LandingHero :settings="props.settings" />
             <LandingFeatures />
             <LandingHowItWorks />

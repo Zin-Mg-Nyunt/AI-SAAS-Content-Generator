@@ -41,6 +41,13 @@ Stage A (D-010). **A0 is complete and approved** (2026-11-26). **A1 Landing page
     - `Landing.vue` opens the dialogs from the footer and from `/#terms` and `/#privacy` (on load and on hash change) and clears the hash on close.
     - `ActionResult` now has optional per-field `errors` for server validation in Stage D.
     - Pricing notes now use the design's ✓ and ⓘ icons.
+- **A1.7 done (uncommitted), so A1 is built:**
+    - `resources/views/app.blade.php` prints the landing title, description, og:* and twitter:card from `$page['props']['settings']` with `data-inertia` keys; `Landing.vue` `<Head>` uses matching `head-key`s, so there are no duplicates (verified in Chrome).
+    - The `app.ts` title callback does not suffix a title equal to the app name.
+    - Accessibility: "Skip to content" link, `<main id="main" tabindex="-1">`, and every `LandingSection` is `aria-labelledby` `${id}-title`.
+    - Responsive fixes from the Chrome review: pricing cards `lg:w-72` with a nowrap badge, About spacing, hidden chip scrollbar, hero 2 columns from `md`, hero buttons wrap.
+    - Tests: SEO tag assertions in `tests/Feature/Dev/LandingPreviewTest.php`.
+- **Next:** wait for the user's A1 review and approval, then propose **A2 Auth page** (HLD A5; the `Authentication_Page` PDF). A2 is the first screen that replaces starter-kit pages (D-005).
 - **Standing rules recorded:** D-016 (Test Before Pre-Production gate and report) and D-017 (never purchase, configure or deploy; explain and wait for approval). Both are also in `CLAUDE.md`.
 - Earlier context (A0): two-lock preview gate, persona middleware, mock classes, preview index/toolbar, isolation guards (lint, arch, sentinel), preview-aware nav, CI with MySQL. See DECISIONS D-010–D-014.
 - **The user must have `PREVIEW_UI_ENABLED=true` in `.env`** to see `/dev/ui`.
@@ -54,7 +61,7 @@ A1 steps (approved 2026-11-26):
 3. ~~A1.4 Templates section~~ done.
 4. ~~A1.5 Pricing~~ done.
 5. ~~A1.6 About, Contact, Footer, Terms/Privacy~~ done.
-6. **A1.7 Finish A1** (next; ask in the modal first): SEO head (title, description, Open Graph tags printed by the root Blade view for crawlers, HLD C1/A4.3, Stage D will feed real settings), final responsive and accessibility pass over the whole landing page, mark A1 as built and ask the user for the A1 browser review and approval. `sitemap.xml` and `robots.txt` are backend (Stage C, original phase 4).
+6. ~~A1.7 Finish A1~~ done.
 
 Stage E items from D-012 (build exclusion, `verify-build.mjs`, `composer verify:production`, `artisan app:verify-production`, classmap exclusion) are **not** part of A0.
 

@@ -37,8 +37,33 @@
         @fonts
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
+        {{--
+            Landing page SEO (HLD C1, A4.3): printed server-side from the page props so
+            crawlers and link previews see them without JavaScript. The data-inertia keys
+            match the head-key values in pages/public/Landing.vue, so Inertia replaces these
+            tags on load instead of duplicating them.
+        --}}
+        @php
+            $landingSettings = ($page['component'] ?? null) === 'public/Landing'
+                ? ($page['props']['settings'] ?? null)
+                : null;
+        @endphp
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            @if ($landingSettings)
+                <title>{{ $landingSettings['site_name'] }}</title>
+                <meta name="description" content="{{ $landingSettings['description'] }}" data-inertia="description">
+                <meta property="og:type" content="website" data-inertia="og:type">
+                <meta property="og:site_name" content="{{ $landingSettings['site_name'] }}" data-inertia="og:site_name">
+                <meta property="og:title" content="{{ $landingSettings['site_name'] }}" data-inertia="og:title">
+                <meta property="og:description" content="{{ $landingSettings['description'] }}" data-inertia="og:description">
+                <meta property="og:url" content="{{ url()->current() }}" data-inertia="og:url">
+                @if (! empty($landingSettings['logo_url']))
+                    <meta property="og:image" content="{{ $landingSettings['logo_url'] }}" data-inertia="og:image">
+                @endif
+                <meta name="twitter:card" content="summary" data-inertia="twitter:card">
+            @else
+                <title>{{ config('app.name', 'Laravel') }}</title>
+            @endif
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

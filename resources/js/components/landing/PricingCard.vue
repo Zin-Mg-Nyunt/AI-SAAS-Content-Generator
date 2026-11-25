@@ -57,7 +57,7 @@ function warnUnverified(): void {
             <h3 class="text-[15px] font-semibold">{{ pack.name }}</h3>
             <span
                 v-if="pack.is_highlighted"
-                class="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground"
+                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium whitespace-nowrap text-accent-foreground"
             >
                 <Star class="size-3" aria-hidden="true" />
                 Best value for most

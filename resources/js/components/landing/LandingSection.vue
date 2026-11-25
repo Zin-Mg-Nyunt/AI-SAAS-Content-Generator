@@ -2,6 +2,7 @@
 /**
  * Landing section frame (HLD A4.4): anchor id below the sticky navbar, 96px vertical
  * spacing on desktop and 64px on mobile, alternating base / surface backgrounds.
+ * The section is labelled by the heading with id `${id}-title`.
  */
 withDefaults(
     defineProps<{
@@ -15,6 +16,7 @@ withDefaults(
 <template>
     <section
         :id="id"
+        :aria-labelledby="`${id}-title`"
         class="scroll-mt-16 border-t border-border px-4 py-16 sm:px-6 lg:py-24"
         :class="tone === 'surface' ? 'bg-card' : 'bg-background'"
     >

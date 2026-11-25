@@ -39,4 +39,23 @@ describe('resolveNavTarget', () => {
             }),
         ).toEqual({ href: '/dev/ui/dashboard', available: true });
     });
+
+    it('matches the path and keeps the query string', () => {
+        expect(
+            resolveNavTarget('/auth?mode=register&intended=/billing', false, {
+                '/auth': '/dev/ui/auth',
+            }),
+        ).toEqual({
+            href: '/dev/ui/auth?mode=register&intended=/billing',
+            available: true,
+        });
+    });
+
+    it('disables a link with a query string when its path has no preview', () => {
+        expect(
+            resolveNavTarget('/auth?mode=login', false, {
+                '/generate': '/dev/ui/generate',
+            }),
+        ).toEqual({ href: '/auth?mode=login', available: false });
+    });
 });

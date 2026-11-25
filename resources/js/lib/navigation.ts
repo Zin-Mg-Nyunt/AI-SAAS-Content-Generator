@@ -28,11 +28,24 @@ export function resolveNavTarget(
         return { href, available: !comingSoon };
     }
 
-    const previewHref = previewRoutes[toUrl(href)];
+    const url = toUrl(href);
+    const [path, query] = splitQuery(url);
+    const previewPath = previewRoutes[path];
 
-    return previewHref
-        ? { href: previewHref, available: true }
+    return previewPath
+        ? {
+              href: query ? `${previewPath}?${query}` : previewPath,
+              available: true,
+          }
         : { href, available: false };
+}
+
+/** Splits "/auth?mode=login" into ["/auth", "mode=login"]; the hash is dropped. */
+function splitQuery(url: string): [string, string] {
+    const [withoutHash] = url.split('#');
+    const [path, query = ''] = withoutHash.split('?');
+
+    return [path, query];
 }
 
 /** Component helper: resolves nav targets against the current page's preview routes. */

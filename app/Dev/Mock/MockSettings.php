@@ -73,7 +73,7 @@ final class MockSettings
     {
         return [
             'enabled' => $enabled,
-            'message' => 'Scheduled maintenance: generating, buying and editing are paused. You can still view and export your content.',
+            'message' => "We're upgrading our systems until 14:00 (UTC+6:30). New sign-ups and purchases are paused.",
         ];
     }
 }

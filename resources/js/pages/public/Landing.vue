@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import LandingHero from '@/components/landing/LandingHero.vue';
+import LandingNavbar from '@/components/landing/LandingNavbar.vue';
+import MaintenanceBanner from '@/components/MaintenanceBanner.vue';
+import { useActiveSection } from '@/composables/useActiveSection';
+import { landingSections } from '@/lib/landing';
 import type { LandingPageProps } from '@/types';
 
 /**
  * Landing page (HLD A4): one scrolling page with nine sections.
- * A1.1 frame — sections are filled in by A1.2–A1.6.
+ * Navbar, hero and maintenance banner are built (A1.2); the remaining sections
+ * are placeholders filled in by A1.3–A1.6.
  */
 const props = defineProps<LandingPageProps>();
 
-const sections = [
-    { id: 'features', title: 'Features' },
-    { id: 'how-it-works', title: 'How It Works' },
-    { id: 'templates', title: 'Templates' },
-    { id: 'pricing', title: 'Pricing' },
-    { id: 'about', title: 'About' },
-    { id: 'contact', title: 'Contact' },
-];
+const activeSection = useActiveSection(
+    landingSections.map((section) => section.id),
+);
 </script>
 
 <template>
@@ -23,35 +24,47 @@ const sections = [
         <meta name="description" :content="props.settings.description" />
     </Head>
 
-    <div class="flex flex-col">
-        <header
-            class="border-b border-border bg-card px-6 py-4 text-sm font-semibold"
-        >
-            {{ props.settings.site_name }} — navbar and hero arrive in A1.2
-        </header>
+    <div id="top" class="flex flex-col">
+        <MaintenanceBanner
+            v-if="props.settings.maintenance.enabled"
+            :message="props.settings.maintenance.message"
+        />
+        <LandingNavbar
+            :settings="props.settings"
+            :active-section="activeSection"
+        />
 
-        <section
-            v-for="section in sections"
-            :id="section.id"
-            :key="section.id"
-            class="border-b border-border px-6 py-12"
-        >
-            <h2 class="text-2xl font-semibold">{{ section.title }}</h2>
-            <p
-                v-if="section.id === 'templates'"
-                class="mt-2 text-sm text-muted-foreground"
+        <main>
+            <LandingHero :settings="props.settings" />
+
+            <section
+                v-for="section in landingSections"
+                :id="section.id"
+                :key="section.id"
+                class="scroll-mt-16 border-t border-border px-6 py-16"
             >
-                {{ props.categories.length }} categories ·
-                {{ props.templates.length }} templates
-                <span v-if="props.templatesError"> · load error</span>
-            </p>
-            <p
-                v-if="section.id === 'pricing'"
-                class="mt-2 text-sm text-muted-foreground"
-            >
-                {{ props.packages.length }} packages
-                <span v-if="props.packagesError"> · load error</span>
-            </p>
-        </section>
+                <div class="mx-auto max-w-300">
+                    <h2 class="text-2xl font-semibold">{{ section.label }}</h2>
+                    <p
+                        v-if="section.id === 'templates'"
+                        class="mt-2 text-sm text-muted-foreground"
+                    >
+                        {{ props.categories.length }} categories ·
+                        {{ props.templates.length }} templates
+                        <span v-if="props.templatesError"> · load error</span>
+                    </p>
+                    <p
+                        v-else-if="section.id === 'pricing'"
+                        class="mt-2 text-sm text-muted-foreground"
+                    >
+                        {{ props.packages.length }} packages
+                        <span v-if="props.packagesError"> · load error</span>
+                    </p>
+                    <p v-else class="mt-2 text-sm text-muted-foreground">
+                        Built in A1.3–A1.6.
+                    </p>
+                </div>
+            </section>
+        </main>
     </div>
 </template>

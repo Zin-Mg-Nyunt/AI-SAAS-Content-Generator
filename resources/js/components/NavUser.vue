@@ -17,7 +17,7 @@ const { getInitials } = useInitials();
 </script>
 
 <template>
-    <DropdownMenu>
+    <DropdownMenu v-if="user">
         <DropdownMenuTrigger
             class="flex h-9 items-center gap-2 rounded-md px-1.5 text-sm font-medium outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             data-test="sidebar-menu-button"

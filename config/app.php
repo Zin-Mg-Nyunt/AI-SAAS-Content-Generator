@@ -30,6 +30,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Local UI Preview (Stage A, D-012)
+    |--------------------------------------------------------------------------
+    |
+    | Registers the mock-data UI preview under /dev/ui only when APP_ENV is
+    | "local" AND this flag is true. Never enable it on a server.
+    |
+    */
+
+    'preview_ui_enabled' => (bool) env('PREVIEW_UI_ENABLED', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------
     |

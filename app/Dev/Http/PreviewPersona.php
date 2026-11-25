@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Dev\Http;
+
+use App\Dev\Mock\MockPersonas;
+use Closure;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Shares a mock signed-in user, credits and preview flags with preview pages (D-012).
+ *
+ * `?as=guest|unverified|user|admin` and `?maintenance=1|0` switch the persona; the
+ * choice is remembered in the session while browsing /dev/ui. Registered only on
+ * the routes/dev.php group, never globally. Preview-only.
+ */
+final class PreviewPersona
+{
+    private const string SESSION_PERSONA = 'dev_preview.persona';
+
+    private const string SESSION_MAINTENANCE = 'dev_preview.maintenance';
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $persona = $this->resolvePersona($request);
+        $maintenance = $this->resolveMaintenance($request);
+
+        Inertia::share([
+            'auth' => ['user' => MockPersonas::user($persona)],
+            'credits' => MockPersonas::credits($persona),
+            'stripeTestMode' => true,
+            'preview' => [
+                'enabled' => true,
+                'persona' => $persona,
+                'maintenance' => $maintenance,
+            ],
+        ]);
+
+        return $next($request);
+    }
+
+    private function resolvePersona(Request $request): string
+    {
+        $requested = $request->query('as');
+
+        if (is_string($requested) && in_array($requested, MockPersonas::NAMES, true)) {
+            $request->session()->put(self::SESSION_PERSONA, $requested);
+
+            return $requested;
+        }
+
+        $stored = $request->session()->get(self::SESSION_PERSONA);
+
+        return in_array($stored, MockPersonas::NAMES, true) ? $stored : MockPersonas::DEFAULT;
+    }
+
+    private function resolveMaintenance(Request $request): bool
+    {
+        if ($request->has('maintenance')) {
+            $maintenance = $request->boolean('maintenance');
+            $request->session()->put(self::SESSION_MAINTENANCE, $maintenance);
+
+            return $maintenance;
+        }
+
+        return (bool) $request->session()->get(self::SESSION_MAINTENANCE, false);
+    }
+}

@@ -24,6 +24,12 @@ declare module '@inertiajs/core' {
             credits?: { available: number };
             /** Shared from Phase 9 (Stripe); undefined until then. */
             stripeTestMode?: boolean;
+            /** Local UI preview only (D-012); never shared by production code. */
+            preview?: {
+                enabled: true;
+                persona: 'guest' | 'unverified' | 'user' | 'admin';
+                maintenance: boolean;
+            };
             [key: string]: unknown;
         };
     }

@@ -4,13 +4,25 @@ _Last updated: 2026-11-25_
 
 ## Where work stopped
 
-The execution order changed to UI-first (D-010); see `docs/CURRENT_STATUS.md` for Stages A–E and UI phases A0–A12. Phase 0 steps 0.1–0.4 are committed (`1d544c0`). A0 steps A0.1–A0.6 are approved. **A0.1 is done** (TypeScript data types in `resources/js/types/{admin,billing,catalog,generation,providers,settings}.ts`; `User` gained `role`, `has_password` and `has_google`). Next: **A0.2**, the PHP mock classes in `app/Dev/Mock` (D-011). Confirm with the user via modal before starting.
+UI-first Stage A (D-010), phase A0. **A0.1** (TS contracts) is committed. **A0.2 is done and uncommitted:**
+
+- The gate `app/Dev/PreviewGate.php` opens only when `APP_ENV=local` **and** `config('app.preview_ui_enabled')` (`PREVIEW_UI_ENABLED`, default false; documented in `.env.example`) is true.
+- `bootstrap/app.php` loads `routes/dev.php` (prefix `/dev/ui`, names `dev.ui.*`) only when the gate is open. The old `/dev/ui` block was removed from `routes/web.php`.
+- `app/Dev/Http/PreviewPersona.php` (route-group middleware only) shares the mock `auth.user`, `credits`, `stripeTestMode` and `preview{enabled, persona, maintenance}`. `?as=guest|unverified|user|admin` and `?maintenance=1|0` are remembered in the session. The personas are in `app/Dev/Mock/MockPersonas.php`.
+- `types/global.d.ts` has the `preview` prop; `NavUser.vue` hides itself when there is no user (guest persona).
+- Tests:
+    - `tests/Unit/Dev/PreviewGateTest.php`
+    - `tests/Unit/ArchTest.php` (`App\Dev` toOnlyBeUsedIn `App\Dev`; `App` must not use `Tests`; both proven to fail on a leak)
+    - `tests/Feature/DevUiPreviewTest.php` (route inventory + 404)
+    - `tests/Feature/Dev/PreviewPersonaTest.php` (loads `routes/dev.php` explicitly)
+- **The user must add `PREVIEW_UI_ENABLED=true` to their local `.env`** to see `/dev/ui`.
+- Finding for Stage E: Inertia's own DevTools routes (`_inertia/devtools/*`) are enabled only in `local` by default (`config('inertia.devtools.enabled')` null). Add them to `app:verify-production`.
 
 ## Next steps (each needs user confirmation via modal first)
 
 A0 steps, updated after D-012 and D-013:
 
-1. **A0.2 Preview gate and routes:**
+1. ~~**A0.2 Preview gate and routes:**~~ done (see above).
     - Add the `PREVIEW_UI_ENABLED` flag (config, default false; add to `.env.example`). The user sets it to true in their local `.env`.
     - Add one gate function that requires local **and** the flag.
     - Move the `/dev/ui` block from `routes/web.php` into `routes/dev.php`.

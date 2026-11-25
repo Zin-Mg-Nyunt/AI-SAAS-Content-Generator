@@ -24,6 +24,7 @@ Stage A (D-010). **A0 is complete and approved** (2026-11-26). **A1 Landing page
     - The `production-artifact` job in `.github/workflows/tests.yml`.
     - Preview feature tests use `withoutVite()`; the preview needs the Vite dev server (`composer run dev`).
     - New tests: `tests/Feature/Dev/PreviewGateTest.php`, `tests/Feature/Console/VerifyProductionTest.php`.
+- **A1.3 done (uncommitted):** reusable `components/landing/LandingSection.vue` (anchor id, 96/64px spacing, `tone` base|surface) and `LandingSectionHeader.vue` (eyebrow, H2, subtitle), plus `LandingFeatures.vue` (8 static cards, 4/2/1 columns) and `LandingHowItWorks.vue` (5 steps; horizontal connector on desktop, 3+2 grid on tablet, vertical timeline on mobile). Steps show a number badge without an icon, following the design (the HLD text mentions an icon). `Landing.vue` keeps placeholders only for templates, pricing, about and contact.
 - **Standing rules recorded:** D-016 (Test Before Pre-Production gate and report) and D-017 (never purchase, configure or deploy; explain and wait for approval). Both are also in `CLAUDE.md`.
 - Earlier context (A0): two-lock preview gate, persona middleware, mock classes, preview index/toolbar, isolation guards (lint, arch, sentinel), preview-aware nav, CI with MySQL. See DECISIONS D-010–D-014.
 - **The user must have `PREVIEW_UI_ENABLED=true` in `.env`** to see `/dev/ui`.
@@ -33,8 +34,8 @@ Stage A (D-010). **A0 is complete and approved** (2026-11-26). **A1 Landing page
 A1 steps (approved 2026-11-26):
 
 1. ~~**A1.2 Navbar and hero:**~~ done. Was: sticky navbar (transparent → solid on scroll, IntersectionObserver active section, mobile sheet, theme toggle, CTAs by persona: guest Login/Get Started, signed-in Go to Dashboard/Admin Panel; links via `useNavTarget`), hero (copy, CTAs, animated HTML/CSS preview, reduced-motion), maintenance banner. Read HLD A4.2 §1–2 and the landing PDF p1/p4/p7/p19.
-2. **A1.3 Features and How it works** (next; ask in the modal first). Read HLD A4.2 §3–4 and the landing PDF features/how-it-works sections.
-3. A1.4 Templates section (chips, 12 + Show all, persona links, empty/error with partial-reload retry).
+2. ~~A1.3 Features and How it works~~ done.
+3. **A1.4 Templates section** (next; ask in the modal first): category chips, 12 + Show all, persona links (guest → `/auth?mode=login&intended=/generate?template={slug}`, signed-in → `/generate?template={slug}`), empty and error states with a partial-reload retry of `templates`. Use `LandingSection` and `LandingSectionHeader`. Read HLD A4.2 §5 and the landing PDF p2.
 4. A1.5 Pricing.
 5. A1.6 About, Contact (first D-014 action), Footer, Terms/Privacy dialogs.
 6. A1.7 SEO head, tests, review.

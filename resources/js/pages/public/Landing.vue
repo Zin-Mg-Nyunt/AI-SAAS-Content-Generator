@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import LandingFeatures from '@/components/landing/LandingFeatures.vue';
 import LandingHero from '@/components/landing/LandingHero.vue';
+import LandingHowItWorks from '@/components/landing/LandingHowItWorks.vue';
 import LandingNavbar from '@/components/landing/LandingNavbar.vue';
 import MaintenanceBanner from '@/components/MaintenanceBanner.vue';
 import { useActiveSection } from '@/composables/useActiveSection';
@@ -9,10 +11,15 @@ import type { LandingPageProps } from '@/types';
 
 /**
  * Landing page (HLD A4): one scrolling page with nine sections.
- * Navbar, hero and maintenance banner are built (A1.2); the remaining sections
- * are placeholders filled in by A1.3–A1.6.
+ * Built: navbar, hero, maintenance banner (A1.2), features, how it works (A1.3).
+ * Templates, pricing, about and contact are placeholders until A1.4–A1.6.
  */
 const props = defineProps<LandingPageProps>();
+
+/** Sections not built yet (A1.4–A1.6). */
+const placeholderSections = landingSections.filter(
+    (section) => !['features', 'how-it-works'].includes(section.id),
+);
 
 const activeSection = useActiveSection(
     landingSections.map((section) => section.id),
@@ -36,9 +43,11 @@ const activeSection = useActiveSection(
 
         <main>
             <LandingHero :settings="props.settings" />
+            <LandingFeatures />
+            <LandingHowItWorks />
 
             <section
-                v-for="section in landingSections"
+                v-for="section in placeholderSections"
                 :id="section.id"
                 :key="section.id"
                 class="scroll-mt-16 border-t border-border px-6 py-16"

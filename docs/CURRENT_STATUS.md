@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-25_
 
-**Branch:** `master` · **Last commit:** (A0.1 + plan docs, committed by user) · **Uncommitted:** A1.S (production-safety step) + D-015/D-016/D-017 docs.
+**Branch:** `master` · **Last commit:** (A0.1 + plan docs, committed by user) · **Uncommitted:** A1.3.
 
-**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A1 Landing page — A1.1, A1.2 and A1.S (production safety) done; A1.3 (Features + How it works) next, awaiting the user's go-ahead.
+**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A1 Landing page — A1.1, A1.2, A1.S, A1.3 done; A1.4 (Templates section) next.
 
 ## Stage overview (approved 2026-11-25, D-010)
 
@@ -22,22 +22,22 @@ No backend work starts before the user approves the completed UI (end of Stage B
 
 Mock data: dev-only mock classes pass typed Inertia props through local-only `/dev/ui/*` routes; mutations and generation use frontend mock composables, never fake endpoints (D-010).
 
-| #   | UI phase                               | Original phase · HLD   | Build                               | Browser review                           | Approval            |
-| --- | -------------------------------------- | ---------------------- | ----------------------------------- | ---------------------------------------- | ------------------- |
-| —   | Shells + shared components             | 0 (steps 0.1–0.4)      | **Done**                            | User-reviewable at `/dev/ui`             | Committed           |
-| A0  | Mock foundation                        | 0 · C2                 | **Done**                            | Reviewed by user                         | Approved 2026-11-26 |
-| A1  | Landing page                           | 4 · A4                 | In progress (A1.1, A1.2, A1.S done) | `/dev/ui/landing` (navbar, hero, banner) | —                   |
-| A2  | Auth page `/auth`                      | 2 · A5                 | Not started                         | —                                        | —                   |
-| A3  | User dashboard + banners               | 5 · A6 U1              | Not started                         | —                                        | —                   |
-| A4  | Settings + My Tones                    | 5 · A6 U4, U6          | Not started                         | —                                        | —                   |
-| A5  | Generate workspace                     | 8 · A6 U2, C6 (client) | Not started                         | —                                        | —                   |
-| A6  | Content History + editor               | 8 · A6 U3, B4          | Not started                         | —                                        | —                   |
-| A7  | Billing                                | 9 · A6 U5              | Not started                         | —                                        | —                   |
-| A8  | Admin dashboard + messages             | 10 · A7                | Not started                         | —                                        | —                   |
-| A9  | Admin users + user detail              | 10 · A7, B5.3–B5.4     | Not started                         | —                                        | —                   |
-| A10 | Admin templates, tones, packages       | 10 · B5.1–B5.2, A7     | Not started                         | —                                        | —                   |
-| A11 | Admin transactions, AI providers, logs | 11 · A7, B5.5, C7.5    | Not started                         | —                                        | —                   |
-| A12 | Admin settings + maintenance           | 11 · A7, B5.7          | Not started                         | —                                        | —                   |
+| #   | UI phase                               | Original phase · HLD   | Build                               | Browser review                                                   | Approval            |
+| --- | -------------------------------------- | ---------------------- | ----------------------------------- | ---------------------------------------------------------------- | ------------------- |
+| —   | Shells + shared components             | 0 (steps 0.1–0.4)      | **Done**                            | User-reviewable at `/dev/ui`                                     | Committed           |
+| A0  | Mock foundation                        | 0 · C2                 | **Done**                            | Reviewed by user                                                 | Approved 2026-11-26 |
+| A1  | Landing page                           | 4 · A4                 | In progress (A1.1–A1.3 + A1.S done) | `/dev/ui/landing` (navbar, hero, banner, features, how it works) | —                   |
+| A2  | Auth page `/auth`                      | 2 · A5                 | Not started                         | —                                                                | —                   |
+| A3  | User dashboard + banners               | 5 · A6 U1              | Not started                         | —                                                                | —                   |
+| A4  | Settings + My Tones                    | 5 · A6 U4, U6          | Not started                         | —                                                                | —                   |
+| A5  | Generate workspace                     | 8 · A6 U2, C6 (client) | Not started                         | —                                                                | —                   |
+| A6  | Content History + editor               | 8 · A6 U3, B4          | Not started                         | —                                                                | —                   |
+| A7  | Billing                                | 9 · A6 U5              | Not started                         | —                                                                | —                   |
+| A8  | Admin dashboard + messages             | 10 · A7                | Not started                         | —                                                                | —                   |
+| A9  | Admin users + user detail              | 10 · A7, B5.3–B5.4     | Not started                         | —                                                                | —                   |
+| A10 | Admin templates, tones, packages       | 10 · B5.1–B5.2, A7     | Not started                         | —                                                                | —                   |
+| A11 | Admin transactions, AI providers, logs | 11 · A7, B5.5, C7.5    | Not started                         | —                                                                | —                   |
+| A12 | Admin settings + maintenance           | 11 · A7, B5.7          | Not started                         | —                                                                | —                   |
 
 ## Deferred backend work (Stage C, original phase order)
 
@@ -69,6 +69,8 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | 0.6  | Config smoke test, Pint, `npm run build`                                 | Deferred to Stage C  |
 
 ## Latest verification
+
+- A1.3: `composer ci:check` passes (72 Pest, 12 Vitest, PHPStan 0, format, lint, types); production build scan clean. Not yet checked in a browser.
 
 - A1.S (2026-11-26): `composer ci:check` passes (format, lint, types, 12 Vitest, Pint, PHPStan 0 errors, 72 Pest incl. the 4 env-gate combinations and 5 `app:verify-production` tests). The production build has 13 real pages, 0 preview modules and 0 sentinels. A **local simulation** of the new `production-artifact` CI job on a copy passed (build without preview paths, scan clean, 9/9 production checks, 0 preview routes with the flag on); an accidental `@/dev` import broke the artifact build as intended. The GitHub run is **not yet confirmed** (needs a push).
 

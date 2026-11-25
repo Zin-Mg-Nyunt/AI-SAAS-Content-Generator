@@ -1,4 +1,4 @@
-import type { PublicSiteSettings, User } from '@/types';
+import type { PublicSiteSettings, TemplateSummary, User } from '@/types';
 
 /** Where the landing page's account buttons lead (HLD A4.2 §1–2, A5, G-20). */
 export type LandingAuthLinks =
@@ -49,3 +49,31 @@ export const landingSections = [
     { id: 'about', label: 'About' },
     { id: 'contact', label: 'Contact' },
 ] as const;
+
+/** Template cards shown before "Show all templates" (HLD A4.2 §5, starting value). */
+export const LANDING_TEMPLATE_LIMIT = 12;
+
+/** Templates in one category, or all of them when no category is selected. */
+export function filterTemplatesByCategory(
+    templates: TemplateSummary[],
+    categoryId: number | null,
+): TemplateSummary[] {
+    return categoryId === null
+        ? templates
+        : templates.filter((template) => template.category_id === categoryId);
+}
+
+/**
+ * Where a template card leads (HLD A4.2 §5): signed-in visitors go straight to
+ * Generate with the template preselected; guests log in first and land there after.
+ */
+export function templateHref(
+    user: User | null | undefined,
+    slug: string,
+): string {
+    const generate = `/generate?template=${encodeURIComponent(slug)}`;
+
+    return user
+        ? generate
+        : `/auth?mode=login&intended=${encodeURIComponent(generate)}`;
+}

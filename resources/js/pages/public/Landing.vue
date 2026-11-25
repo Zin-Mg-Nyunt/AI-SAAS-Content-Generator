@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/vue3';
 import LandingFeatures from '@/components/landing/LandingFeatures.vue';
 import LandingHero from '@/components/landing/LandingHero.vue';
 import LandingHowItWorks from '@/components/landing/LandingHowItWorks.vue';
+import LandingTemplates from '@/components/landing/LandingTemplates.vue';
 import LandingNavbar from '@/components/landing/LandingNavbar.vue';
 import MaintenanceBanner from '@/components/MaintenanceBanner.vue';
 import { useActiveSection } from '@/composables/useActiveSection';
@@ -11,14 +12,15 @@ import type { LandingPageProps } from '@/types';
 
 /**
  * Landing page (HLD A4): one scrolling page with nine sections.
- * Built: navbar, hero, maintenance banner (A1.2), features, how it works (A1.3).
- * Templates, pricing, about and contact are placeholders until A1.4–A1.6.
+ * Built: navbar, hero, maintenance banner (A1.2), features, how it works (A1.3),
+ * templates (A1.4). Pricing, about and contact are placeholders until A1.5–A1.6.
  */
 const props = defineProps<LandingPageProps>();
 
-/** Sections not built yet (A1.4–A1.6). */
+/** Sections not built yet (A1.5–A1.6). */
 const placeholderSections = landingSections.filter(
-    (section) => !['features', 'how-it-works'].includes(section.id),
+    (section) =>
+        !['features', 'how-it-works', 'templates'].includes(section.id),
 );
 
 const activeSection = useActiveSection(
@@ -45,6 +47,12 @@ const activeSection = useActiveSection(
             <LandingHero :settings="props.settings" />
             <LandingFeatures />
             <LandingHowItWorks />
+            <LandingTemplates
+                :categories="props.categories"
+                :templates="props.templates"
+                :templates-error="props.templatesError"
+                :settings="props.settings"
+            />
 
             <section
                 v-for="section in placeholderSections"
@@ -55,22 +63,14 @@ const activeSection = useActiveSection(
                 <div class="mx-auto max-w-300">
                     <h2 class="text-2xl font-semibold">{{ section.label }}</h2>
                     <p
-                        v-if="section.id === 'templates'"
-                        class="mt-2 text-sm text-muted-foreground"
-                    >
-                        {{ props.categories.length }} categories ·
-                        {{ props.templates.length }} templates
-                        <span v-if="props.templatesError"> · load error</span>
-                    </p>
-                    <p
-                        v-else-if="section.id === 'pricing'"
+                        v-if="section.id === 'pricing'"
                         class="mt-2 text-sm text-muted-foreground"
                     >
                         {{ props.packages.length }} packages
                         <span v-if="props.packagesError"> · load error</span>
                     </p>
                     <p v-else class="mt-2 text-sm text-muted-foreground">
-                        Built in A1.3–A1.6.
+                        Built in A1.6.
                     </p>
                 </div>
             </section>

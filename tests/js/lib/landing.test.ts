@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { landingAuthLinks } from '@/lib/landing';
-import type { User } from '@/types';
+import {
+    filterTemplatesByCategory,
+    landingAuthLinks,
+    templateHref,
+} from '@/lib/landing';
+import type { TemplateSummary, User } from '@/types';
 
 const open = {
     registration_enabled: true,
@@ -63,5 +67,49 @@ describe('landingAuthLinks', () => {
             label: 'Admin Panel',
             href: '/admin',
         });
+    });
+});
+
+function template(id: number, categoryId: number): TemplateSummary {
+    return {
+        id,
+        slug: `template-${id}`,
+        name: `Template ${id}`,
+        description: '',
+        icon: 'FileText',
+        category_id: categoryId,
+        category_name: `Category ${categoryId}`,
+    };
+}
+
+describe('filterTemplatesByCategory', () => {
+    const templates = [template(1, 1), template(2, 2), template(3, 1)];
+
+    it('returns every template when no category is selected', () => {
+        expect(filterTemplatesByCategory(templates, null)).toEqual(templates);
+    });
+
+    it('keeps only the selected category, in order', () => {
+        expect(
+            filterTemplatesByCategory(templates, 1).map((t) => t.id),
+        ).toEqual([1, 3]);
+    });
+
+    it('returns nothing for a category without templates', () => {
+        expect(filterTemplatesByCategory(templates, 9)).toEqual([]);
+    });
+});
+
+describe('templateHref', () => {
+    it('sends signed-in visitors straight to Generate', () => {
+        expect(templateHref(user('user'), 'blog-outline')).toBe(
+            '/generate?template=blog-outline',
+        );
+    });
+
+    it('sends guests to login with Generate as the intended page', () => {
+        expect(templateHref(null, 'blog-outline')).toBe(
+            '/auth?mode=login&intended=%2Fgenerate%3Ftemplate%3Dblog-outline',
+        );
     });
 });

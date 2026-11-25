@@ -130,3 +130,9 @@ Approved decisions not already recorded in the HLD. HLD decisions (G-_, F-_) liv
 - **If asked to help** with server setup, domain, DNS, SSL or deployment: explain the proposed actions, risks and costs first, and wait for explicit approval before any action that changes a real server, domain, DNS, production environment or deployed application. Approval to write application code is never approval to deploy. Never deploy automatically, including after pre-production tests pass.
 - **Allowed without approval:** preparing deployment instructions, commands, configuration examples and checklists, without executing production actions.
 - **CI stays verification-only** (D-013): no deployment job.
+
+## D-018 · 2026-11-26 · Pricing buttons are disabled for everyone during maintenance
+
+- **Context:** HLD A4.2 §6 says the pricing button is disabled with "Purchases are paused during maintenance"; the landing design's maintenance variant still shows guests "Get Started".
+- **Decision (user, 2026-11-26):** follow the HLD. During maintenance every visitor (guest, user, admin; G-35) sees the disabled "Purchases are paused during maintenance" button.
+- **Affects:** `pricingCta()` in `resources/js/lib/landing.ts`, `PricingCard.vue`.

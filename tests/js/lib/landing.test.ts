@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     filterTemplatesByCategory,
     landingAuthLinks,
+    pricingCta,
     templateHref,
 } from '@/lib/landing';
 import type { TemplateSummary, User } from '@/types';
@@ -111,5 +112,58 @@ describe('templateHref', () => {
         expect(templateHref(null, 'blog-outline')).toBe(
             '/auth?mode=login&intended=%2Fgenerate%3Ftemplate%3Dblog-outline',
         );
+    });
+});
+
+describe('pricingCta', () => {
+    const maintenance = {
+        registration_enabled: true,
+        maintenance: { enabled: true, message: 'Upgrading' },
+    };
+
+    it('disables buying for everyone during maintenance', () => {
+        const disabled = {
+            kind: 'disabled',
+            label: 'Purchases are paused during maintenance',
+        };
+
+        expect(pricingCta(null, maintenance, 2)).toEqual(disabled);
+        expect(pricingCta(user('admin'), maintenance, 2)).toEqual(disabled);
+    });
+
+    it('sends guests to register with Billing as the intended page', () => {
+        expect(pricingCta(null, open, 2)).toEqual({
+            kind: 'link',
+            label: 'Get Started',
+            href: '/auth?mode=register&intended=%2Fbilling%3Fpackage%3D2',
+        });
+    });
+
+    it('sends guests to login when registration is disabled', () => {
+        expect(
+            pricingCta(null, { ...open, registration_enabled: false }, 2),
+        ).toMatchObject({
+            href: '/auth?mode=login&intended=%2Fbilling%3Fpackage%3D2',
+        });
+    });
+
+    it('asks unverified users to verify their email first', () => {
+        expect(pricingCta(user('user'), open, 2)).toEqual({
+            kind: 'verify-email',
+            label: 'Buy Credits',
+        });
+    });
+
+    it('sends verified users to Billing with the package selected', () => {
+        const verified = {
+            ...user('user'),
+            email_verified_at: '2026-11-01T00:00:00Z',
+        };
+
+        expect(pricingCta(verified, open, 2)).toEqual({
+            kind: 'link',
+            label: 'Buy Credits',
+            href: '/billing?package=2',
+        });
     });
 });

@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
-import { AlertCircle, LayoutTemplate, RotateCw } from '@lucide/vue';
+import {
+    AlertCircle,
+    ChevronDown,
+    LayoutTemplate,
+    RotateCw,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import LandingSection from '@/components/landing/LandingSection.vue';
@@ -151,6 +156,7 @@ function retry(): void {
             >
                 <Button variant="outline" @click="isExpanded = true">
                     Show all templates ({{ filtered.length }})
+                    <ChevronDown class="size-4" />
                 </Button>
             </div>
         </template>

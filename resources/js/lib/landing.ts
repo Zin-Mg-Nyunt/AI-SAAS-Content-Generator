@@ -77,3 +77,45 @@ export function templateHref(
         ? generate
         : `/auth?mode=login&intended=${encodeURIComponent(generate)}`;
 }
+
+/** What a pricing card's button does (HLD A4.2 §6, B5.7, G-35). */
+export type PricingCta =
+    | { kind: 'link'; label: string; href: string }
+    | { kind: 'verify-email'; label: string }
+    | { kind: 'disabled'; label: string };
+
+/**
+ * Maintenance pauses purchases for everyone. Guests get Get Started (register, or
+ * login when registration is off) with Billing as the intended page; unverified
+ * users are told to verify first; verified users go to Billing with the package.
+ */
+export function pricingCta(
+    user: User | null | undefined,
+    settings: Pick<PublicSiteSettings, 'registration_enabled' | 'maintenance'>,
+    packageId: number,
+): PricingCta {
+    if (settings.maintenance.enabled) {
+        return {
+            kind: 'disabled',
+            label: 'Purchases are paused during maintenance',
+        };
+    }
+
+    const billing = `/billing?package=${packageId}`;
+
+    if (!user) {
+        const mode = settings.registration_enabled ? 'register' : 'login';
+
+        return {
+            kind: 'link',
+            label: 'Get Started',
+            href: `/auth?mode=${mode}&intended=${encodeURIComponent(billing)}`,
+        };
+    }
+
+    if (user.email_verified_at === null) {
+        return { kind: 'verify-email', label: 'Buy Credits' };
+    }
+
+    return { kind: 'link', label: 'Buy Credits', href: billing };
+}

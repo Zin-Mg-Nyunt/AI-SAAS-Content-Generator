@@ -2,47 +2,77 @@
 
 _Last updated: 2026-11-25_
 
-**Branch:** `master` · **Last commit:** `096333f feat(ui): build user, admin and public app shells` · **Uncommitted:** step 0.4 + separate test database (D-009).
+**Branch:** `master` · **Last commit:** `1d544c0 feat(ui): add shared UI components and separate test database` · **Uncommitted:** UI-first plan docs.
 
-**Active phase:** Phase 0 — Foundation & design system · **Active step:** 0.5 (config files) — awaiting proposal and approval.
+**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A0 Mock foundation — A0.1 (data types) done; A0.2 (preview gate, `routes/dev.php`, persona middleware, isolation tests) next. A0 steps were reordered by D-012/D-013; see HANDOFF.
 
-## Phase plan (approved 2026-11-25)
+## Stage overview (approved 2026-11-25, D-010)
 
-Every phase ends with passing tests, Pint, and user review. Every step inside a phase is confirmed by the user before implementation. ⚠️ = Opus 5.5 designs the logic.
+| Stage | Scope                                                                             | Status          |
+| ----- | --------------------------------------------------------------------------------- | --------------- |
+| A     | All UI from the HLD, built with mock data, previewed under local-only `/dev/ui/*` | **In progress** |
+| B     | Full browser review (desktop/tablet/mobile, light/dark) + UI completion report    | Not started     |
+| C     | Backend and database, following the original phases (backend parts only)          | Not started     |
+| D     | Replace mock props with real controllers/APIs; same pages, same prop contracts    | Not started     |
+| E     | Testing and hardening (original Phase 12 + HLD C9)                                | Not started     |
 
-| #   | Phase                                                                                                                                                 | HLD sections             | Status                |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------- |
-| 0   | Foundation & design system: MySQL, Wordcraft tokens, fonts, Public/User/Admin layouts, shared UI components, `config/ai.php`, `config/generation.php` | C1, Design System PDF    | **In progress (0.5)** |
-| 1   | Core data & settings: users role/status, settings repo, catalog tables, seeders, admin Artisan commands                                               | C2, A8, B5.4             | Not started           |
-| 2   | Authentication: `/auth` modes, Fortify, Google (Socialite), login events, admin 2FA, registration toggle                                              | A5, B1.1–B1.2, C7.1      | Not started           |
-| 3   | ⚠️ Credits core: wallets, ledger, reservations, lock order, signup bonus + email hash                                                                 | B3.1, C3, B1.1           | Not started           |
-| 4   | Public landing page: 9 sections, contact form, legal modals, SEO                                                                                      | A4, B5.6                 | Not started           |
-| 5   | User area: dashboard shell, verification banner, My Tones, `/settings` tabs                                                                           | A6 (U1, U4, U6), B1.3    | Not started           |
-| 6   | ⚠️ AI provider layer: driver interface, GeminiDriver, health, cooldowns, rate windows, leases                                                         | C4, B5.5                 | Not started           |
-| 7   | ⚠️ Generation engine: StartGeneration, ProcessGeneration, claim/call marker, watchdog, status + SSE endpoints                                         | B2, C5, C5.1, C6         | Not started           |
-| 8   | Generate UI & Content History: `useGeneration()`, TipTap, sanitiser, history, TXT export                                                              | A6 (U2, U3), B4, C8      | Not started           |
-| 9   | ⚠️ Billing & Stripe: billing page, checkout idempotency, webhook, reconciliation                                                                      | A6 (U5), B3.2–B3.5, C7.7 | Not started           |
-| 10  | Admin part 1: dashboard, contact messages, users, templates, tones, packages                                                                          | A7, B5.1–B5.4            | Not started           |
-| 11  | Admin part 2 & ops: transactions, AI providers, activity/error logs, settings, maintenance, account deletion                                          | A7, B1.4, B5.7, C7.5     | Not started           |
-| 12  | Hardening: admin privacy scan, CSP, full test sweep, responsive/a11y check                                                                            | C9, C7.4, D              | Not started           |
+No backend work starts before the user approves the completed UI (end of Stage B).
+
+## Stage A — UI phases
+
+Mock data: dev-only mock classes pass typed Inertia props through local-only `/dev/ui/*` routes; mutations and generation use frontend mock composables, never fake endpoints (D-010).
+
+| #   | UI phase                               | Original phase · HLD   | Build                   | Browser review               | Approval  |
+| --- | -------------------------------------- | ---------------------- | ----------------------- | ---------------------------- | --------- |
+| —   | Shells + shared components             | 0 (steps 0.1–0.4)      | **Done**                | User-reviewable at `/dev/ui` | Committed |
+| A0  | Mock foundation                        | 0 · C2                 | In progress (A0.1 done) | —                            | —         |
+| A1  | Landing page                           | 4 · A4                 | Not started             | —                            | —         |
+| A2  | Auth page `/auth`                      | 2 · A5                 | Not started             | —                            | —         |
+| A3  | User dashboard + banners               | 5 · A6 U1              | Not started             | —                            | —         |
+| A4  | Settings + My Tones                    | 5 · A6 U4, U6          | Not started             | —                            | —         |
+| A5  | Generate workspace                     | 8 · A6 U2, C6 (client) | Not started             | —                            | —         |
+| A6  | Content History + editor               | 8 · A6 U3, B4          | Not started             | —                            | —         |
+| A7  | Billing                                | 9 · A6 U5              | Not started             | —                            | —         |
+| A8  | Admin dashboard + messages             | 10 · A7                | Not started             | —                            | —         |
+| A9  | Admin users + user detail              | 10 · A7, B5.3–B5.4     | Not started             | —                            | —         |
+| A10 | Admin templates, tones, packages       | 10 · B5.1–B5.2, A7     | Not started             | —                            | —         |
+| A11 | Admin transactions, AI providers, logs | 11 · A7, B5.5, C7.5    | Not started             | —                            | —         |
+| A12 | Admin settings + maintenance           | 11 · A7, B5.7          | Not started             | —                            | —         |
+
+## Deferred backend work (Stage C, original phase order)
+
+| Original phase | Backend scope deferred                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| 0 (0.5–0.6)    | `config/ai.php`, `config/generation.php`, queue `retry_after`, config smoke test                              |
+| 1              | Users role/status, settings repo, catalog tables, seeders, admin Artisan commands                             |
+| 2              | Fortify `/auth` wiring, Socialite Google, login events, admin 2FA enforcement, registration toggle            |
+| 3 ⚠️           | Wallets, ledger, reservations, lock order, signup bonus + email hash                                          |
+| 4              | Landing data (cache), contact form storage + spam protection, SEO files                                       |
+| 5              | Email change, password/set-password, theme on `users.theme`, custom tone CRUD + 20 limit                      |
+| 6 ⚠️           | AI provider driver, Gemini, health, cooldowns, rate windows, leases                                           |
+| 7 ⚠️           | Generation engine, claim/call marker, watchdog, status + SSE endpoints                                        |
+| 8              | Content save/search/edit, HTML sanitiser, TXT export endpoint                                                 |
+| 9 ⚠️           | Stripe checkout, webhook, reconciliation, receipts                                                            |
+| 10–11          | Admin queries, audit log, suspension, adjustments, provider config, error log + alerts, maintenance, deletion |
+
+⚠️ = Opus 5.5 designs the logic. The original 13-phase plan (approved 2026-11-25) is unchanged; Stage A/C split its UI and backend halves.
 
 ## Phase 0 steps
 
-| Step | Scope                                                                    | Status                                       |
-| ---- | ------------------------------------------------------------------------ | -------------------------------------------- |
-| 0.1  | MySQL in `.env.example` + `phpunit.xml`                                  | **Done** (verified 2026-11-25)               |
-| 0.2  | Design tokens in `app.css` (light/dark), fonts, theme before first paint | **Done** (build + 42 tests pass, 2026-11-25) |
-| 0.3  | Public/User/Admin layouts (sidebar 248 / 68 / sheet, top bar 60)         | Not started                                  |
-| 0.4  | Shared components: StatusBadge, StatCard, EmptyState, PageHeader, toasts | Not started                                  |
-| 0.5  | `config/ai.php`, `config/generation.php` with HLD Part E starting values | Not started                                  |
-| 0.6  | Config smoke test, Pint, `npm run build`                                 | Not started                                  |
+| Step | Scope                                                                    | Status               |
+| ---- | ------------------------------------------------------------------------ | -------------------- |
+| 0.1  | MySQL in `.env.example` + `phpunit.xml`                                  | **Done** (`0c38ff6`) |
+| 0.2  | Design tokens in `app.css` (light/dark), fonts, theme before first paint | **Done** (`613d792`) |
+| 0.3  | Public/User/Admin layouts (sidebar 248 / 68 / sheet, top bar 60)         | **Done** (`096333f`) |
+| 0.4  | Shared components, toasts, `/dev/ui` preview, separate test DB           | **Done** (`1d544c0`) |
+| 0.5  | `config/ai.php`, `config/generation.php` with HLD Part E starting values | Deferred to Stage C  |
+| 0.6  | Config smoke test, Pint, `npm run build`                                 | Deferred to Stage C  |
 
 ## Latest verification
 
-- `php artisan test --compact` on MySQL: **42 passed** (starter-kit tests), 2026-11-25.
-- `php artisan migrate:status`: all 4 starter migrations ran; `database.default` = `mysql`.
-- `npm run build`, `npm run types:check`, `npm run check`: all pass after step 0.4 (HLD is excluded from the formatter).
+- `php artisan test --compact` on `AI_Content_Generator_test`: **43 passed**; dev database untouched (D-009), 2026-11-25.
+- `npm run build`, `npm run types:check`, `npm run check`: all pass after step 0.4.
 
 ## Known issues / blockers
 
-- `APP_NAME` in `.env` is `AI-Content-Generator`; the shell shows this name until it is changed to `Wordcraft` (user edits `.env`) or until the settings-driven site name arrives in Phase 1.
+- `APP_NAME` in `.env` is `AI-Content-Generator`; the shell shows it until changed to `Wordcraft` or until settings-driven naming (Stage D).

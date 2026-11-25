@@ -5,7 +5,7 @@ import { computed } from 'vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import { Toaster } from '@/components/ui/sonner';
 import type { PreviewGroup, PreviewScreen } from '@/dev/screens';
-import { previewScreens } from '@/dev/screens';
+import { isScreenReady, previewScreens } from '@/dev/screens';
 
 /** Preview-only: index of every HLD screen and its preview status (D-010, D-012). */
 const page = usePage();
@@ -25,9 +25,15 @@ const screensByGroup = computed(() =>
     })),
 );
 
-const readyCount = previewScreens.filter(
-    (screen) => screen.status === 'ready' && screen.group !== 'Preview tools',
-).length;
+const isReady = (screen: PreviewScreen): boolean =>
+    isScreenReady(screen, page.props.preview?.routes);
+
+const readyCount = computed(
+    () =>
+        previewScreens.filter(
+            (screen) => screen.group !== 'Preview tools' && isReady(screen),
+        ).length,
+);
 const totalCount = previewScreens.filter(
     (screen) => screen.group !== 'Preview tools',
 ).length;
@@ -128,7 +134,7 @@ const personas = ['guest', 'unverified', 'user', 'admin'] as const;
                     {{ group }}
                 </h2>
                 <div
-                    class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card"
+                    class="divide-y divide-border overflow-hidden rounded-lg border bg-card"
                 >
                     <div
                         v-for="screen in screens"
@@ -138,7 +144,7 @@ const personas = ['guest', 'unverified', 'user', 'admin'] as const;
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-2">
                                 <Link
-                                    v-if="screen.status === 'ready'"
+                                    v-if="isReady(screen)"
                                     :href="screenHref(screen)"
                                     class="inline-flex items-center gap-1 text-sm font-medium text-link hover:underline"
                                 >
@@ -155,9 +161,7 @@ const personas = ['guest', 'unverified', 'user', 'admin'] as const;
                                 {{ screen.uiPhase }}
                             </p>
                             <div
-                                v-if="
-                                    screen.states && screen.status === 'ready'
-                                "
+                                v-if="screen.states && isReady(screen)"
                                 class="mt-2 flex flex-wrap gap-1.5"
                             >
                                 <Link
@@ -173,7 +177,7 @@ const personas = ['guest', 'unverified', 'user', 'admin'] as const;
                         <span
                             class="inline-flex h-5.5 w-fit shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium"
                             :class="
-                                screen.status === 'ready'
+                                isReady(screen)
                                     ? 'bg-success-soft text-success'
                                     : 'bg-neutral-soft text-neutral'
                             "
@@ -181,14 +185,12 @@ const personas = ['guest', 'unverified', 'user', 'admin'] as const;
                             <span
                                 class="size-1.5 rounded-full"
                                 :class="
-                                    screen.status === 'ready'
+                                    isReady(screen)
                                         ? 'bg-success'
                                         : 'bg-neutral'
                                 "
                             />
-                            {{
-                                screen.status === 'ready' ? 'Ready' : 'Pending'
-                            }}
+                            {{ isReady(screen) ? 'Ready' : 'Pending' }}
                         </span>
                     </div>
                 </div>

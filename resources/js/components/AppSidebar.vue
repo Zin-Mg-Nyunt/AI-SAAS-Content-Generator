@@ -8,6 +8,7 @@ import {
     Settings,
     WandSparkles,
 } from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import SidebarCreditsCard from '@/components/SidebarCreditsCard.vue';
@@ -22,7 +23,11 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
+import { useNavTarget } from '@/lib/navigation';
 import type { NavItem } from '@/types';
+
+const navTarget = useNavTarget();
+const homeTarget = computed(() => navTarget(dashboard()));
 
 /** User area navigation (HLD A6). Items marked comingSoon go live in later phases. */
 const mainNavItems: NavItem[] = [
@@ -55,10 +60,17 @@ const mainNavItems: NavItem[] = [
         <SidebarHeader class="px-3 py-4">
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
-                        <Link :href="dashboard()">
+                    <SidebarMenuButton
+                        v-if="homeTarget.available"
+                        size="lg"
+                        as-child
+                    >
+                        <Link :href="homeTarget.href">
                             <AppLogo />
                         </Link>
+                    </SidebarMenuButton>
+                    <SidebarMenuButton v-else size="lg" as="div">
+                        <AppLogo />
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>

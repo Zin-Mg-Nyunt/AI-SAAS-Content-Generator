@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-25_
 
-**Branch:** `master` · **Last commit:** (A0.1 + plan docs, committed by user) · **Uncommitted:** A0.4.
+**Branch:** `master` · **Last commit:** (A0.1 + plan docs, committed by user) · **Uncommitted:** A0.5.
 
-**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A0 Mock foundation — A0.1–A0.4 done; A0.5 (preview-aware nav) next.
+**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A0 Mock foundation — A0.1–A0.5 done; A0.6 (fix GitHub CI, D-013) next.
 
 ## Stage overview (approved 2026-11-25, D-010)
 
@@ -25,7 +25,7 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | #   | UI phase                               | Original phase · HLD   | Build                        | Browser review               | Approval  |
 | --- | -------------------------------------- | ---------------------- | ---------------------------- | ---------------------------- | --------- |
 | —   | Shells + shared components             | 0 (steps 0.1–0.4)      | **Done**                     | User-reviewable at `/dev/ui` | Committed |
-| A0  | Mock foundation                        | 0 · C2                 | In progress (A0.1–A0.4 done) | —                            | —         |
+| A0  | Mock foundation                        | 0 · C2                 | In progress (A0.1–A0.5 done) | —                            | —         |
 | A1  | Landing page                           | 4 · A4                 | Not started                  | —                            | —         |
 | A2  | Auth page `/auth`                      | 2 · A5                 | Not started                  | —                            | —         |
 | A3  | User dashboard + banners               | 5 · A6 U1              | Not started                  | —                            | —         |
@@ -69,6 +69,8 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | 0.6  | Config smoke test, Pint, `npm run build`                                 | Deferred to Stage C  |
 
 ## Latest verification
+
+- A0.5: 62 PHP tests and 5 Vitest tests (`npm run test:js`, Vitest 5 bundled with Vite+, no new dependency) pass; build, types, check and PHPStan pass. Not yet checked in a browser.
 
 - A0.4: 60 tests pass. The lint rule is **proven** to reject `@/dev/*` and `tests/` imports from production files. The production build contains no toolbar code; the 3 `pages/dev` pages are still bundled (expected until Stage E) and carry the sentinel. Types, check and PHPStan pass. **Not yet checked in a browser.**
 

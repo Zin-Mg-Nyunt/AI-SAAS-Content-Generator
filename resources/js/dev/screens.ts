@@ -1,7 +1,8 @@
 /**
  * Preview-only: registry of every screen in the HLD page inventory (A3) for the
  * /dev/ui index, the preview toolbar and preview-mode navigation (D-012).
- * Set `status: 'ready'` when a UI phase ships the screen's preview route.
+ * A screen is ready when routes/dev.php registers its preview route; that comes from
+ * the server (`preview.routes`), so this file never needs a manual status.
  */
 
 export type PreviewGroup =
@@ -20,7 +21,6 @@ export type PreviewScreen = {
     previewPath: string;
     hld: string;
     uiPhase: string;
-    status: 'ready' | 'pending';
     /** Values for `?state=` that the preview route understands. */
     states?: string[];
     /** Persona to open the screen with. */
@@ -35,7 +35,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/landing',
         hld: 'A4',
         uiPhase: 'A1',
-        status: 'pending',
         persona: 'guest',
         states: ['default', 'empty', 'error', 'terms', 'privacy'],
     },
@@ -46,7 +45,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/auth',
         hld: 'A5',
         uiPhase: 'A2',
-        status: 'pending',
         persona: 'guest',
         states: [
             'login',
@@ -66,7 +64,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/dashboard',
         hld: 'A6 U1',
         uiPhase: 'A3',
-        status: 'pending',
         states: ['default', 'empty'],
     },
     {
@@ -76,7 +73,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/generate',
         hld: 'A6 U2',
         uiPhase: 'A5',
-        status: 'pending',
         states: ['completed', 'incomplete', 'failed', 'expired', 'cancelled'],
     },
     {
@@ -86,7 +82,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/content',
         hld: 'A6 U3',
         uiPhase: 'A6',
-        status: 'pending',
         states: ['default', 'empty', 'no-results'],
     },
     {
@@ -96,7 +91,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/content/{id}',
         hld: 'A6 U3a',
         uiPhase: 'A6',
-        status: 'pending',
     },
     {
         group: 'User',
@@ -105,7 +99,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/tones',
         hld: 'A6 U4',
         uiPhase: 'A4',
-        status: 'pending',
         states: ['default', 'empty', 'limit-reached'],
     },
     {
@@ -115,7 +108,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/billing',
         hld: 'A6 U5',
         uiPhase: 'A7',
-        status: 'pending',
         states: ['default', 'checkout-success', 'checkout-cancel'],
     },
     {
@@ -125,7 +117,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/settings',
         hld: 'A6 U6',
         uiPhase: 'A4',
-        status: 'pending',
     },
     {
         group: 'Admin',
@@ -134,7 +125,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin',
         hld: 'A7',
         uiPhase: 'A8',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -144,7 +134,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/messages',
         hld: 'A7',
         uiPhase: 'A8',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -154,7 +143,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/users',
         hld: 'A7',
         uiPhase: 'A9',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -164,7 +152,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/users/{id}',
         hld: 'A7',
         uiPhase: 'A9',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -174,7 +161,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/templates',
         hld: 'A7, B5.1',
         uiPhase: 'A10',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -184,7 +170,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/templates/create',
         hld: 'A7, B5.1',
         uiPhase: 'A10',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -194,7 +179,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/tones',
         hld: 'A7, B5.2',
         uiPhase: 'A10',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -204,7 +188,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/packages',
         hld: 'A7',
         uiPhase: 'A10',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -214,7 +197,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/transactions',
         hld: 'A7',
         uiPhase: 'A11',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -224,7 +206,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/providers',
         hld: 'A7, B5.5',
         uiPhase: 'A11',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -234,7 +215,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/providers/{id}',
         hld: 'A7',
         uiPhase: 'A11',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -244,7 +224,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/activity-logs',
         hld: 'A7, C7.5',
         uiPhase: 'A11',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -254,7 +233,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/settings',
         hld: 'A7, B5.7',
         uiPhase: 'A12',
-        status: 'pending',
         persona: 'admin',
     },
     {
@@ -264,7 +242,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/components',
         hld: 'Design System',
         uiPhase: 'Phase 0',
-        status: 'ready',
     },
     {
         group: 'Preview tools',
@@ -273,7 +250,6 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/components',
         hld: 'Design System',
         uiPhase: 'Phase 0',
-        status: 'ready',
         persona: 'admin',
     },
 ];
@@ -289,9 +265,16 @@ export function findPreviewScreen(pathname: string): PreviewScreen | undefined {
     });
 }
 
-/** Maps a real application path to its ready preview path, if any (preview-mode nav). */
-export function previewPathFor(realPath: string): string | undefined {
-    return previewScreens.find(
-        (screen) => screen.realPath === realPath && screen.status === 'ready',
-    )?.previewPath;
+/**
+ * Whether the screen has a preview route. Preview tools are always ready; other
+ * screens are ready when the server's `preview.routes` maps their real path.
+ */
+export function isScreenReady(
+    screen: PreviewScreen,
+    previewRoutes: Record<string, string> = {},
+): boolean {
+    return (
+        screen.group === 'Preview tools' ||
+        previewRoutes[screen.realPath] === screen.previewPath
+    );
 }

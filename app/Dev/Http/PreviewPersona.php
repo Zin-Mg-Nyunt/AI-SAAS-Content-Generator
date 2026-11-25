@@ -3,13 +3,16 @@
 namespace App\Dev\Http;
 
 use App\Dev\Mock\MockPersonas;
+use App\Dev\PreviewRoutes;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Shares a mock signed-in user, credits and preview flags with preview pages (D-012).
+ * Shares a mock signed-in user, credits, preview flags and the real-path => preview-path
+ * route map (used by preview-mode navigation) with preview pages (D-012).
  *
  * `?as=guest|unverified|user|admin` and `?maintenance=1|0` switch the persona; the
  * choice is remembered in the session while browsing /dev/ui. Registered only on
@@ -34,6 +37,7 @@ final class PreviewPersona
                 'enabled' => true,
                 'persona' => $persona,
                 'maintenance' => $maintenance,
+                'routes' => PreviewRoutes::map(Route::getRoutes()),
             ],
         ]);
 

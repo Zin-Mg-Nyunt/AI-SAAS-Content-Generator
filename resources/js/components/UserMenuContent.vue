@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { LogOut, Settings } from '@lucide/vue';
+import { computed } from 'vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -8,6 +9,7 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
+import { useNavTarget } from '@/lib/navigation';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
@@ -21,6 +23,9 @@ const handleLogout = () => {
 };
 
 defineProps<Props>();
+
+const navTarget = useNavTarget();
+const settingsTarget = computed(() => navTarget(edit()));
 </script>
 
 <template>
@@ -31,8 +36,16 @@ defineProps<Props>();
     </DropdownMenuLabel>
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
-        <DropdownMenuItem :as-child="true">
-            <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
+        <DropdownMenuItem v-if="!settingsTarget.available" disabled>
+            <Settings class="mr-2 h-4 w-4" />
+            Settings
+        </DropdownMenuItem>
+        <DropdownMenuItem v-else :as-child="true">
+            <Link
+                class="block w-full cursor-pointer"
+                :href="settingsTarget.href"
+                prefetch
+            >
                 <Settings class="mr-2 h-4 w-4" />
                 Settings
             </Link>

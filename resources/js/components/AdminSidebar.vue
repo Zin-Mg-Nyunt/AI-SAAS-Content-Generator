@@ -12,6 +12,7 @@ import {
     Settings,
     Users,
 } from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import {
@@ -24,7 +25,12 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { useNavTarget } from '@/lib/navigation';
 import type { NavItem } from '@/types';
+
+const navTarget = useNavTarget();
+const homeTarget = computed(() => navTarget('/admin', true));
+const workspaceTarget = computed(() => navTarget(dashboard()));
 
 /** Admin area: 9 sidebar sections (HLD A7). Items go live in Phases 10–11. */
 const adminNavItems: NavItem[] = [
@@ -80,10 +86,17 @@ const adminNavItems: NavItem[] = [
         <SidebarHeader class="px-3 py-4">
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
-                        <Link href="/admin">
+                    <SidebarMenuButton
+                        v-if="homeTarget.available"
+                        size="lg"
+                        as-child
+                    >
+                        <Link :href="homeTarget.href">
                             <AppLogo badge="Admin" />
                         </Link>
+                    </SidebarMenuButton>
+                    <SidebarMenuButton v-else size="lg" as="div">
+                        <AppLogo badge="Admin" />
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>
@@ -97,11 +110,21 @@ const adminNavItems: NavItem[] = [
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton
+                        v-if="!workspaceTarget.available"
+                        tooltip="Back to my workspace"
+                        aria-disabled="true"
+                        class="h-9 gap-2.5 text-muted-foreground"
+                    >
+                        <ArrowLeft />
+                        <span>Back to my workspace</span>
+                    </SidebarMenuButton>
+                    <SidebarMenuButton
+                        v-else
                         as-child
                         tooltip="Back to my workspace"
                         class="h-9 gap-2.5 text-muted-foreground"
                     >
-                        <Link :href="dashboard()">
+                        <Link :href="workspaceTarget.href">
                             <ArrowLeft />
                             <span>Back to my workspace</span>
                         </Link>

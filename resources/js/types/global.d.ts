@@ -29,6 +29,8 @@ declare module '@inertiajs/core' {
                 enabled: true;
                 persona: 'guest' | 'unverified' | 'user' | 'admin';
                 maintenance: boolean;
+                /** Real path => preview path for screens with a preview route. */
+                routes: Record<string, string>;
             };
             [key: string]: unknown;
         };

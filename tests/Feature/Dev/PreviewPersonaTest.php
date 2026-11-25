@@ -1,5 +1,6 @@
 <?php
 
+use App\Dev\Http\PreviewPersona;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -46,4 +47,25 @@ it('shares no signed-in user for the guest persona', function () {
 it('ignores an unknown persona and keeps the default', function () {
     $this->get('/dev/ui?as=superuser')
         ->assertInertia(fn (Assert $page) => $page->where('preview.persona', 'user'));
+});
+
+it('shares the preview route map for registered screens only', function () {
+    Route::middleware(['web', PreviewPersona::class])->prefix('dev/ui')->name('dev.ui.')->group(function () {
+        Route::inertia('landing', 'dev/Index')->name('screen.landing');
+        Route::inertia('generate', 'dev/Index')->name('screen.generate');
+        Route::inertia('content/{id}', 'dev/Index')->name('screen.content.show');
+    });
+    Route::getRoutes()->refreshNameLookups();
+
+    $this->get('/dev/ui')
+        ->assertInertia(fn (Assert $page) => $page->where('preview.routes', [
+            '/' => '/dev/ui/landing',
+            '/content/{id}' => '/dev/ui/content/{id}',
+            '/generate' => '/dev/ui/generate',
+        ]));
+});
+
+it('shares an empty route map while no screen previews exist', function () {
+    $this->get('/dev/ui')
+        ->assertInertia(fn (Assert $page) => $page->where('preview.routes', []));
 });

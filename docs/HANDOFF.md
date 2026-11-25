@@ -22,6 +22,13 @@ UI-first Stage A (D-010), phase A0. **A0.1** (TS contracts) is committed. **A0.2
     - The toolbar `dev/toolbar/PreviewToolbar.vue` (persona, page state, maintenance, theme, all screens) is mounted by `mountPreviewToolbar.ts` from `app.ts` behind `import.meta.env.DEV`.
     - Lint override in `vite.config.ts`; sentinel test.
     - New preview pages need `npm run build` (or the Vite dev server) before feature tests: the root view loads each page through the Vite manifest.
+- **A0.5 done (uncommitted):**
+    - `app/Dev/PreviewRoutes::map()` turns `routes/dev.php` routes named `dev.ui.screen.*` into a real path => preview path map (override: `landing` => `/`). Tool routes are now `dev.ui.tools.*`.
+    - `PreviewPersona` shares it as `preview.routes`.
+    - Production helper `resources/js/lib/navigation.ts` (`resolveNavTarget()`, `useNavTarget()`) reads only that plain prop. It's used by `NavMain`, both sidebar logos, "Back to my workspace" and the user-menu Settings link. In preview, links go to the preview page or are disabled; outside preview, nothing changes.
+    - `screens.ts` no longer has a manual `status`; `isScreenReady()` uses `preview.routes`.
+    - **Every new screen preview route must be named `screen.*`** in `routes/dev.php`.
+    - Vitest: `tests/js/**/*.test.ts`, run with `npm run test:js`.
 - **The user must add `PREVIEW_UI_ENABLED=true` to their local `.env`** to see `/dev/ui`.
 - Finding for Stage E: Inertia's own DevTools routes (`_inertia/devtools/*`) are enabled only in `local` by default (`config('inertia.devtools.enabled')` null). Add them to `app:verify-production`.
 
@@ -40,13 +47,15 @@ A0 steps, updated after D-012 and D-013:
     - Move preview components to `resources/js/dev/` and the admin-shell preview page to `pages/dev/admin/...`, adjusting the layout rule in `app.ts`.
     - Build the preview index and floating toolbar.
     - Add the `__PREVIEW_ONLY__` sentinel and the lint import rule.
-4. **A0.5 Preview-aware nav:** links point to `/dev/ui/*` in preview mode and turn live as preview pages exist.
+4. ~~**A0.5 Preview-aware nav:**~~ done. Was: links point to `/dev/ui/*` in preview mode and turn live as preview pages exist.
 5. **A0.6 Fix GitHub CI (D-013):** MySQL service, trigger on `master` and pull requests.
 6. **A0.7 Checks:** Pint, build, types, `npm run check`, tests; give the user the review URLs.
 
 Stage E items from D-012 (build exclusion, `verify-build.mjs`, `composer verify:production`, `artisan app:verify-production`, classmap exclusion) are **not** part of A0.
 
 ## Useful facts
+
+- Run `npx vp fmt` **without file arguments**: passing explicit paths ignored the project's single-quote setting (seen in A0.5).
 
 - Starter kit already ships shadcn-vue components in `resources/js/components/ui/` (sidebar, sheet, dialog, sonner, etc.) and layouts in `resources/js/layouts/`. Reuse them.
 - Build scripts use Vite+ (`vp build`); check with `npm run build`.

@@ -34,6 +34,9 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    test: {
+        include: ['tests/js/**/*.test.ts'],
+    },
     server: {
         watch: {
             ignored: [

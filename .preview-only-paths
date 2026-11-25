@@ -1,0 +1,21 @@
+# Paths that must NOT be part of a production deployment artifact (D-015).
+# One path per line, relative to the project root; lines starting with # are comments.
+#
+# Used by:
+#   - the `production-artifact` CI job (deletes these, then builds and verifies)
+#   - `php artisan app:verify-production` (fails if any of these exist)
+#   - the future server sparse-checkout (Stage E, HLD C7.6 git pull deploys)
+#
+# Everything else - real pages, components, layouts, styles, types, lib,
+# composables, app/ outside app/Dev - is production code and must stay.
+
+# Local UI preview: mock data, persona middleware, route map (PHP)
+app/Dev
+routes/dev.php
+
+# Local UI preview: screen registry, toolbar, mock actions, preview pages (TS/Vue)
+resources/js/dev
+resources/js/pages/dev
+
+# Tests and test fixtures (PHP and Vitest) never ship to production
+tests

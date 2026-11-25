@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/vue3';
+import type { DefineComponent } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -9,8 +10,28 @@ import { initializeFlashToast } from '@/lib/flashToast';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
+/**
+ * Page resolver (replaces the one @inertiajs/vite would inject). Production builds
+ * leave out the local preview pages under pages/dev (D-015); development builds
+ * include them. Real pages resolve exactly as before.
+ */
+const pages = import.meta.env.DEV
+    ? import.meta.glob<PageModule>('./pages/**/*.vue')
+    : import.meta.glob<PageModule>(['./pages/**/*.vue', '!./pages/dev/**']);
+
+type PageModule = { default: DefineComponent };
+
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
+    resolve: async (name) => {
+        const module = await pages[`./pages/${name}.vue`]?.();
+
+        if (!module) {
+            throw new Error(`Page not found: ${name}`);
+        }
+
+        return module.default;
+    },
     layout: (name) => {
         switch (true) {
             case name === 'Welcome':
@@ -49,10 +70,15 @@ initializeTheme();
 // This will listen for flash toast data from the server...
 initializeFlashToast();
 
-// Local UI preview toolbar (D-012). `import.meta.env.DEV` is false in production
-// builds, so this dynamic import and the preview code it loads are removed there.
+// Local UI preview (D-012, D-015). `import.meta.env.DEV` is false in production
+// builds, so this branch is removed there. `import.meta.glob` matches nothing when
+// resources/js/dev is absent from a production artifact, so the build still works.
 if (import.meta.env.DEV) {
-    void import('@/dev/toolbar/mountPreviewToolbar').then(
-        ({ mountPreviewToolbar }) => mountPreviewToolbar(),
+    const previewBootstrap = import.meta.glob<{ bootstrapPreview: () => void }>(
+        './dev/bootstrap.ts',
     );
+
+    for (const load of Object.values(previewBootstrap)) {
+        void load().then(({ bootstrapPreview }) => bootstrapPreview());
+    }
 }

@@ -43,6 +43,12 @@ Template-based AI writing SaaS (training/portfolio project). Users pick an admin
 - Ask before destructive actions (deleting files, dropping/resetting databases beyond normal test runs, removing migrations, overwriting config).
 - Tests use the separate `AI_Content_Generator_test` database (D-009); the dev database is never reset by tests.
 
+## Production, deployment and pre-production rules
+
+- **Never purchase, configure, connect or deploy** servers, domains, DNS, SSL or the application. The user decides and does these (D-017). If asked to help: explain actions, risks and costs, then wait for explicit approval before touching any real server, domain, DNS or production environment. Approval to write code is never approval to deploy. Never deploy automatically. Preparing instructions and checklists is fine.
+- **Preview-only code never ships** (D-012, D-015): it lives only in the paths listed in `.preview-only-paths`. Production code must not import or reference them. Checks: `npm run check` (lint), `php artisan test` (arch, gate, verify tests), `node scripts/verify-build.mjs`, `php artisan app:verify-production`, and the `production-artifact` CI job.
+- **Before calling the app production-ready**, run the full "Test Before Pre-Production" gate in D-016 again: exclusion checks, the four environment-gate cases, production `.env` checks (never print secrets; report server checks as pending if no server exists), and the required structured report. Earlier CI passes do not count.
+
 ## Key cross-cutting constraints (details in the HLD)
 
 - Admins never see users' prompts or generated content (HLD G-9, A7 privacy boundary).

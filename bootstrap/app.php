@@ -1,6 +1,5 @@
 <?php
 
-use App\Dev\PreviewGate;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -16,9 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
-            // Local-only mock UI preview (D-012): local environment AND PREVIEW_UI_ENABLED.
-            if (PreviewGate::isOpen()) {
-                Route::middleware('web')->group(base_path('routes/dev.php'));
+            // Local-only mock UI preview (D-012, D-015). Three independent locks: the local
+            // environment, PREVIEW_UI_ENABLED, and routes/dev.php being present at all
+            // (it is left out of production artifacts). Never references App\Dev classes.
+            $previewRoutes = base_path('routes/dev.php');
+
+            if (app()->environment('local') && config('app.preview_ui_enabled') === true && is_file($previewRoutes)) {
+                Route::middleware('web')->group($previewRoutes);
             }
         },
     )

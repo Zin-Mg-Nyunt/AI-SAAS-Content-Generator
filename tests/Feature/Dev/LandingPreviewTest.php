@@ -8,6 +8,10 @@ use Inertia\Testing\AssertableInertia as Assert;
  * (D-012), so routes/dev.php is loaded explicitly.
  */
 beforeEach(function () {
+    // Preview pages are left out of production builds (D-015), so these tests
+    // check props without loading assets from the Vite manifest.
+    $this->withoutVite();
+
     Route::middleware('web')->group(base_path('routes/dev.php'));
     Route::getRoutes()->refreshNameLookups();
 });

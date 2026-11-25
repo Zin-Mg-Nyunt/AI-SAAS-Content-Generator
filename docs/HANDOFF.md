@@ -17,6 +17,14 @@ Stage A (D-010). **A0 is complete and approved** (2026-11-26). **A1 Landing page
     - `lib/navigation.ts` now matches the path and keeps the query string (`/auth?mode=login` → `/dev/ui/auth?mode=login`).
     - `AppLogo` accepts `name` and `tone="brand"`.
     - The mock maintenance message is now the design's text.
+- **A1.S done (uncommitted), production safety (D-015):**
+    - `bootstrap/app.php` gate (local + flag + file exists, no `App\Dev` import; `PreviewGate` removed).
+    - `app.ts`: own page resolver excluding `pages/dev/**` in production builds; `resources/js/dev/bootstrap.ts` loaded via `import.meta.glob` behind DEV.
+    - `.preview-only-paths`, `scripts/verify-build.mjs`, `app/Console/Commands/VerifyProduction.php` (`php artisan app:verify-production`).
+    - The `production-artifact` job in `.github/workflows/tests.yml`.
+    - Preview feature tests use `withoutVite()`; the preview needs the Vite dev server (`composer run dev`).
+    - New tests: `tests/Feature/Dev/PreviewGateTest.php`, `tests/Feature/Console/VerifyProductionTest.php`.
+- **Standing rules recorded:** D-016 (Test Before Pre-Production gate and report) and D-017 (never purchase, configure or deploy; explain and wait for approval). Both are also in `CLAUDE.md`.
 - Earlier context (A0): two-lock preview gate, persona middleware, mock classes, preview index/toolbar, isolation guards (lint, arch, sentinel), preview-aware nav, CI with MySQL. See DECISIONS D-010–D-014.
 - **The user must have `PREVIEW_UI_ENABLED=true` in `.env`** to see `/dev/ui`.
 
@@ -25,7 +33,7 @@ Stage A (D-010). **A0 is complete and approved** (2026-11-26). **A1 Landing page
 A1 steps (approved 2026-11-26):
 
 1. ~~**A1.2 Navbar and hero:**~~ done. Was: sticky navbar (transparent → solid on scroll, IntersectionObserver active section, mobile sheet, theme toggle, CTAs by persona: guest Login/Get Started, signed-in Go to Dashboard/Admin Panel; links via `useNavTarget`), hero (copy, CTAs, animated HTML/CSS preview, reduced-motion), maintenance banner. Read HLD A4.2 §1–2 and the landing PDF p1/p4/p7/p19.
-2. A1.3 Features and How it works.
+2. **A1.3 Features and How it works** (next; ask in the modal first). Read HLD A4.2 §3–4 and the landing PDF features/how-it-works sections.
 3. A1.4 Templates section (chips, 12 + Show all, persona links, empty/error with partial-reload retry).
 4. A1.5 Pricing.
 5. A1.6 About, Contact (first D-014 action), Footer, Terms/Privacy dialogs.

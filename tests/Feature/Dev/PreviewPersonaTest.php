@@ -9,6 +9,10 @@ use Inertia\Testing\AssertableInertia as Assert;
  * so these tests load routes/dev.php explicitly to check the persona switch.
  */
 beforeEach(function () {
+    // Preview pages are left out of production builds (D-015), so these tests
+    // check props without loading assets from the Vite manifest.
+    $this->withoutVite();
+
     Route::middleware('web')->group(base_path('routes/dev.php'));
     Route::getRoutes()->refreshNameLookups();
 });

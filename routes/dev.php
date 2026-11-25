@@ -5,9 +5,10 @@
 | Local UI Preview Routes (Stage A, D-010 / D-012)
 |--------------------------------------------------------------------------
 |
-| Loaded from bootstrap/app.php only when PreviewGate::isOpen() (local
-| environment AND PREVIEW_UI_ENABLED=true). Pages receive mock props from
-| app/Dev/Mock; nothing here touches the database or real services.
+| Loaded from bootstrap/app.php only when the environment is local,
+| PREVIEW_UI_ENABLED is true and this file exists (D-015); it is listed in
+| .preview-only-paths, so production artifacts do not contain it. Pages
+| receive mock props from app/Dev/Mock; nothing here touches the database.
 |
 */
 

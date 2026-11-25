@@ -42,3 +42,9 @@ Approved decisions not already recorded in the HLD. HLD decisions (G-*, F-*) liv
 ## D-007 · 2026-11-25 · Model split and confirmation rule
 
 - **Decision:** Opus 5.5 for bug fixing and complex logic design; Sonnet 5.5 for implementation. Before every implementation step, ask the user to confirm via the AskUserQuestion modal and name the model.
+
+## D-008 · 2026-11-25 · Fonts via the existing bunny() loader
+
+- **Context:** D-004 approved `@fontsource`, but the starter kit already loads fonts through `laravel-vite-plugin/fonts` (`bunny()`) and the `@fonts` directive.
+- **Decision:** Load Inter (400–700) and Noto Sans Myanmar (400–600) with `bunny()`; `@fontsource` is not installed.
+- **Consequence:** Headings use weight 600 instead of the design's 650 (Bunny serves fixed weights).

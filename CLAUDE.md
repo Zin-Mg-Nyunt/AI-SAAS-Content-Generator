@@ -38,7 +38,7 @@ Template-based AI writing SaaS (training/portfolio project). Users pick an admin
 
 ## Git and safety
 
-- Never commit, push, merge, rebase, reset or force-push without explicit approval. Branch from the default branch before committing.
+- Never commit: after each step or phase, give a commit message; the user commits. Never push, merge, rebase, reset or force-push.
 - Never commit `.env` or secrets. Never write credentials into files.
 - Ask before destructive actions (deleting files, dropping/resetting databases beyond normal test runs, removing migrations, overwriting config).
 - Note: tests use the same MySQL database as development (`RefreshDatabase` resets it) — see D-002.

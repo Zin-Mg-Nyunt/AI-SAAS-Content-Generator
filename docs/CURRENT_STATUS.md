@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-25_
 
-**Branch:** `master` · **Last commit:** `8d06633 Project Init` · **Uncommitted:** step 0.1 changes (`.env.example`, `phpunit.xml`), `.gitignore` (CLAUDE.md now tracked) and the project docs.
+**Branch:** `master` · **Last commit:** `0c38ff6 chore: set up project docs and switch database to MySQL` · **Uncommitted:** step 0.2.
 
-**Active phase:** Phase 0 — Foundation & design system · **Active step:** 0.2 (design tokens) — awaiting proposal and approval.
+**Active phase:** Phase 0 — Foundation & design system · **Active step:** 0.3 (layouts) — awaiting proposal and approval.
 
 ## Phase plan (approved 2026-11-25)
 
@@ -12,7 +12,7 @@ Every phase ends with passing tests, Pint, and user review. Every step inside a 
 
 | # | Phase | HLD sections | Status |
 | --- | --- | --- | --- |
-| 0 | Foundation & design system: MySQL, Wordcraft tokens, fonts, Public/User/Admin layouts, shared UI components, `config/ai.php`, `config/generation.php` | C1, Design System PDF | **In progress (0.2)** |
+| 0 | Foundation & design system: MySQL, Wordcraft tokens, fonts, Public/User/Admin layouts, shared UI components, `config/ai.php`, `config/generation.php` | C1, Design System PDF | **In progress (0.3)** |
 | 1 | Core data & settings: users role/status, settings repo, catalog tables, seeders, admin Artisan commands | C2, A8, B5.4 | Not started |
 | 2 | Authentication: `/auth` modes, Fortify, Google (Socialite), login events, admin 2FA, registration toggle | A5, B1.1–B1.2, C7.1 | Not started |
 | 3 | ⚠️ Credits core: wallets, ledger, reservations, lock order, signup bonus + email hash | B3.1, C3, B1.1 | Not started |
@@ -31,7 +31,7 @@ Every phase ends with passing tests, Pint, and user review. Every step inside a 
 | Step | Scope | Status |
 | --- | --- | --- |
 | 0.1 | MySQL in `.env.example` + `phpunit.xml` | **Done** (verified 2026-11-25) |
-| 0.2 | Design tokens in `app.css` (light/dark), fonts, theme before first paint | Not started |
+| 0.2 | Design tokens in `app.css` (light/dark), fonts, theme before first paint | **Done** (build + 42 tests pass, 2026-11-25) |
 | 0.3 | Public/User/Admin layouts (sidebar 248 / 68 / sheet, top bar 60) | Not started |
 | 0.4 | Shared components: StatusBadge, StatCard, EmptyState, PageHeader, toasts | Not started |
 | 0.5 | `config/ai.php`, `config/generation.php` with HLD Part E starting values | Not started |
@@ -41,6 +41,7 @@ Every phase ends with passing tests, Pint, and user review. Every step inside a 
 
 - `php artisan test --compact` on MySQL: **42 passed** (starter-kit tests), 2026-11-25.
 - `php artisan migrate:status`: all 4 starter migrations ran; `database.default` = `mysql`.
+- `npm run build`: passes after step 0.2 (Inter + Noto Sans Myanmar fonts bundled).
 
 ## Known issues / blockers
 

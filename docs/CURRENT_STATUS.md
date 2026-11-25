@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-25_
 
-**Branch:** `master` · **Last commit:** `613d792 feat(ui): apply Wordcraft design tokens and fonts` · **Uncommitted:** step 0.3.
+**Branch:** `master` · **Last commit:** `096333f feat(ui): build user, admin and public app shells` · **Uncommitted:** step 0.4 + separate test database (D-009).
 
-**Active phase:** Phase 0 — Foundation & design system · **Active step:** 0.4 (shared components) — awaiting proposal and approval.
+**Active phase:** Phase 0 — Foundation & design system · **Active step:** 0.5 (config files) — awaiting proposal and approval.
 
 ## Phase plan (approved 2026-11-25)
 
@@ -12,7 +12,7 @@ Every phase ends with passing tests, Pint, and user review. Every step inside a 
 
 | #   | Phase                                                                                                                                                 | HLD sections             | Status                |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------- |
-| 0   | Foundation & design system: MySQL, Wordcraft tokens, fonts, Public/User/Admin layouts, shared UI components, `config/ai.php`, `config/generation.php` | C1, Design System PDF    | **In progress (0.4)** |
+| 0   | Foundation & design system: MySQL, Wordcraft tokens, fonts, Public/User/Admin layouts, shared UI components, `config/ai.php`, `config/generation.php` | C1, Design System PDF    | **In progress (0.5)** |
 | 1   | Core data & settings: users role/status, settings repo, catalog tables, seeders, admin Artisan commands                                               | C2, A8, B5.4             | Not started           |
 | 2   | Authentication: `/auth` modes, Fortify, Google (Socialite), login events, admin 2FA, registration toggle                                              | A5, B1.1–B1.2, C7.1      | Not started           |
 | 3   | ⚠️ Credits core: wallets, ledger, reservations, lock order, signup bonus + email hash                                                                 | B3.1, C3, B1.1           | Not started           |
@@ -41,9 +41,8 @@ Every phase ends with passing tests, Pint, and user review. Every step inside a 
 
 - `php artisan test --compact` on MySQL: **42 passed** (starter-kit tests), 2026-11-25.
 - `php artisan migrate:status`: all 4 starter migrations ran; `database.default` = `mysql`.
-- `npm run build`: passes after step 0.2 (Inter + Noto Sans Myanmar fonts bundled).
+- `npm run build`, `npm run types:check`, `npm run check`: all pass after step 0.4 (HLD is excluded from the formatter).
 
 ## Known issues / blockers
 
-- `npm run check` reports a formatting issue in the HLD file only; the HLD is left untouched (awaiting user decision: add it to the formatter's ignore list?).
 - `APP_NAME` in `.env` is `AI-Content-Generator`; the shell shows this name until it is changed to `Wordcraft` (user edits `.env`) or until the settings-driven site name arrives in Phase 1.

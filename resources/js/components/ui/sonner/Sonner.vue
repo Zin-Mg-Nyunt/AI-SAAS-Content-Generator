@@ -6,7 +6,11 @@ import { cn } from "@/lib/utils"
 
 import 'vue-sonner/style.css';
 
-const props = defineProps<ToasterProps>()
+// Design System: toasts bottom-right, auto-dismiss after 5 s (errors use 8 s, see lib/flashToast.ts).
+const props = withDefaults(defineProps<ToasterProps>(), {
+  position: "bottom-right",
+  duration: 5000,
+})
 </script>
 
 <template>

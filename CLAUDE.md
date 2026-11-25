@@ -41,7 +41,7 @@ Template-based AI writing SaaS (training/portfolio project). Users pick an admin
 - Never commit: after each step or phase, give a commit message; the user commits. Never push, merge, rebase, reset or force-push.
 - Never commit `.env` or secrets. Never write credentials into files.
 - Ask before destructive actions (deleting files, dropping/resetting databases beyond normal test runs, removing migrations, overwriting config).
-- Note: tests use the same MySQL database as development (`RefreshDatabase` resets it) — see D-002.
+- Tests use the separate `AI_Content_Generator_test` database (D-009); the dev database is never reset by tests.
 
 ## Key cross-cutting constraints (details in the HLD)
 

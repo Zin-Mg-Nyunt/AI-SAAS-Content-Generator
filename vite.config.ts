@@ -72,6 +72,7 @@ export default defineConfig({
         ignorePatterns: [
             '.github/**',
             'composer.json',
+            'docs/HLD — AI-Content-Generator.md',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],

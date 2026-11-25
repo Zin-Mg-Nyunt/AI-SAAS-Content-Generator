@@ -11,7 +11,7 @@ Approved decisions not already recorded in the HLD. HLD decisions (G-_, F-_) liv
 - **Reason:** Locking and concurrency tests must reflect real MySQL behaviour.
 - **Affects:** `.env`, `.env.example`, `phpunit.xml`.
 
-## D-002 · 2026-11-25 · One database shared by dev and tests
+## D-002 · 2026-11-25 · One database shared by dev and tests — **superseded by D-009**
 
 - **Decision:** No separate test database; `phpunit.xml` uses the `.env` database.
 - **Consequence:** Every test run (`RefreshDatabase`) wipes dev data. Re-seed with `php artisan migrate --seed` after running tests. A separate test DB can be added later with a two-line change in `phpunit.xml`.
@@ -48,3 +48,9 @@ Approved decisions not already recorded in the HLD. HLD decisions (G-_, F-_) liv
 - **Context:** D-004 approved `@fontsource`, but the starter kit already loads fonts through `laravel-vite-plugin/fonts` (`bunny()`) and the `@fonts` directive.
 - **Decision:** Load Inter (400–700) and Noto Sans Myanmar (400–600) with `bunny()`; `@fontsource` is not installed.
 - **Consequence:** Headings use weight 600 instead of the design's 650 (Bunny serves fixed weights).
+
+## D-009 · 2026-11-25 · Separate MySQL test database (replaces D-002)
+
+- **Context:** With one shared database, every test run (`RefreshDatabase` → `migrate:fresh`) wiped the dev data the user keeps for browser checks.
+- **Decision:** Tests use `AI_Content_Generator_test`; `phpunit.xml` sets only `DB_DATABASE`. Host, port and credentials still come from `.env` (same MySQL user, granted on both databases).
+- **Consequence:** Running tests never touches the dev database (`AI_Content_Generator`). Verified 2026-11-25: 43 tests pass and the dev user count is unchanged.

@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-25_
 
-**Branch:** `master` · **Last commit:** (A0.1 + plan docs, committed by user) · **Uncommitted:** A0.2.
+**Branch:** `master` · **Last commit:** (A0.1 + plan docs, committed by user) · **Uncommitted:** A0.3.
 
-**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A0 Mock foundation — A0.1 and A0.2 done; A0.3 (PHP mock classes) next.
+**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A0 Mock foundation — A0.1–A0.3 done; A0.4 (frontend preview structure, index, toolbar, sentinel, lint rule) next.
 
 ## Stage overview (approved 2026-11-25, D-010)
 
@@ -25,7 +25,7 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | #   | UI phase                               | Original phase · HLD   | Build                        | Browser review               | Approval  |
 | --- | -------------------------------------- | ---------------------- | ---------------------------- | ---------------------------- | --------- |
 | —   | Shells + shared components             | 0 (steps 0.1–0.4)      | **Done**                     | User-reviewable at `/dev/ui` | Committed |
-| A0  | Mock foundation                        | 0 · C2                 | In progress (A0.1–A0.2 done) | —                            | —         |
+| A0  | Mock foundation                        | 0 · C2                 | In progress (A0.1–A0.3 done) | —                            | —         |
 | A1  | Landing page                           | 4 · A4                 | Not started                  | —                            | —         |
 | A2  | Auth page `/auth`                      | 2 · A5                 | Not started                  | —                            | —         |
 | A3  | User dashboard + banners               | 5 · A6 U1              | Not started                  | —                            | —         |
@@ -69,6 +69,8 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | 0.6  | Config smoke test, Pint, `npm run build`                                 | Deferred to Stage C  |
 
 ## Latest verification
+
+- A0.3: all mock methods run; history balance ends at 38 = wallet balance; exactly 1 active model; admin mock data contains no `prompt`, `title`, `content_html` or `content_text` (G-9). PHPStan on `app/Dev`: 0 errors. 58 tests pass.
 
 - A0.2: 58 tests pass (gate, route inventory, `/dev/ui/*` 404, persona, arch). Both arch rules were **proven to fail** on a temporary leak class; the first version (`->ignoring('App\Dev')`) silently passed and was replaced with `toOnlyBeUsedIn`. Build, types and `npm run check` pass.
 

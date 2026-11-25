@@ -15,6 +15,7 @@ UI-first Stage A (D-010), phase A0. **A0.1** (TS contracts) is committed. **A0.2
     - `tests/Unit/ArchTest.php` (`App\Dev` toOnlyBeUsedIn `App\Dev`; `App` must not use `Tests`; both proven to fail on a leak)
     - `tests/Feature/DevUiPreviewTest.php` (route inventory + 404)
     - `tests/Feature/Dev/PreviewPersonaTest.php` (loads `routes/dev.php` explicitly)
+- **A0.3 done (uncommitted):** `app/Dev/Mock/` has `MockPaginator` (real `LengthAwarePaginator`, so the TS `Paginated<T>` in `types/pagination.ts` matches), `MockCatalog` (7 categories incl. inactive Seasonal; 17 templates, 15 active; 6 system tones, 1 inactive; 3 custom tones incl. Burmese), `MockContent` (26 items, EN + Burmese, 2 with an unavailable template/tone; `find($id)` returns detail HTML), `MockBilling` (38/1/37 balance, 3 packages + 2 admin-only, 40-row unified history ending at 38, admin ledger 36, payments 12 incl. a deleted-account payment), `MockAdmin` (30 users, suspensions, login events, generation metadata, 12 activity logs, 8 error groups, 8 contact messages), `MockProviders` (1 Gemini provider, 3 models, exactly one active, health, errors, cooldowns), `MockSettings` (general, public, admin; maintenance switchable). Nothing is wired to routes yet; each UI phase picks what it needs.
 - **The user must add `PREVIEW_UI_ENABLED=true` to their local `.env`** to see `/dev/ui`.
 - Finding for Stage E: Inertia's own DevTools routes (`_inertia/devtools/*`) are enabled only in `local` by default (`config('inertia.devtools.enabled')` null). Add them to `app:verify-production`.
 
@@ -28,7 +29,7 @@ A0 steps, updated after D-012 and D-013:
     - Move the `/dev/ui` block from `routes/web.php` into `routes/dev.php`.
     - Add the preview persona middleware (`?as=guest|unverified|user|admin`, `?maintenance=1`).
     - Tests: gate unit test, route inventory test, `/dev/ui/*` 404 test, arch tests.
-2. **A0.3 PHP mock classes** in `app/Dev/Mock`, returning arrays shaped like `resources/js/types/**`, with Laravel paginator shape for lists.
+2. ~~**A0.3 PHP mock classes**~~ done. Was: **A0.3 PHP mock classes** in `app/Dev/Mock`, returning arrays shaped like `resources/js/types/**`, with Laravel paginator shape for lists.
 3. **A0.4 Frontend preview structure:**
     - Move preview components to `resources/js/dev/` and the admin-shell preview page to `pages/dev/admin/...`, adjusting the layout rule in `app.ts`.
     - Build the preview index and floating toolbar.

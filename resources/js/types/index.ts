@@ -4,6 +4,7 @@ export * from './billing';
 export * from './catalog';
 export * from './generation';
 export * from './navigation';
+export * from './pagination';
 export * from './providers';
 export * from './settings';
 export * from './ui';

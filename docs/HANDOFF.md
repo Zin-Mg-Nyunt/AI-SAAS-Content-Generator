@@ -4,17 +4,24 @@ _Last updated: 2026-11-25_
 
 ## Where work stopped
 
-Phase 0, steps 0.1 and 0.2 are done. Step 0.3 (layouts) is next and needs a proposal + user approval.
+Phase 0, steps 0.1–0.3 are done (0.3 not yet committed). Step 0.4 (shared components) is next and needs a proposal and user approval.
 
 ## Done so far
 
-- 0.1 (committed in `0c38ff6`): MySQL in `.env.example` and `phpunit.xml`; project docs created; CLAUDE.md tracked.
-- 0.2 (uncommitted): `resources/css/app.css` now has the Wordcraft tokens for light/dark, plus status tokens (`success|warning|danger|info|neutral` and `*-soft`), `link`, `subtle-foreground`, and a radius scale of sm 6 / md 8 / lg 12 / xl 14. Fonts: Inter and Noto Sans Myanmar via the existing `bunny()` loader in `vite.config.ts` (no @fontsource). `:lang(my)` applies the Burmese font with line-height 1.9. `app.blade.php` pre-paint background colours were updated. The existing cookie-based theme handling is kept; the per-user `users.theme` column comes in Phase 5.
+- 0.1 and 0.2 committed (`0c38ff6`, `613d792`): MySQL config, project docs, Wordcraft tokens, Inter and Noto Sans Myanmar fonts.
+- 0.3 (uncommitted), app shells:
+    - `components/ui/sidebar`: width 248px, icon rail 68px. Mobile sheet below 640px (`isMobile`), forced icon rail at 640–1023px (`isTablet` in `SidebarProvider.vue`), `sm:` instead of `md:` in `Sidebar.vue`.
+    - `NavItem.comingSoon`: items for pages that aren't built yet are greyed out and not clickable (`NavMain.vue`). Remove the flag as each page is built.
+    - `AppSidebar.vue` (6 user items), new `AdminSidebar.vue` (9 admin items, "Admin" badge, Back to my workspace).
+    - `AppSidebarHeader.vue` is now the top bar: title from the layout `title` prop or the last breadcrumb, `CreditsChip`, `ThemeToggle`, and `NavUser` (now a top-bar dropdown). The admin variant shows the Stripe Test Mode chip.
+    - `CreditsChip` / `SidebarCreditsCard` read `page.props.credits` (typed in `types/global.d.ts`) and stay hidden until Phase 3 shares it. `stripeTestMode` is shared in Phase 9.
+    - Layouts: `AppLayout` (user, max width 1240px), new `AdminLayout` (1320px), new `PublicLayout`. `app.ts` routes `admin/*` → AdminLayout and `public/*` → PublicLayout. Progress bar colour is `#4F46E5`.
+    - `NavFooter.vue` and `AppLogoIcon.vue` are now unused by the shell (`AppLogoIcon` is still used by the auth layouts until Phase 2).
 
 ## Next steps (in order, each needs user confirmation via modal first)
 
-1. Propose step 0.3: PublicLayout, UserLayout and AdminLayout. Sidebar is 248px on desktop, 68px icons-only on tablet, a sheet on mobile; top bar is 60px (56px on mobile). Reuse `resources/js/components/ui/sidebar` and the existing `layouts/app/*`. Specs: Design System PDF "App shell anatomy"; screenshots: the User/Admin Application Page PDFs.
-2. Continue with steps 0.4–0.6.
+1. Propose step 0.4: StatusBadge (always icon + word; the statuses are in the Design System PDF "Status badges (catalog)"), StatCard, EmptyState, PageHeader, toast durations (5s, errors 8s).
+2. Then 0.5 (config files) and 0.6 (smoke test, Pint, build).
 
 ## Useful facts
 

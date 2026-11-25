@@ -1,19 +1,32 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import { PenLine } from '@lucide/vue';
+
+defineProps<{
+    /** Small label next to the name, e.g. "Admin" in the admin shell. */
+    badge?: string;
+}>();
 
 const name = usePage().props.name;
 </script>
 
 <template>
     <div
-        class="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground"
+        class="flex aspect-square size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground"
     >
-        <AppLogoIcon class="size-5 fill-current text-white dark:text-black" />
+        <PenLine class="size-4" />
     </div>
-    <div class="ml-1 grid flex-1 text-left text-sm">
-        <span class="mb-0.5 truncate leading-tight font-semibold">{{
+    <div
+        class="ml-1 flex min-w-0 flex-1 items-center gap-2 text-left group-data-[collapsible=icon]:hidden"
+    >
+        <span class="truncate text-[15px] leading-tight font-semibold">{{
             name
         }}</span>
+        <span
+            v-if="badge"
+            class="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
+        >
+            {{ badge }}
+        </span>
     </div>
 </template>

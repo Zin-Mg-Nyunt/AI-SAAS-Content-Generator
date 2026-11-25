@@ -1,55 +1,41 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { ChevronsUpDown } from '@lucide/vue';
+import { ChevronDown } from '@lucide/vue';
 import { computed } from 'vue';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-    useSidebar,
-} from '@/components/ui/sidebar';
-import UserInfo from '@/components/UserInfo.vue';
 import UserMenuContent from '@/components/UserMenuContent.vue';
+import { useInitials } from '@/composables/useInitials';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
-const { isMobile, state } = useSidebar();
+const { getInitials } = useInitials();
 </script>
 
 <template>
-    <SidebarMenu>
-        <SidebarMenuItem>
-            <DropdownMenu>
-                <DropdownMenuTrigger as-child>
-                    <SidebarMenuButton
-                        size="lg"
-                        class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                        data-test="sidebar-menu-button"
-                    >
-                        <UserInfo :user="user" />
-                        <ChevronsUpDown class="ml-auto size-4" />
-                    </SidebarMenuButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                    class="w-(--reka-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-                    :side="
-                        isMobile
-                            ? 'bottom'
-                            : state === 'collapsed'
-                              ? 'left'
-                              : 'bottom'
-                    "
-                    align="end"
-                    :side-offset="4"
+    <DropdownMenu>
+        <DropdownMenuTrigger
+            class="flex h-9 items-center gap-2 rounded-md px-1.5 text-sm font-medium outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            data-test="sidebar-menu-button"
+        >
+            <Avatar class="size-7">
+                <AvatarFallback
+                    class="bg-accent text-[11px] font-semibold text-accent-foreground"
                 >
-                    <UserMenuContent :user="user" />
-                </DropdownMenuContent>
-            </DropdownMenu>
-        </SidebarMenuItem>
-    </SidebarMenu>
+                    {{ getInitials(user.name) }}
+                </AvatarFallback>
+            </Avatar>
+            <span class="hidden max-w-40 truncate sm:inline">{{
+                user.name
+            }}</span>
+            <ChevronDown class="size-4 text-muted-foreground" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent class="min-w-56 rounded-lg" align="end">
+            <UserMenuContent :user="user" />
+        </DropdownMenuContent>
+    </DropdownMenu>
 </template>

@@ -11,4 +11,6 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon;
     isActive?: boolean;
+    /** Page not built yet: shown in the nav but not clickable. */
+    comingSoon?: boolean;
 };

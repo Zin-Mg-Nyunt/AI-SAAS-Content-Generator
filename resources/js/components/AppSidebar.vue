@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid } from '@lucide/vue';
+import {
+    CreditCard,
+    History,
+    LayoutDashboard,
+    Palette,
+    Settings,
+    WandSparkles,
+} from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
-import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
-import NavUser from '@/components/NavUser.vue';
+import SidebarCreditsCard from '@/components/SidebarCreditsCard.vue';
 import {
     Sidebar,
     SidebarContent,
@@ -15,33 +21,38 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { edit as editProfile } from '@/routes/profile';
 import type { NavItem } from '@/types';
 
+/** User area navigation (HLD A6). Items marked comingSoon go live in later phases. */
 const mainNavItems: NavItem[] = [
+    { title: 'Dashboard', href: dashboard(), icon: LayoutDashboard },
     {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
+        title: 'Generate',
+        href: '/generate',
+        icon: WandSparkles,
+        comingSoon: true,
     },
     {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
+        title: 'Content History',
+        href: '/content',
+        icon: History,
+        comingSoon: true,
     },
+    { title: 'My Tones', href: '/tones', icon: Palette, comingSoon: true },
+    {
+        title: 'Credit & Billing',
+        href: '/billing',
+        icon: CreditCard,
+        comingSoon: true,
+    },
+    { title: 'Settings', href: editProfile(), icon: Settings },
 ];
 </script>
 
 <template>
-    <Sidebar collapsible="icon" variant="inset">
-        <SidebarHeader>
+    <Sidebar collapsible="icon" variant="sidebar">
+        <SidebarHeader class="px-3 py-4">
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
@@ -57,9 +68,8 @@ const footerNavItems: NavItem[] = [
             <NavMain :items="mainNavItems" />
         </SidebarContent>
 
-        <SidebarFooter>
-            <NavFooter :items="footerNavItems" />
-            <NavUser />
+        <SidebarFooter class="px-3 pb-4">
+            <SidebarCreditsCard />
         </SidebarFooter>
     </Sidebar>
     <slot />

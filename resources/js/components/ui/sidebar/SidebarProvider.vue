@@ -19,7 +19,9 @@ const emits = defineEmits<{
   "update:open": [open: boolean]
 }>()
 
-const isMobile = useMediaQuery("(max-width: 768px)")
+// Design System breakpoints: mobile < 640 (sheet), tablet 640–1023 (icon-only rail), desktop >= 1024.
+const isMobile = useMediaQuery("(max-width: 639px)")
+const isTablet = useMediaQuery("(min-width: 640px) and (max-width: 1023px)")
 const openMobile = ref(false)
 
 const open = useVModel(props, "open", emits, {
@@ -40,6 +42,10 @@ function setOpenMobile(value: boolean) {
 
 // Helper to toggle the sidebar.
 function toggleSidebar() {
+  if (isTablet.value) {
+    return
+  }
+
   return isMobile.value ? setOpenMobile(!openMobile.value) : setOpen(!open.value)
 }
 
@@ -52,7 +58,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 
 // We add a state so that we can do data-state="expanded" or "collapsed".
 // This makes it easier to style the sidebar with Tailwind classes.
-const state = computed(() => open.value ? "expanded" : "collapsed")
+const state = computed(() => open.value && !isTablet.value ? "expanded" : "collapsed")
 
 provideSidebarContext({
   state,

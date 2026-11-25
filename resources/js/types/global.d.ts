@@ -20,6 +20,10 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            /** Shared from Phase 3 (wallets); undefined until then. */
+            credits?: { available: number };
+            /** Shared from Phase 9 (Stripe); undefined until then. */
+            stripeTestMode?: boolean;
             [key: string]: unknown;
         };
     }

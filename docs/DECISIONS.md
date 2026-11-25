@@ -1,6 +1,6 @@
 # Decisions
 
-Approved decisions not already recorded in the HLD. HLD decisions (G-*, F-*) live in the HLD Part G and are not repeated here.
+Approved decisions not already recorded in the HLD. HLD decisions (G-_, F-_) live in the HLD Part G and are not repeated here.
 
 ---
 
@@ -25,9 +25,9 @@ Approved decisions not already recorded in the HLD. HLD decisions (G-*, F-*) liv
 ## D-004 · 2026-11-25 · Approved new dependencies
 
 - **Decision:** Approved, each installed only in the phase that needs it:
-  - Backend: `laravel/socialite`, `stripe/stripe-php`, an HTMLPurifier package.
-  - Frontend: `@tiptap/*`, `markdown-it`, `dompurify`, `@fontsource` (Inter, Noto Sans Myanmar).
-  - Testing: `vitest`, `@vue/test-utils`, Playwright.
+    - Backend: `laravel/socialite`, `stripe/stripe-php`, an HTMLPurifier package.
+    - Frontend: `@tiptap/*`, `markdown-it`, `dompurify`, `@fontsource` (Inter, Noto Sans Myanmar).
+    - Testing: `vitest`, `@vue/test-utils`, Playwright.
 - **Note:** The HLD names `lucide-vue-next`; the repo already uses its successor `@lucide/vue`, which is kept.
 
 ## D-005 · 2026-11-25 · Replace starter-kit auth and settings pages

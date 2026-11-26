@@ -1,10 +1,10 @@
 # Current Status
 
-_Last updated: 2026-11-25_
+_Last updated: 2026-11-26_
 
-**Branch:** `master` · **Last commit:** (A0.1 + plan docs, committed by user) · **Uncommitted:** A1.7.
+**Branch:** `master` · **Last commit:** `b6e6f5b` (A1.7) · **Uncommitted:** A2.1 + HLD P2e update (D-019).
 
-**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A1 Landing page — **built** (A1.1–A1.7 + A1.S); awaiting the user's browser review and approval before A2 (Auth page).
+**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A2 Auth page — A2.1 (props, mock states, route, split frame, mode switching) done; A2.2 (Log in + Register) next.
 
 ## Stage overview (approved 2026-11-25, D-010)
 
@@ -22,22 +22,22 @@ No backend work starts before the user approves the completed UI (end of Stage B
 
 Mock data: dev-only mock classes pass typed Inertia props through local-only `/dev/ui/*` routes; mutations and generation use frontend mock composables, never fake endpoints (D-010).
 
-| #   | UI phase                               | Original phase · HLD   | Build       | Browser review                                                                               | Approval            |
-| --- | -------------------------------------- | ---------------------- | ----------- | -------------------------------------------------------------------------------------------- | ------------------- |
-| —   | Shells + shared components             | 0 (steps 0.1–0.4)      | **Done**    | User-reviewable at `/dev/ui`                                                                 | Committed           |
-| A0  | Mock foundation                        | 0 · C2                 | **Done**    | Reviewed by user                                                                             | Approved 2026-11-26 |
-| A1  | Landing page                           | 4 · A4                 | **Built**   | Claude checked in Chrome 2026-11-26 (desktop, tablet, phone; light, dark); awaiting the user | Pending             |
-| A2  | Auth page `/auth`                      | 2 · A5                 | Not started | —                                                                                            | —                   |
-| A3  | User dashboard + banners               | 5 · A6 U1              | Not started | —                                                                                            | —                   |
-| A4  | Settings + My Tones                    | 5 · A6 U4, U6          | Not started | —                                                                                            | —                   |
-| A5  | Generate workspace                     | 8 · A6 U2, C6 (client) | Not started | —                                                                                            | —                   |
-| A6  | Content History + editor               | 8 · A6 U3, B4          | Not started | —                                                                                            | —                   |
-| A7  | Billing                                | 9 · A6 U5              | Not started | —                                                                                            | —                   |
-| A8  | Admin dashboard + messages             | 10 · A7                | Not started | —                                                                                            | —                   |
-| A9  | Admin users + user detail              | 10 · A7, B5.3–B5.4     | Not started | —                                                                                            | —                   |
-| A10 | Admin templates, tones, packages       | 10 · B5.1–B5.2, A7     | Not started | —                                                                                            | —                   |
-| A11 | Admin transactions, AI providers, logs | 11 · A7, B5.5, C7.5    | Not started | —                                                                                            | —                   |
-| A12 | Admin settings + maintenance           | 11 · A7, B5.7          | Not started | —                                                                                            | —                   |
+| #   | UI phase                               | Original phase · HLD   | Build                   | Browser review               | Approval            |
+| --- | -------------------------------------- | ---------------------- | ----------------------- | ---------------------------- | ------------------- |
+| —   | Shells + shared components             | 0 (steps 0.1–0.4)      | **Done**                | User-reviewable at `/dev/ui` | Committed           |
+| A0  | Mock foundation                        | 0 · C2                 | **Done**                | Reviewed by user             | Approved 2026-11-26 |
+| A1  | Landing page                           | 4 · A4                 | **Built**               | Reviewed by user             | Approved 2026-11-26 |
+| A2  | Auth page `/auth`                      | 2 · A5                 | In progress (A2.1 done) | `/dev/ui/auth` (frame only)  | —                   |
+| A3  | User dashboard + banners               | 5 · A6 U1              | Not started             | —                            | —                   |
+| A4  | Settings + My Tones                    | 5 · A6 U4, U6          | Not started             | —                            | —                   |
+| A5  | Generate workspace                     | 8 · A6 U2, C6 (client) | Not started             | —                            | —                   |
+| A6  | Content History + editor               | 8 · A6 U3, B4          | Not started             | —                            | —                   |
+| A7  | Billing                                | 9 · A6 U5              | Not started             | —                            | —                   |
+| A8  | Admin dashboard + messages             | 10 · A7                | Not started             | —                            | —                   |
+| A9  | Admin users + user detail              | 10 · A7, B5.3–B5.4     | Not started             | —                            | —                   |
+| A10 | Admin templates, tones, packages       | 10 · B5.1–B5.2, A7     | Not started             | —                            | —                   |
+| A11 | Admin transactions, AI providers, logs | 11 · A7, B5.5, C7.5    | Not started             | —                            | —                   |
+| A12 | Admin settings + maintenance           | 11 · A7, B5.7          | Not started             | —                            | —                   |
 
 ## Deferred backend work (Stage C, original phase order)
 
@@ -69,6 +69,8 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | 0.6  | Config smoke test, Pint, `npm run build`                                 | Deferred to Stage C  |
 
 ## Latest verification
+
+- A2.1: 92 Pest (18 new auth preview tests), 36 Vitest, PHPStan 0, build scan clean (14 pages). Chrome (desktop): split frame matches the design; the Register tab switches without a server call, updates `?mode=register` and keeps `intended`; Back returns to login. The phone check was not possible (the browser window would not resize); deferred to A2.5.
 
 - A1.7: `composer ci:check` passes (74 Pest, 32 Vitest, PHPStan 0); build scan clean. **Checked in Chrome by Claude** (production build, guest persona) at 1280 / 820 / 420 px, dark and light: all 9 sections, active-section highlight, contact validation (all 4 errors, focus moved to Name), the Terms dialog via the footer (hash `#terms` set and cleared on Escape), and SEO tags not duplicated after hydration (one description, one og:title). Four issues were found and fixed, then re-checked: the pricing badge wrapped and misaligned the cards (wider cards, nowrap badge); missing space in the About value points; a visible scrollbar on the phone chip row; the tablet hero was 1 column instead of 2 (HLD A4.4), and the hero buttons then needed to wrap. Not checked by Claude: success toasts of the mock actions (needs the Vite dev server), maintenance and signed-in personas, `#privacy` direct load.
 
@@ -105,5 +107,7 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 - **Deployment** is the user's decision and action only (D-017).
 
 ## Known issues / blockers
+
+- Fixed 2026-11-26: the Vite dev server crash loop (SSR warm-up called `document`); see HANDOFF "Useful facts".
 
 - `APP_NAME` in `.env` is `AI-Content-Generator`; the shell shows it until changed to `Wordcraft` or until settings-driven naming (Stage D).

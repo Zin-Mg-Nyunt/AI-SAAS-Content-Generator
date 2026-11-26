@@ -72,10 +72,12 @@ initializeTheme();
 // This will listen for flash toast data from the server...
 initializeFlashToast();
 
-// Local UI preview (D-012, D-015). `import.meta.env.DEV` is false in production
-// builds, so this branch is removed there. `import.meta.glob` matches nothing when
-// resources/js/dev is absent from a production artifact, so the build still works.
-if (import.meta.env.DEV) {
+// Local UI preview (D-012, D-015). Runs only in the browser during development:
+// `import.meta.env.DEV` is false in production builds, so this branch is removed
+// there, and `!import.meta.env.SSR` keeps it out of the Inertia SSR warm-up, which
+// evaluates this file in Node (no `document`). `import.meta.glob` matches nothing
+// when resources/js/dev is absent from a production artifact, so the build still works.
+if (import.meta.env.DEV && !import.meta.env.SSR) {
     const previewBootstrap = import.meta.glob<{ bootstrapPreview: () => void }>(
         './dev/bootstrap.ts',
     );

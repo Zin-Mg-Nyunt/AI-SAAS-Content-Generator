@@ -234,6 +234,12 @@ Routes are suggestions **\[Recommended\]**. Type: **Page** = main page area, **S
 | P2c | 2FA setup | `/auth?mode=two-factor-setup` | Admin after password or Google sign-in, not yet enrolled | Scan QR code, confirm a TOTP code, save recovery codes; no admin or user page is reachable before it completes |
 | P2d | 2FA challenge | `/auth?mode=two-factor` | Admin after password or Google sign-in, enrolled | Enter the 6-digit code or one recovery code |
 
+**Verification mode of `/auth`** (same public page) **\[Confirmed 2026-11-26: D-019\]**:
+
+| # | Mode | Route | Access | Purpose |
+| --- | --- | --- | --- | --- |
+| P2e | Verification link expired | `/auth?mode=verification-expired` | Anyone following an expired or invalid email-verification link | Shows "Link expired" with **Resend verification email** (rate limited, B1.1); the signed verification route redirects here instead of showing an error page |
+
 ### Non-page endpoints
 
 These have no UI. They are the only places the app steps outside normal Inertia page visits, each for a technical reason. **\[Recommended\]**
@@ -718,7 +724,7 @@ sequenceDiagram
 ```
 
 - *Atomic, idempotent bonus \[Technical decision v0.7\]:* one transaction locks the user row and then the wallet, checks `signup_bonus_granted_at`, inserts the email hash with `INSERT IGNORE` and reads the affected-row count, and only when the hash is new writes the ledger row (unique key `signup_bonus:{user_id}`) and sets `signup_bonus_granted_at`. Clicking the link twice, two tabs verifying at once, or a retried request cannot grant twice; any error rolls back the whole transaction, hash included, so a failed grant never blocks a later one.
-- *Resend:* banner and Settings button, rate limited (1 per minute, 6 per hour) \[Starting value\]. Expired links show "Link expired" with a Resend button.
+- *Resend:* banner and Settings button, rate limited (1 per minute, 6 per hour) \[Starting value\]. Expired links show "Link expired" with a Resend button on `/auth?mode=verification-expired` (P2e, D-019).
 - *Login:* Fortify login with per email+IP throttling (5 attempts per minute \[Starting value\]). Suspended users are rejected after the password check with the suspension message, so the message is never shown for wrong passwords. Each login, failed login and logout writes a `login_events` row (IP, user agent, method) for Account Activity.
 - *Registration disabled, or maintenance mode on (G-20):* the Register mode and the `POST /register` route both refuse; Google sign-up for new accounts is refused too, while existing users can still log in. \[Recommended\]
 

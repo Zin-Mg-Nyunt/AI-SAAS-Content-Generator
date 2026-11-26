@@ -136,3 +136,9 @@ Approved decisions not already recorded in the HLD. HLD decisions (G-_, F-_) liv
 - **Context:** HLD A4.2 §6 says the pricing button is disabled with "Purchases are paused during maintenance"; the landing design's maintenance variant still shows guests "Get Started".
 - **Decision (user, 2026-11-26):** follow the HLD. During maintenance every visitor (guest, user, admin; G-35) sees the disabled "Purchases are paused during maintenance" button.
 - **Affects:** `pricingCta()` in `resources/js/lib/landing.ts`, `PricingCard.vue`.
+
+## D-019 · 2026-11-26 · Verification-expired mode on /auth (HLD updated)
+
+- **Context:** The auth design (p9) shows a "Link expired — Resend verification email" card on the auth page; the HLD's /auth mode list (P2–P2d) did not include it, and B1.1 only said expired links show "Link expired" with Resend.
+- **Decision (user):** add `/auth?mode=verification-expired` as mode **P2e**. The signed verification route redirects there for expired or invalid links. The user asked for the HLD itself to be updated.
+- **HLD changes:** A3 gets a new "Verification mode of `/auth`" table with row P2e; B1.1's Resend bullet now names the mode. No other HLD text changed.

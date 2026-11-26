@@ -13,6 +13,7 @@
 */
 
 use App\Dev\Http\PreviewPersona;
+use App\Dev\Mock\MockAuth;
 use App\Dev\Mock\MockLanding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,21 @@ Route::middleware(PreviewPersona::class)
             (string) $request->query('state', 'default'),
             (bool) $request->attributes->get(PreviewPersona::ATTRIBUTE_MAINTENANCE, false),
         )))->name('screen.landing');
+
+        // A2 · Authentication (HLD A5, A3 P2–P2e) → real path "/auth".
+        Route::get('auth', function (Request $request) {
+            $page = MockAuth::page(
+                $request->query('state') === null ? null : (string) $request->query('state'),
+                $request->query('mode') === null ? null : (string) $request->query('mode'),
+                (bool) $request->attributes->get(PreviewPersona::ATTRIBUTE_MAINTENANCE, false),
+                $request->query('intended') === null ? null : (string) $request->query('intended'),
+            );
+
+            $props = $page['errors'] === [] ? $page['props'] : [...$page['props'], 'errors' => $page['errors']];
+            $response = Inertia::render('public/Auth', $props);
+
+            return $page['toast'] === null ? $response : $response->flash('toast', $page['toast']);
+        })->name('screen.auth');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

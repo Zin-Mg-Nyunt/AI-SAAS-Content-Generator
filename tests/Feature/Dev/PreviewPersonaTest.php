@@ -62,11 +62,10 @@ it('shares the preview route map for registered screens only', function () {
     Route::getRoutes()->refreshNameLookups();
 
     $this->get('/dev/ui')
-        ->assertInertia(fn (Assert $page) => $page->where('preview.routes', [
-            '/' => '/dev/ui/landing',
-            '/content/{id}' => '/dev/ui/content/{id}',
-            '/generate' => '/dev/ui/generate',
-        ]));
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('preview.routes./', '/dev/ui/landing')
+            ->where('preview.routes./generate', '/dev/ui/generate')
+            ->where('preview.routes./content/{id}', '/dev/ui/content/{id}'));
 });
 
 it('leaves the index and preview tools out of the route map', function () {

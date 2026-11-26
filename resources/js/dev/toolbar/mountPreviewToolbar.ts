@@ -7,6 +7,11 @@ import PreviewToolbar from './PreviewToolbar.vue';
  * The toolbar renders nothing unless the page carries the `preview` prop from routes/dev.php.
  */
 export function mountPreviewToolbar(): void {
+    // Defence in depth: never touch the DOM outside a browser (e.g. SSR in Node).
+    if (typeof document === 'undefined') {
+        return;
+    }
+
     const container = document.createElement('div');
     container.id = 'preview-toolbar';
     document.body.appendChild(container);

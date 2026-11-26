@@ -1,12 +1,18 @@
 # Handoff
 
-_Last updated: 2026-11-25_
+_Last updated: 2026-11-26_
 
 ## Where work stopped
 
-Stage A (D-010). **A0 and A1 are approved. A2 Auth page is built (A2.1–A2.5) and awaits the user's review and approval**; the next phase after approval is **A3 User dashboard + banners** (HLD A6 U1; User_Application_Page PDFs).
+Stage A (D-010). **A0, A1 and A2 are approved.** A3 User dashboard + banners is approved (A3.1–A3.4); **A3.1 is done (uncommitted)**; next is **A3.2 dashboard content** after the user confirms in the modal.
 
-- A2.5 (uncommitted): `AuthCodeInput` gap is 6 px on phones (`gap-1.5 sm:gap-2.5`); `dev/toolbar/PreviewToolbar.vue` starts collapsed below 640 px.
+- A3.1: `types/pages/dashboard.ts` (`DashboardStats`, `QuickGenerateOptions`, `DashboardPageProps`, `VerificationFlash`); shared `maintenance` type in `global.d.ts`, shared by `PreviewPersona` from `MockSettings`.
+- `app/Dev/Mock/MockDashboard.php`: states default, unverified (switches persona to unverified), bonus-unavailable, generation-running (36 available, 1 reserved), empty. Verification result is flash data (`verification` + `toast`), read on the page via `page.flash` (A3.2 card).
+- `routes/dev.php` `screen.dashboard` → `/dev/ui/dashboard` renders `user/Dashboard`.
+- Shell banners in `layouts/app/AppSidebarLayout.vue`: `MaintenanceBanner` then `components/VerifyEmailBanner.vue`. Resend cooldown moved to `composables/useResendVerification.ts` (also used by `auth/VerificationExpired.vue`).
+- `pages/user/Dashboard.vue`: greeting (neutral on SSR, time-of-day after mount via `lib/dashboard.ts`) + Generate content button; placeholder line for A3.2–A3.3.
+- `components/ThemeToggle.vue`: both icons rendered, CSS picks (hydration fix). Opus noted non-blocking items: `Landing.vue` `og:url` empty in SSR HTML (pass URL as a server prop in Stage C/D); `LandingContact.vue` `startedAt` taken at SSR time; `TwoFactorSetupModal.vue` QR filter from `resolvedAppearance` (client-only).
+- Tests: `tests/Feature/Dev/DashboardPreviewTest.php`, `tests/js/lib/dashboard.test.ts`.
 - Review technique when Chrome cannot resize: on a same-origin page (`/up`), `document.write` several `<iframe>`s of the wanted width (390 / 740 px) pointing at `/dev/ui/...?...&state=...`; collapse each frame's toolbar. **Restore the user's `appearance` localStorage/cookie afterwards** if you change the theme.
 
 - **HLD updated by user request (D-019):** new mode P2e `/auth?mode=verification-expired` (A3 table and B1.1). No other HLD text changed.
@@ -41,13 +47,12 @@ Stage A (D-010). **A0 and A1 are approved. A2 Auth page is built (A2.1–A2.5) a
 
 ## Next steps (each needs user confirmation via modal first)
 
-A2 steps (approved 2026-11-26):
+A3 steps (approved 2026-11-26):
 
-1. ~~A2.1 frame~~ done.
-2. ~~A2.2 Log in + Register~~ done. Was: Google button (D-014 action), login form (email, password with show/hide, Remember me, Forgot password link), banner for `errors.email` (invalid, throttled) and `notice` (suspended plus the support email); register form (name, email, password with the 8+ hint, confirm, Terms/Privacy checkbox reusing `LegalDialog`), field errors, the "Registration is currently closed" card when `!registration_enabled || maintenance.enabled` (G-20). Sending through new D-014 auth actions with dev mocks. Design p1–p7, p19.
-3. ~~A2.3~~ done. Was: Forgot → check inbox; Reset → expired / password-updated toast; verification-expired with Resend; Google link. Design p8–p14.
-4. ~~A2.4~~ done. Was: Admin 2FA setup (QR, key, OTP, step 2 recovery codes Copy/Download/checkbox) and challenge (code / recovery code, attempts, Log out). Design p15–p18.
-5. ~~A2.5~~ done. Was: Tests, Chrome visual check (all widths, both themes), user review.
+1. ~~A3.1 props, mock states, route, shell banners, verification flash~~ done.
+2. **A3.2 (next)** Dashboard content: stat cards (Available Credits → Billing, reserved note), quick actions, recent content (template icon, language badge, relative time) + empty state, "Email verified — bonus not available — View packages" card from `page.flash.verification`. Design PDF 1 p1–p5.
+3. A3.3 Quick Generate form: template/tone pickers, prompt with counter, language toggle, disabled reasons (unverified, out of credits, maintenance except admins G-35, running generation); Generate returns notConnected until A5.
+4. A3.4 Tests, Chrome review (phone/tablet frames, both themes), user review.
 
 ## Useful facts
 

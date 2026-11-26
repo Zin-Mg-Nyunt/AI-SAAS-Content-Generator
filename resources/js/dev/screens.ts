@@ -71,7 +71,13 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/dashboard',
         hld: 'A6 U1',
         uiPhase: 'A3',
-        states: ['default', 'empty'],
+        states: [
+            'default',
+            'unverified',
+            'bonus-unavailable',
+            'generation-running',
+            'empty',
+        ],
     },
     {
         group: 'User',

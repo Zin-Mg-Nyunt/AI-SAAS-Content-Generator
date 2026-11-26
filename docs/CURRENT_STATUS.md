@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-26_
 
-**Branch:** `master` · **Last commit:** `b6e6f5b` (A1.7) · **Uncommitted:** A2.5.
+**Branch:** `master` · **Last commit:** `b6e6f5b` (A1.7) · **Uncommitted:** A3.1.
 
-**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A2 Auth page — **built** (A2.1–A2.5); awaiting the user's review and approval before A3 (User dashboard + banners).
+**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A3 User dashboard + banners (approved 2026-11-26: A3.1 props/mock/route/shell banners, A3.2 dashboard content, A3.3 Quick Generate form, A3.4 checks + review). **A3.1 done**; A3.2 next after the user confirms.
 
 ## Stage overview (approved 2026-11-25, D-010)
 
@@ -69,6 +69,8 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | 0.6  | Config smoke test, Pint, `npm run build`                                 | Deferred to Stage C  |
 
 ## Latest verification
+
+- A3.1: `composer ci:check` passes (100 Pest, 52 Vitest, PHPStan 0); build scan clean (15 pages). Chrome: dashboard and landing consoles clean after two hydration fixes (Opus 5.5): dashboard greeting renders "Welcome back" on the server and the time-of-day greeting after mount; `ThemeToggle` renders both icons and picks with `dark:` classes (fixed label "Toggle dark mode"; pre-existing since step 0.3).
 
 - A2.5: `composer ci:check` passes (92 Pest, 50 Vitest, PHPStan 0); build scan clean. Chrome review against the dev server: all auth states at 390 px (phone frames) and 740 px (tablet frame), light and dark, including maintenance + register. **Found and fixed:** the 2FA code row overflowed at 390 px (gap now 6 px on phones, still 44 px boxes); the preview toolbar now starts collapsed below 640 px. The remaining 1 px difference in the phone frame is desktop-scrollbar rounding, not layout. The review changed the site's saved theme in the user's Chrome; it was removed afterwards (back to follow-system).
 

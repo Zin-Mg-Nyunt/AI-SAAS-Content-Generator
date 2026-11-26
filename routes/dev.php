@@ -14,7 +14,9 @@
 
 use App\Dev\Http\PreviewPersona;
 use App\Dev\Mock\MockAuth;
+use App\Dev\Mock\MockDashboard;
 use App\Dev\Mock\MockLanding;
+use App\Dev\Mock\MockPersonas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -47,6 +49,22 @@ Route::middleware(PreviewPersona::class)
 
             return $page['toast'] === null ? $response : $response->flash('toast', $page['toast']);
         })->name('screen.auth');
+
+        // A3 · User dashboard (HLD A6 U1) → real path "/dashboard".
+        Route::get('dashboard', function (Request $request) {
+            $page = MockDashboard::page((string) $request->query('state', 'default'));
+
+            if ($page['persona'] !== null) {
+                Inertia::share([
+                    'auth' => ['user' => MockPersonas::user($page['persona'])],
+                    'credits' => MockPersonas::credits($page['persona']),
+                ]);
+            }
+
+            $response = Inertia::render('user/Dashboard', $page['props']);
+
+            return $page['flash'] === [] ? $response : $response->flash($page['flash']);
+        })->name('screen.dashboard');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

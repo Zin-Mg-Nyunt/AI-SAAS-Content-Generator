@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from 'vue';
 import BonusUnavailableCard from '@/components/dashboard/BonusUnavailableCard.vue';
 import DashboardStats from '@/components/dashboard/DashboardStats.vue';
 import QuickActions from '@/components/dashboard/QuickActions.vue';
+import QuickGenerate from '@/components/dashboard/QuickGenerate.vue';
 import RecentContent from '@/components/dashboard/RecentContent.vue';
 import NavButton from '@/components/NavButton.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -12,7 +13,7 @@ import { firstName, greetingFor } from '@/lib/dashboard';
 import type { DashboardPageProps, VerificationFlash } from '@/types';
 
 /**
- * User dashboard (HLD A6 U1): stat cards, Quick Generate (A3.3) with quick
+ * User dashboard (HLD A6 U1): stat cards, Quick Generate with quick
  * actions beside it, and recent content. Shell banners come from the layout.
  */
 defineOptions({
@@ -70,17 +71,12 @@ const greeting = computed(() => {
 
     <!-- Row 2: Quick Generate (2/3) and Quick actions (1/3); stacks below lg. -->
     <div class="grid gap-6 lg:grid-cols-3">
-        <section
-            aria-labelledby="quick-generate-title"
-            class="rounded-lg border border-dashed border-border bg-card p-5 lg:col-span-2"
-        >
-            <h2 id="quick-generate-title" class="text-[15px] font-semibold">
-                Quick Generate
-            </h2>
-            <p class="mt-1 text-sm text-muted-foreground">
-                The Quick Generate form arrives in A3.3.
-            </p>
-        </section>
+        <QuickGenerate
+            class="lg:col-span-2"
+            :options="props.quickGenerate"
+            :stats="props.stats"
+            :active-generation="props.activeGeneration"
+        />
         <QuickActions />
     </div>
 

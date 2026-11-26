@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-26_
 
-**Branch:** `master` · **Last commit:** `b6e6f5b` (A1.7) · **Uncommitted:** A3.2.
+**Branch:** `master` · **Last commit:** `b6e6f5b` (A1.7) · **Uncommitted:** A3.3.
 
-**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A3 User dashboard + banners (approved 2026-11-26: A3.1 props/mock/route/shell banners, A3.2 dashboard content, A3.3 Quick Generate form, A3.4 checks + review). **A3.1–A3.2 done**; A3.3 next after the user confirms.
+**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A3 User dashboard + banners (approved 2026-11-26: A3.1 props/mock/route/shell banners, A3.2 dashboard content, A3.3 Quick Generate form, A3.4 checks + review). **A3.1–A3.3 done**; A3.4 (checks + review) next after the user confirms.
 
 ## Stage overview (approved 2026-11-25, D-010)
 
@@ -69,6 +69,8 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | 0.6  | Config smoke test, Pint, `npm run build`                                 | Deferred to Stage C  |
 
 ## Latest verification
+
+- A3.3: `composer ci:check` passes (108 Pest, 67 Vitest, PHPStan 0); build scan clean. Chrome (desktop, dark): template search ("insta" → Instagram Caption), tone groups (System / My tones), Burmese toggle, empty-prompt error, Generate → "This action is not connected yet." Block reasons checked in every state: unverified, out of credits, running, maintenance (user); admin in maintenance can generate (G-35). Console clean.
 
 - A3.2: `composer ci:check` passes (108 Pest, 56 Vitest, PHPStan 0); build scan clean. Chrome (desktop, dark): stat cards, quick actions, recent content (relative times), empty state, bonus-unavailable card and toasts; console clean (no hydration warnings). Fixed in the mock: the top-bar credits chip now matches each state's Available Credits.
 

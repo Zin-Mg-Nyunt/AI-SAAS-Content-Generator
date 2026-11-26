@@ -22,7 +22,6 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import { edit as editProfile } from '@/routes/profile';
 import { useNavTarget } from '@/lib/navigation';
 import type { NavItem } from '@/types';
 
@@ -51,7 +50,7 @@ const mainNavItems: NavItem[] = [
         icon: CreditCard,
         comingSoon: true,
     },
-    { title: 'Settings', href: editProfile(), icon: Settings },
+    { title: 'Settings', href: '/settings', icon: Settings },
 ];
 </script>
 

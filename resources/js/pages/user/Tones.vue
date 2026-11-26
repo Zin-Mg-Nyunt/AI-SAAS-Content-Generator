@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { Head } from "@inertiajs/vue3";
-import { ref, watch } from "vue";
-import { toast } from "vue-sonner";
-import PageHeader from "@/components/PageHeader.vue";
-import DeleteToneDialog from "@/components/tones/DeleteToneDialog.vue";
-import MyTonesList from "@/components/tones/MyTonesList.vue";
-import SystemToneCards from "@/components/tones/SystemToneCards.vue";
-import ToneFormDialog from "@/components/tones/ToneFormDialog.vue";
-import { useToneActions } from "@/composables/actions/tones";
-import { ERROR_TOAST_DURATION_MS } from "@/lib/flashToast";
-import type { ToneFields } from "@/lib/tones";
-import { canCreateTone } from "@/lib/tones";
-import type { CustomTone, TonesPageProps } from "@/types";
+import { Head } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
+import PageHeader from '@/components/PageHeader.vue';
+import DeleteToneDialog from '@/components/tones/DeleteToneDialog.vue';
+import MyTonesList from '@/components/tones/MyTonesList.vue';
+import SystemToneCards from '@/components/tones/SystemToneCards.vue';
+import ToneFormDialog from '@/components/tones/ToneFormDialog.vue';
+import { useToneActions } from '@/composables/actions/tones';
+import { ERROR_TOAST_DURATION_MS } from '@/lib/flashToast';
+import type { ToneFields } from '@/lib/tones';
+import { canCreateTone } from '@/lib/tones';
+import type { CustomTone, TonesPageProps } from '@/types';
 
 /**
  * My Tones (HLD A6 U4): system tones, the user's tones, and the Create / Edit /
@@ -19,7 +19,7 @@ import type { CustomTone, TonesPageProps } from "@/types";
  * Stage D the server's fresh `customTones` replace it on the next visit.
  */
 defineOptions({
-    layout: { title: "My Tones" },
+    layout: { title: 'My Tones' },
 });
 
 const props = defineProps<TonesPageProps>();
@@ -83,7 +83,7 @@ async function save(fields: ToneFields): Promise<void> {
         id: current?.id ?? -Date.now(),
         name: fields.name,
         sample_content: fields.sample_content,
-        description: fields.description === "" ? null : fields.description,
+        description: fields.description === '' ? null : fields.description,
         updated_at: new Date().toISOString(),
     };
 

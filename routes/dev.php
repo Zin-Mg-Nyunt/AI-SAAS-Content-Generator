@@ -17,6 +17,7 @@ use App\Dev\Mock\MockAuth;
 use App\Dev\Mock\MockDashboard;
 use App\Dev\Mock\MockLanding;
 use App\Dev\Mock\MockPersonas;
+use App\Dev\Mock\MockSettingsPage;
 use App\Dev\Mock\MockTones;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -72,6 +73,23 @@ Route::middleware(PreviewPersona::class)
             'user/Tones',
             MockTones::props((string) $request->query('state', 'default')),
         ))->name('screen.tones');
+
+        // A4 · Settings (HLD A6 U6) → real path "/settings"; ?tab= is preview-only (D-020).
+        Route::get('settings', function (Request $request) {
+            $page = MockSettingsPage::page(
+                (string) $request->query('state', 'default'),
+                (string) $request->query('tab', 'profile'),
+                (string) $request->query('as', 'user'),
+            );
+
+            if ($page['user'] !== null) {
+                Inertia::share('auth', ['user' => $page['user']]);
+            }
+
+            $props = $page['errors'] === [] ? $page['props'] : [...$page['props'], 'errors' => $page['errors']];
+
+            return Inertia::render('user/Settings', $props);
+        })->name('screen.settings');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

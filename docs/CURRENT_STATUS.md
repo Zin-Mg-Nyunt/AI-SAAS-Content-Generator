@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-26_
 
-**Branch:** `master` · **Last commit:** `b6e6f5b` (A1.7) · **Uncommitted:** A4.2.
+**Branch:** `master` · **Last commit:** `b6e6f5b` (A1.7) · **Uncommitted:** A4.3.
 
-**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A4 Settings + My Tones (approved 2026-11-26: A4.1 My Tones page, A4.2 tone dialogs, A4.3 Settings frame + Profile/Email/Password/Appearance, A4.4 Two-Factor + Delete Account, A4.5 checks + review). A3 approved. **A4.1–A4.2 done**; A4.3 next after the user confirms.
+**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A4 Settings + My Tones (approved 2026-11-26: A4.1 My Tones page, A4.2 tone dialogs, A4.3 Settings frame + Profile/Email/Password/Appearance, A4.4 Two-Factor + Delete Account, A4.5 checks + review). A3 approved. **A4.1–A4.3 done**; A4.4 next after the user confirms.
 
 ## Stage overview (approved 2026-11-25, D-010)
 
@@ -69,6 +69,8 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | 0.6  | Config smoke test, Pint, `npm run build`                                 | Deferred to Stage C  |
 
 ## Latest verification
+
+- A4.3: `composer ci:check` passes (123 Pest, 80 Vitest, PHPStan 0); build scan clean. Chrome (desktop, dark): Profile, Email (pending notice with Resend/Cancel), Password (wrong current password error; Google-only "Set a password"), Appearance (Light applied at once; user's theme restored afterwards); tab switching updates `?tab=` without a reload and Back returns to the previous tab; admins see Two-Factor. Fixed (Sonnet 5.5, user's choice): hydration mismatch from a Badge (`div`) inside a `p`; email addresses breaking mid-word (`wrap-anywhere`); sidebar Settings link now `/settings` (HLD path). User request: active tab centred in the phone tab row (checked at 390/320 px: on load and on change, page never scrolls).
 
 - A4.2: `composer ci:check` passes (113 Pest, 74 Vitest, PHPStan 0); build scan clean. Chrome (desktop, dark): Create with a 25-character sample shows the 50-character error and red counter (design p25); valid create adds the tone (4 / 20) with a toast; Edit dialog prefilled with "Changes apply to future generations only" (p26); Delete confirmation (p27) removes it (3 / 20). Console clean apart from a browser extension.
 

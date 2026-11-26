@@ -1,3 +1,5 @@
+import { isValidEmail } from '@/lib/validation';
+
 /**
  * Contact form rules (HLD A4.2 §8, starting values). These give instant feedback in
  * the browser only; the server validates again and owns spam protection (Stage C).
@@ -18,8 +20,6 @@ export const CONTACT_LIMITS = {
     subject: { min: 3, max: 150 },
     message: { min: 10, max: 5000 },
 } as const;
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function lengthError(
     label: string,
@@ -77,7 +77,7 @@ export function validateContact(fields: ContactFields): ContactErrors {
         errors.email = 'Email is required.';
     } else if (
         email.length > CONTACT_LIMITS.email.max ||
-        !EMAIL_PATTERN.test(email)
+        !isValidEmail(email)
     ) {
         errors.email = 'Enter a valid email address.';
     }

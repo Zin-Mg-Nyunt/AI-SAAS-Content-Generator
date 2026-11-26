@@ -3,6 +3,9 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import AuthBrandPanel from '@/components/auth/AuthBrandPanel.vue';
+import LoginForm from '@/components/auth/LoginForm.vue';
+import RegisterForm from '@/components/auth/RegisterForm.vue';
+import RegistrationClosed from '@/components/auth/RegistrationClosed.vue';
 import MaintenanceBanner from '@/components/MaintenanceBanner.vue';
 import { authHeading, authModeUrl } from '@/lib/auth';
 import type { AuthMode, AuthPageProps } from '@/types';
@@ -10,7 +13,8 @@ import type { AuthMode, AuthPageProps } from '@/types';
 /**
  * Authentication (HLD A5, A3 P2–P2e): one public page with modes switched by
  * `?mode=`. Switching is a client-side visit (no server request) that updates the
- * URL, so the back button and shared links work. A2.1 frame — forms follow in A2.2–A2.4.
+ * URL, so the back button and shared links work. Built: login and register (A2.2);
+ * the other modes follow in A2.3–A2.4.
  */
 const props = defineProps<AuthPageProps>();
 
@@ -25,6 +29,18 @@ const heading = computed(() =>
 
 const showTabs = computed(
     () => props.mode === 'login' || props.mode === 'register',
+);
+
+/** Validation errors from the server (Inertia's shared `errors` prop). */
+const serverErrors = computed(
+    () => (page.props.errors ?? {}) as Record<string, string>,
+);
+
+/** Sign-ups are refused while registration is off or maintenance is on (HLD G-20). */
+const registrationOpen = computed(
+    () =>
+        props.settings.registration_enabled &&
+        !props.settings.maintenance.enabled,
 );
 
 function switchMode(mode: AuthMode): void {
@@ -111,9 +127,30 @@ function switchMode(mode: AuthMode): void {
                         </button>
                     </div>
 
-                    <p class="text-sm text-muted-foreground">
+                    <LoginForm
+                        v-if="mode === 'login'"
+                        :server-errors="serverErrors"
+                        :notice="notice"
+                        :support-email="settings.support_email"
+                        :intended="intended"
+                        @switch-mode="switchMode"
+                    />
+                    <template v-else-if="mode === 'register'">
+                        <RegisterForm
+                            v-if="registrationOpen"
+                            :server-errors="serverErrors"
+                            :site-name="settings.site_name"
+                            :intended="intended"
+                            @switch-mode="switchMode"
+                        />
+                        <RegistrationClosed
+                            v-else
+                            @go-to-login="switchMode('login')"
+                        />
+                    </template>
+                    <p v-else class="text-sm text-muted-foreground">
                         Mode <code>{{ mode }}</code> — form arrives in
-                        A2.2–A2.4.
+                        A2.3–A2.4.
                     </p>
                 </div>
             </main>

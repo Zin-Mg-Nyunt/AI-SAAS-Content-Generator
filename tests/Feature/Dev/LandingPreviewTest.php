@@ -76,6 +76,11 @@ it('maps the landing preview to the real root path', function () {
 });
 
 it('prints the landing SEO tags server-side for crawlers', function () {
+    // Inertia v3 renders the page through Vite's dev SSR while the dev server
+    // runs (public/hot exists), which replaces the Blade <x-inertia::head>
+    // fallback. Production has no SSR (HLD C1), so check the fallback only.
+    config(['inertia.ssr.enabled' => false]);
+
     $response = $this->get('/dev/ui/landing?as=guest');
 
     $response->assertOk()

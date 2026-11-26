@@ -142,3 +142,9 @@ Approved decisions not already recorded in the HLD. HLD decisions (G-_, F-_) liv
 - **Context:** The auth design (p9) shows a "Link expired — Resend verification email" card on the auth page; the HLD's /auth mode list (P2–P2d) did not include it, and B1.1 only said expired links show "Link expired" with Resend.
 - **Decision (user):** add `/auth?mode=verification-expired` as mode **P2e**. The signed verification route redirects there for expired or invalid links. The user asked for the HLD itself to be updated.
 - **HLD changes:** A3 gets a new "Verification mode of `/auth`" table with row P2e; B1.1's Resend bullet now names the mode. No other HLD text changed.
+
+## D-020 · 2026-11-26 · Settings tab URLs: `?tab=` in the preview only
+
+- **Context:** HLD U6 lists one page, `/settings`, with tabs (Profile, Email, Password, Appearance, Two-Factor for admins, Delete Account). Back and shared links should reopen the same tab.
+- **Decision (user, 2026-11-26):** the UI preview uses `/settings?tab=<name>` (like `/auth?mode=`, D-019), switching tabs without a reload. The user does **not** want `?tab=` in production: the production URL scheme for Settings tabs is decided with the user in Stage D before wiring real routes.
+- **Affects:** A4.3–A4.4 preview route and the Settings page tab switching; Stage D routing.

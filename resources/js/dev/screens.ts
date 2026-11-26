@@ -112,7 +112,7 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/tones',
         hld: 'A6 U4',
         uiPhase: 'A4',
-        states: ['default', 'empty', 'limit-reached'],
+        states: ['default', 'empty', 'limit'],
     },
     {
         group: 'User',

@@ -17,6 +17,7 @@ use App\Dev\Mock\MockAuth;
 use App\Dev\Mock\MockDashboard;
 use App\Dev\Mock\MockLanding;
 use App\Dev\Mock\MockPersonas;
+use App\Dev\Mock\MockTones;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -65,6 +66,12 @@ Route::middleware(PreviewPersona::class)
 
             return $page['flash'] === [] ? $response : $response->flash($page['flash']);
         })->name('screen.dashboard');
+
+        // A4 · My Tones (HLD A6 U4) → real path "/tones".
+        Route::get('tones', fn (Request $request) => Inertia::render(
+            'user/Tones',
+            MockTones::props((string) $request->query('state', 'default')),
+        ))->name('screen.tones');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

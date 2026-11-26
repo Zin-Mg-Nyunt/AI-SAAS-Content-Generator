@@ -4,7 +4,12 @@ _Last updated: 2026-11-26_
 
 ## Where work stopped
 
-Stage A (D-010). **A0, A1 and A2 are approved.** A3 User dashboard + banners is approved (A3.1–A3.4); **A3 is built (A3.1–A3.3 committed, A3.4 uncommitted) and awaits the user's review and approval**; next after approval is **A4** per CURRENT_STATUS.
+Stage A (D-010). **A0–A3 are approved.** A4 Settings + My Tones is approved (A4.1–A4.5); **A4.1 is done (uncommitted)**; next is **A4.2 tone dialogs** after the user confirms in the modal.
+
+- **D-020:** Settings tabs use `/settings?tab=<name>` in the preview only; the production URL scheme is decided with the user in Stage D.
+- A4.1: `types/pages/tones.ts` (`ToneLimits`, `TonesPageProps`); `app/Dev/Mock/MockTones.php` (states default = 3 tones, empty, limit = 20); route `screen.tones` → `/dev/ui/tones` renders `user/Tones`. Components `components/tones/SystemToneCards.vue` (site name from `page.props.name`) and `MyTonesList.vue` (counter, Create disabled at the limit with the reason, table from `md`, cards below, empty state; emits create/edit/delete). `lib/tones.ts`: `firstLine`, `toneCounter`, `canCreateTone`, `toneUpdatedDate` (UTC, no hydration mismatch). The page shows a placeholder toast for Create/Edit/Delete until A4.2.
+- **Dev server tip:** if new Tailwind classes have no effect in the preview but the production build has them, Vite is serving a stale `app.css`; `touch resources/css/app.css` (no content change) makes it rebuild. Never restart the user's dev server.
+- Tests: `tests/Feature/Dev/TonesPreviewTest.php`, `tests/js/lib/tones.test.ts`.
 
 - A3.1: `types/pages/dashboard.ts` (`DashboardStats`, `QuickGenerateOptions`, `DashboardPageProps`, `VerificationFlash`); shared `maintenance` type in `global.d.ts`, shared by `PreviewPersona` from `MockSettings`.
 - `app/Dev/Mock/MockDashboard.php`: states default, unverified (switches persona to unverified), bonus-unavailable, generation-running (36 available, 1 reserved), empty. Verification result is flash data (`verification` + `toast`), read on the page via `page.flash` (A3.2 card).
@@ -52,12 +57,13 @@ Stage A (D-010). **A0, A1 and A2 are approved.** A3 User dashboard + banners is 
 
 ## Next steps (each needs user confirmation via modal first)
 
-A3 steps (approved 2026-11-26):
+A4 steps (approved 2026-11-26):
 
-1. ~~A3.1 props, mock states, route, shell banners, verification flash~~ done.
-2. ~~A3.2~~ done. Was: Dashboard content: stat cards (Available Credits → Billing, reserved note), quick actions, recent content (template icon, language badge, relative time) + empty state, "Email verified — bonus not available — View packages" card from `page.flash.verification`. Design PDF 1 p1–p5.
-3. ~~A3.3~~ done. Was: Quick Generate form: template/tone pickers, prompt with counter, language toggle, disabled reasons (unverified, out of credits, maintenance except admins G-35, running generation); Generate returns notConnected until A5.
-4. ~~A3.4~~ done. Was: Tests, Chrome review (phone/tablet frames, both themes), user review.
+1. ~~A4.1 My Tones page~~ done.
+2. **A4.2 (next)** Tone dialogs: Create / Edit (Name ≤ 60, Sample 50–3,000, Description ≤ 300, live counters and errors; Edit notes future generations only), Delete confirmation; D-014 tone actions with dev mocks. Design PDF1 p25–p27.
+3. A4.3 Settings frame (`/settings?tab=`, D-020) + Profile, Email (pending change, Resend/Cancel), Password (password vs Google-only), Appearance (Light/Dark/System saved to account). PDF2 p6–p10.
+4. A4.4 Two-Factor (admins only) + Delete Account dialogs (password, Google-only, admin 2FA, last-admin refusal). PDF2 p11–p16.
+5. A4.5 Tests, Chrome review (phone/tablet frames, both themes), user review.
 
 ## Useful facts
 

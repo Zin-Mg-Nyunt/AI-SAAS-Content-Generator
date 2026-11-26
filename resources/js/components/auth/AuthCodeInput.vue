@@ -7,7 +7,7 @@ import {
 
 /**
  * Six-digit authenticator code for the admin 2FA screens: separate, spaced boxes
- * centred in the card (44 px touch targets). Wraps the shared InputOTP without
+ * centred in the card (44 px touch targets; 6 px gap on phones so six boxes fit 390 px). Wraps the shared InputOTP without
  * changing it, so other users of ui/input-otp keep their joined style.
  */
 const props = defineProps<{
@@ -30,7 +30,7 @@ const code = defineModel<string>({ required: true });
         :aria-invalid="invalid ? 'true' : undefined"
         class="justify-center"
     >
-        <InputOTPGroup class="gap-2.5">
+        <InputOTPGroup class="gap-1.5 sm:gap-2.5">
             <InputOTPSlot
                 v-for="index in 6"
                 :key="index"

@@ -4,7 +4,10 @@ _Last updated: 2026-11-25_
 
 ## Where work stopped
 
-Stage A (D-010). **A0 and A1 are approved** (A1 on 2026-11-26). **A2 Auth page is in progress; A2.1 is done (uncommitted):**
+Stage A (D-010). **A0 and A1 are approved. A2 Auth page is built (A2.1–A2.5) and awaits the user's review and approval**; the next phase after approval is **A3 User dashboard + banners** (HLD A6 U1; User_Application_Page PDFs).
+
+- A2.5 (uncommitted): `AuthCodeInput` gap is 6 px on phones (`gap-1.5 sm:gap-2.5`); `dev/toolbar/PreviewToolbar.vue` starts collapsed below 640 px.
+- Review technique when Chrome cannot resize: on a same-origin page (`/up`), `document.write` several `<iframe>`s of the wanted width (390 / 740 px) pointing at `/dev/ui/...?...&state=...`; collapse each frame's toolbar. **Restore the user's `appearance` localStorage/cookie afterwards** if you change the theme.
 
 - **HLD updated by user request (D-019):** new mode P2e `/auth?mode=verification-expired` (A3 table and B1.1). No other HLD text changed.
 - `types/pages/auth.ts`: `AuthMode` (login, register, forgot, reset, verification-expired, google-link, two-factor-setup, two-factor), `AuthNotice` (suspended), `AuthPageProps`.
@@ -44,7 +47,7 @@ A2 steps (approved 2026-11-26):
 2. ~~A2.2 Log in + Register~~ done. Was: Google button (D-014 action), login form (email, password with show/hide, Remember me, Forgot password link), banner for `errors.email` (invalid, throttled) and `notice` (suspended plus the support email); register form (name, email, password with the 8+ hint, confirm, Terms/Privacy checkbox reusing `LegalDialog`), field errors, the "Registration is currently closed" card when `!registration_enabled || maintenance.enabled` (G-20). Sending through new D-014 auth actions with dev mocks. Design p1–p7, p19.
 3. ~~A2.3~~ done. Was: Forgot → check inbox; Reset → expired / password-updated toast; verification-expired with Resend; Google link. Design p8–p14.
 4. ~~A2.4~~ done. Was: Admin 2FA setup (QR, key, OTP, step 2 recovery codes Copy/Download/checkbox) and challenge (code / recovery code, attempts, Log out). Design p15–p18.
-5. **A2.5 (next; ask in the modal first)** Tests, Chrome visual check (all widths, both themes), user review.
+5. ~~A2.5~~ done. Was: Tests, Chrome visual check (all widths, both themes), user review.
 
 ## Useful facts
 

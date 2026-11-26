@@ -12,7 +12,8 @@ import { findPreviewScreen } from '@/dev/screens';
 const page = usePage();
 const { resolvedAppearance, updateAppearance } = useAppearance();
 
-const isOpen = ref(true);
+/** Starts collapsed on phones so it doesn't cover the page under review. */
+const isOpen = ref(window.innerWidth >= 640);
 
 const preview = computed(() => page.props.preview);
 const currentUrl = computed(

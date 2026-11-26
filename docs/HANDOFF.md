@@ -4,7 +4,7 @@ _Last updated: 2026-11-26_
 
 ## Where work stopped
 
-Stage A (D-010). **A0, A1 and A2 are approved.** A3 User dashboard + banners is approved (A3.1–A3.4); **A3.1–A3.2 are committed; A3.3 is done (uncommitted)**; next is **A3.4 checks and review** after the user confirms in the modal.
+Stage A (D-010). **A0, A1 and A2 are approved.** A3 User dashboard + banners is approved (A3.1–A3.4); **A3 is built (A3.1–A3.3 committed, A3.4 uncommitted) and awaits the user's review and approval**; next after approval is **A4** per CURRENT_STATUS.
 
 - A3.1: `types/pages/dashboard.ts` (`DashboardStats`, `QuickGenerateOptions`, `DashboardPageProps`, `VerificationFlash`); shared `maintenance` type in `global.d.ts`, shared by `PreviewPersona` from `MockSettings`.
 - `app/Dev/Mock/MockDashboard.php`: states default, unverified (switches persona to unverified), bonus-unavailable, generation-running (36 available, 1 reserved), empty. Verification result is flash data (`verification` + `toast`), read on the page via `page.flash` (A3.2 card).
@@ -15,6 +15,8 @@ Stage A (D-010). **A0, A1 and A2 are approved.** A3 User dashboard + banners is 
 - Tests: `tests/Feature/Dev/DashboardPreviewTest.php`, `tests/js/lib/dashboard.test.ts`.
 - A3.2: `components/dashboard/` `DashboardStats` (Available Credits links to `/billing` via nav target; reserved note), `QuickActions` (HLD U1 targets; "Browse Templates" uses `/generate?browse=templates`, to be honoured by the Generate page in A5), `RecentContent` (template icon, language badge, relative time computed after mount; SSR shows a UTC short date), `BonusUnavailableCard` (from `page.flash.verification`). `lib/dashboard.ts` gained `relativeTime`, `shortDate`, `LANGUAGE_LABELS`. Quick Generate is a placeholder card in the 2/3 column for A3.3. The preview route shares `credits.available` from the state's stats.
 - A3.3: `components/dashboard/QuickGenerate.vue` with shared pickers in `components/generate/` (`TemplatePicker` = reka-ui Combobox with search and category groups; `TonePicker` = Select with System / My tones, values `system:3` / `custom:12`; `LanguageToggle` = reka-ui ToggleGroup). Rules in `lib/quickGenerate.ts` (`generateBlockReason` order: maintenance for non-admins → unverified → running → credits < cost; `validateQuickGenerate`; `toneValue`/`parseToneValue`; `characterCount`). D-014 `composables/actions/generation.ts` (`start(GenerationRequest)`, default notConnected, no dev mock). Defaults: first template, first system tone, English. Fields stay editable when blocked; only Generate is disabled with the reason beside it. A5 adds the streamed result card below the form.
+- A3.4 fixes: `CreditsChip.vue` (nowrap, number-only below 400 px, singular), `AppSidebarHeader.vue` (title `min-w-0`, right group `shrink-0`), `QuickGenerate.vue` / `QuickActions.vue` `min-w-0`, `grid-cols-1` on the dashboard row and field grids, `TemplatePicker` input `w-0 flex-1`. **Lesson:** grid/flex children need `min-w-0` (or `grid-cols-1`) or they overflow and `overflow-x-clip` on the shell hides it — measure element widths, not only `scrollWidth`.
+- **Open gap (HLD A6):** the top-bar credits chip should link to Billing; it is a plain span. Propose making it a link when Billing (A7) has a preview.
 - In the preview, links to pages without a preview yet (Generate, Billing, Tones, Content) render disabled with "Soon" / "Coming soon"; they light up as those screens are added.
 - Review technique when Chrome cannot resize: on a same-origin page (`/up`), `document.write` several `<iframe>`s of the wanted width (390 / 740 px) pointing at `/dev/ui/...?...&state=...`; collapse each frame's toolbar. **Restore the user's `appearance` localStorage/cookie afterwards** if you change the theme.
 
@@ -55,7 +57,7 @@ A3 steps (approved 2026-11-26):
 1. ~~A3.1 props, mock states, route, shell banners, verification flash~~ done.
 2. ~~A3.2~~ done. Was: Dashboard content: stat cards (Available Credits → Billing, reserved note), quick actions, recent content (template icon, language badge, relative time) + empty state, "Email verified — bonus not available — View packages" card from `page.flash.verification`. Design PDF 1 p1–p5.
 3. ~~A3.3~~ done. Was: Quick Generate form: template/tone pickers, prompt with counter, language toggle, disabled reasons (unverified, out of credits, maintenance except admins G-35, running generation); Generate returns notConnected until A5.
-4. **A3.4 (next)** Tests, Chrome review (phone/tablet frames, both themes), user review.
+4. ~~A3.4~~ done. Was: Tests, Chrome review (phone/tablet frames, both themes), user review.
 
 ## Useful facts
 

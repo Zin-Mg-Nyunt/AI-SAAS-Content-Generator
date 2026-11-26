@@ -38,7 +38,7 @@ const rowClass =
 <template>
     <section
         aria-labelledby="quick-actions-title"
-        class="flex flex-col rounded-lg border border-border bg-card shadow-xs"
+        class="flex min-w-0 flex-col rounded-lg border border-border bg-card shadow-xs"
     >
         <h2
             id="quick-actions-title"

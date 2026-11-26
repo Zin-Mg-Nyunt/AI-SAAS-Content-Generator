@@ -70,7 +70,7 @@ const greeting = computed(() => {
     <DashboardStats :stats="props.stats" />
 
     <!-- Row 2: Quick Generate (2/3) and Quick actions (1/3); stacks below lg. -->
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <QuickGenerate
             class="lg:col-span-2"
             :options="props.quickGenerate"

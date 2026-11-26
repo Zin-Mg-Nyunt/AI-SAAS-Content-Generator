@@ -86,7 +86,7 @@ function displayValue(id: unknown): string {
                 :id="id"
                 :display-value="displayValue"
                 placeholder="Search templates…"
-                class="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+                class="h-full w-0 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
                 :aria-invalid="invalid ? 'true' : undefined"
                 :aria-describedby="describedBy"
             />

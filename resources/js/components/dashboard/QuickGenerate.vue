@@ -128,21 +128,30 @@ async function submit(): Promise<void> {
 <template>
     <section
         aria-labelledby="quick-generate-title"
-        class="flex flex-col rounded-lg border border-border bg-card shadow-xs"
+        class="flex min-w-0 flex-col rounded-lg border border-border bg-card shadow-xs"
     >
         <div
             class="flex items-center justify-between gap-3 border-b border-border px-5 py-3"
         >
             <h2
                 id="quick-generate-title"
-                class="flex items-center gap-2 text-[15px] font-semibold"
+                class="flex shrink-0 items-center gap-2 text-[15px] font-semibold whitespace-nowrap"
             >
                 <Zap class="size-4" aria-hidden="true" />
                 Quick Generate
             </h2>
-            <NavButton href="/generate" variant="link" size="sm" class="px-0">
-                Open full workspace
-                <ArrowRight class="size-3.5" />
+            <NavButton
+                href="/generate"
+                variant="link"
+                size="sm"
+                class="min-w-0 shrink px-0 text-[13px]"
+                aria-label="Open full workspace"
+            >
+                <span class="truncate sm:hidden">Full workspace</span>
+                <span class="hidden truncate sm:inline"
+                    >Open full workspace</span
+                >
+                <ArrowRight class="size-3.5" aria-hidden="true" />
             </NavButton>
         </div>
 
@@ -151,8 +160,8 @@ async function submit(): Promise<void> {
             novalidate
             @submit.prevent="submit"
         >
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div class="flex flex-col gap-1.5">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div class="flex min-w-0 flex-col gap-1.5">
                     <Label for="quick-template">Template</Label>
                     <TemplatePicker
                         id="quick-template"
@@ -167,7 +176,7 @@ async function submit(): Promise<void> {
                         :message="errors.templateId"
                     />
                 </div>
-                <div class="flex flex-col gap-1.5">
+                <div class="flex min-w-0 flex-col gap-1.5">
                     <Label for="quick-tone">Tone</Label>
                     <TonePicker
                         id="quick-tone"

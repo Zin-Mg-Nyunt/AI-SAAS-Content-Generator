@@ -36,9 +36,11 @@ const pageTitle = computed(
         class="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card px-4 sm:h-15 sm:px-6"
     >
         <SidebarTrigger class="-ml-1 sm:hidden lg:inline-flex" />
-        <h1 class="truncate text-[15px] font-semibold">{{ pageTitle }}</h1>
+        <h1 class="min-w-0 truncate text-[15px] font-semibold">
+            {{ pageTitle }}
+        </h1>
 
-        <div class="ml-auto flex items-center gap-2">
+        <div class="ml-auto flex shrink-0 items-center gap-2">
             <span
                 v-if="variant === 'admin' && page.props.stripeTestMode"
                 class="inline-flex h-7 items-center gap-1.5 rounded-full bg-warning-soft px-2.5 text-xs font-medium text-warning"

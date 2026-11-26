@@ -55,11 +55,11 @@ Route::middleware(PreviewPersona::class)
             $page = MockDashboard::page((string) $request->query('state', 'default'));
 
             if ($page['persona'] !== null) {
-                Inertia::share([
-                    'auth' => ['user' => MockPersonas::user($page['persona'])],
-                    'credits' => MockPersonas::credits($page['persona']),
-                ]);
+                Inertia::share('auth', ['user' => MockPersonas::user($page['persona'])]);
             }
+
+            // The top-bar chip shows the same number as the Available Credits card.
+            Inertia::share('credits', ['available' => $page['props']['stats']['available_credits']]);
 
             $response = Inertia::render('user/Dashboard', $page['props']);
 

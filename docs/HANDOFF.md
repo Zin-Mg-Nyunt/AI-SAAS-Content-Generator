@@ -4,7 +4,7 @@ _Last updated: 2026-11-26_
 
 ## Where work stopped
 
-Stage A (D-010). **A0, A1 and A2 are approved.** A3 User dashboard + banners is approved (A3.1–A3.4); **A3.1 is done (uncommitted)**; next is **A3.2 dashboard content** after the user confirms in the modal.
+Stage A (D-010). **A0, A1 and A2 are approved.** A3 User dashboard + banners is approved (A3.1–A3.4); **A3.1 is committed; A3.2 is done (uncommitted)**; next is **A3.3 Quick Generate form** after the user confirms in the modal.
 
 - A3.1: `types/pages/dashboard.ts` (`DashboardStats`, `QuickGenerateOptions`, `DashboardPageProps`, `VerificationFlash`); shared `maintenance` type in `global.d.ts`, shared by `PreviewPersona` from `MockSettings`.
 - `app/Dev/Mock/MockDashboard.php`: states default, unverified (switches persona to unverified), bonus-unavailable, generation-running (36 available, 1 reserved), empty. Verification result is flash data (`verification` + `toast`), read on the page via `page.flash` (A3.2 card).
@@ -13,6 +13,8 @@ Stage A (D-010). **A0, A1 and A2 are approved.** A3 User dashboard + banners is 
 - `pages/user/Dashboard.vue`: greeting (neutral on SSR, time-of-day after mount via `lib/dashboard.ts`) + Generate content button; placeholder line for A3.2–A3.3.
 - `components/ThemeToggle.vue`: both icons rendered, CSS picks (hydration fix). Opus noted non-blocking items: `Landing.vue` `og:url` empty in SSR HTML (pass URL as a server prop in Stage C/D); `LandingContact.vue` `startedAt` taken at SSR time; `TwoFactorSetupModal.vue` QR filter from `resolvedAppearance` (client-only).
 - Tests: `tests/Feature/Dev/DashboardPreviewTest.php`, `tests/js/lib/dashboard.test.ts`.
+- A3.2: `components/dashboard/` `DashboardStats` (Available Credits links to `/billing` via nav target; reserved note), `QuickActions` (HLD U1 targets; "Browse Templates" uses `/generate?browse=templates`, to be honoured by the Generate page in A5), `RecentContent` (template icon, language badge, relative time computed after mount; SSR shows a UTC short date), `BonusUnavailableCard` (from `page.flash.verification`). `lib/dashboard.ts` gained `relativeTime`, `shortDate`, `LANGUAGE_LABELS`. Quick Generate is a placeholder card in the 2/3 column for A3.3. The preview route shares `credits.available` from the state's stats.
+- In the preview, links to pages without a preview yet (Generate, Billing, Tones, Content) render disabled with "Soon" / "Coming soon"; they light up as those screens are added.
 - Review technique when Chrome cannot resize: on a same-origin page (`/up`), `document.write` several `<iframe>`s of the wanted width (390 / 740 px) pointing at `/dev/ui/...?...&state=...`; collapse each frame's toolbar. **Restore the user's `appearance` localStorage/cookie afterwards** if you change the theme.
 
 - **HLD updated by user request (D-019):** new mode P2e `/auth?mode=verification-expired` (A3 table and B1.1). No other HLD text changed.
@@ -50,8 +52,8 @@ Stage A (D-010). **A0, A1 and A2 are approved.** A3 User dashboard + banners is 
 A3 steps (approved 2026-11-26):
 
 1. ~~A3.1 props, mock states, route, shell banners, verification flash~~ done.
-2. **A3.2 (next)** Dashboard content: stat cards (Available Credits → Billing, reserved note), quick actions, recent content (template icon, language badge, relative time) + empty state, "Email verified — bonus not available — View packages" card from `page.flash.verification`. Design PDF 1 p1–p5.
-3. A3.3 Quick Generate form: template/tone pickers, prompt with counter, language toggle, disabled reasons (unverified, out of credits, maintenance except admins G-35, running generation); Generate returns notConnected until A5.
+2. ~~A3.2~~ done. Was: Dashboard content: stat cards (Available Credits → Billing, reserved note), quick actions, recent content (template icon, language badge, relative time) + empty state, "Email verified — bonus not available — View packages" card from `page.flash.verification`. Design PDF 1 p1–p5.
+3. **A3.3 (next)** Quick Generate form: template/tone pickers, prompt with counter, language toggle, disabled reasons (unverified, out of credits, maintenance except admins G-35, running generation); Generate returns notConnected until A5.
 4. A3.4 Tests, Chrome review (phone/tablet frames, both themes), user review.
 
 ## Useful facts

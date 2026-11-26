@@ -74,3 +74,25 @@ it('maps the dashboard preview to the real /dashboard path', function () {
     $this->get('/dev/ui/dashboard')
         ->assertInertia(fn (Assert $page) => $page->where('preview.routes./dashboard', '/dev/ui/dashboard'));
 });
+
+it('sends recent content rows with what the list shows', function () {
+    $this->get('/dev/ui/dashboard')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('recentContent.0', fn (Assert $item) => $item
+                ->hasAll(['id', 'title', 'language', 'created_at', 'template.name', 'template.icon'])
+                ->etc()));
+});
+
+it('sends no recent content for a new account', function (string $state) {
+    $this->get("/dev/ui/dashboard?state={$state}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('recentContent', [])
+            ->where('stats.total_generations', 0));
+})->with(['empty', 'unverified', 'bonus-unavailable']);
+
+it('keeps the top-bar credits chip in step with the Available Credits card', function (string $state, int $available) {
+    $this->get("/dev/ui/dashboard?state={$state}&as=user")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('credits.available', $available)
+            ->where('stats.available_credits', $available));
+})->with([['default', 37], ['generation-running', 36], ['empty', 20], ['bonus-unavailable', 0]]);

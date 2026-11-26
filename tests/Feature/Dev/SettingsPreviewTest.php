@@ -63,3 +63,23 @@ it('maps the settings preview to the real /settings path', function () {
     $this->get('/dev/ui/settings')
         ->assertInertia(fn (Assert $page) => $page->where('preview.routes./settings', '/dev/ui/settings'));
 });
+
+it('sends the 2FA status to admins only', function (string $persona, bool $hasStatus) {
+    $this->get("/dev/ui/settings?as={$persona}")
+        ->assertInertia(fn (Assert $page) => $hasStatus
+            ? $page->where('twoFactor.recoveryCodesLeft', 6)->where('twoFactor.recoveryCodesTotal', 8)
+            : $page->where('twoFactor', null));
+})->with([['admin', true], ['user', false]]);
+
+it('sends the balance that deletion forfeits', function (string $persona, int $credits) {
+    $this->get("/dev/ui/settings?as={$persona}&tab=delete-account")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('tab', 'delete-account')
+            ->where('account.credits', $credits)
+            ->where('account.isLastActiveAdmin', false));
+})->with([['user', 37], ['admin', 112]]);
+
+it('previews the last active admin, who cannot delete the account', function () {
+    $this->get('/dev/ui/settings?as=admin&state=last-admin&tab=delete-account')
+        ->assertInertia(fn (Assert $page) => $page->where('account.isLastActiveAdmin', true));
+});

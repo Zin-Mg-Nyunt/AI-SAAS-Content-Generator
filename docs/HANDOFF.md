@@ -4,12 +4,15 @@ _Last updated: 2026-11-26_
 
 ## Where work stopped
 
-Stage A (D-010). **A0–A3 are approved.** A4 Settings + My Tones is approved (A4.1–A4.5); **A4.1–A4.2 are committed; A4.3 is done (uncommitted)**; next is **A4.4 Two-Factor + Delete Account** after the user confirms in the modal.
+Stage A (D-010). **A0–A3 are approved.** A4 Settings + My Tones is approved (A4.1–A4.5); **A4.1–A4.3 are committed; A4.4 is done (uncommitted)**; next is **A4.5 checks and review** after the user confirms in the modal.
 
 - **D-020:** Settings tabs use `/settings?tab=<name>` in the preview only; the production URL scheme is decided with the user in Stage D.
 - A4.1: `types/pages/tones.ts` (`ToneLimits`, `TonesPageProps`); `app/Dev/Mock/MockTones.php` (states default = 3 tones, empty, limit = 20); route `screen.tones` → `/dev/ui/tones` renders `user/Tones`. Components `components/tones/SystemToneCards.vue` (site name from `page.props.name`) and `MyTonesList.vue` (counter, Create disabled at the limit with the reason, table from `md`, cards below, empty state; emits create/edit/delete). `lib/tones.ts`: `firstLine`, `toneCounter`, `canCreateTone`, `toneUpdatedDate` (UTC, no hydration mismatch). The page shows a placeholder toast for Create/Edit/Delete until A4.2.
 - A4.2: `components/tones/ToneFormDialog.vue` (create/edit, counters, rules from `lib/tones.ts` `validateTone`, `fieldCounter`, `characterLength` = code points like `mb_strlen`), `DeleteToneDialog.vue`; D-014 `composables/actions/tones.ts` (create, update, remove; default notConnected) with dev mock `dev/actions/tones.ts` (name containing "fail" → save error). `user/Tones.vue` keeps a local copy of `customTones` and updates it after a successful action (Stage D: server reloads `customTones`). No duplicate-name rule (not in the HLD).
 - A4.3: `types/pages/settings.ts` (`SettingsTab`, `PendingEmailChange`, `SettingsPageProps`); `app/Dev/Mock/MockSettingsPage.php` (states default, email-pending, password-error, google-only; `?tab=` with admin-only two-factor falling back to profile); route `screen.settings` → `user/Settings`. `lib/settings.ts` (tabs, `settingsTabUrl`, `validateName`, `validateEmailChange`, `validatePasswordChange`, `memberSince`). Components in `components/settings/` (SettingsCard, SettingsNav, ProfileTab, EmailTab, PasswordTab, AppearanceTab). D-014 `composables/actions/settings.ts` + dev mock (current password "wrong", new email "taken@example.com" preview server errors). Appearance uses `useAppearance().updateAppearance` and `saveTheme` (Stage D: `users.theme`). Sidebar Settings link is now `/settings`. User request: on phones `SettingsNav` scrolls the active tab to the centre of the tab row (on load instantly, on change smoothly unless reduced motion; row only, never the page; no effect on the wide-screen list); the row scrollbar is hidden (`[scrollbar-width:none]`, `[&::-webkit-scrollbar]:hidden`). Two-Factor and Delete Account show a placeholder card until A4.4.
+- A4.4: `SettingsPageProps` gained `twoFactor` (`TwoFactorStatus`, admins only) and `account` (`AccountDeletionInfo`: credits, isLastActiveAdmin); mock state `last-admin`. `components/settings/TwoFactorTab.vue` (current-code confirm → `RecoveryCodesPanel.vue` or QR/key + new-device code), `DeleteAccountTab.vue`, `DeleteAccountDialog.vue` (password user / Google-only "Continue with Google" / admin + 2FA code / last-admin refusal). `SettingsCard` has a `badge` slot. `lib/settings.ts`: `DELETE_CONFIRMATION_WORD`, `canConfirmDeletion`, `creditsLabel`. Settings actions gained regenerateRecoveryCodes, startNewDevice, confirmNewDevice, deleteAccount, deleteWithGoogle (mocks: password `wrong`, code `000000`).
+- **Gotcha (dev):** after adding fields to a page's props type in another file, Vue's dev compiler may keep the old prop list (props arrive as `undefined`); `touch` the type files and the page. Production builds are unaffected.
+- **Gotcha (editing):** python `str.replace` on formatter-wrapped markup fails silently; always assert the old text exists (it caused a missing badge slot in A4.4).
 - **Gotcha:** shadcn `Badge` renders a `div` (reka `Primitive`); never put it inside a `<p>` (hydration mismatch).
 - **Dev server tip:** if new Tailwind classes have no effect in the preview but the production build has them, Vite is serving a stale `app.css`; `touch resources/css/app.css` (no content change) makes it rebuild. Never restart the user's dev server.
 - Tests: `tests/Feature/Dev/TonesPreviewTest.php`, `tests/js/lib/tones.test.ts`.
@@ -65,8 +68,8 @@ A4 steps (approved 2026-11-26):
 1. ~~A4.1 My Tones page~~ done.
 2. ~~A4.2~~ done. Was: Tone dialogs: Create / Edit (Name ≤ 60, Sample 50–3,000, Description ≤ 300, live counters and errors; Edit notes future generations only), Delete confirmation; D-014 tone actions with dev mocks. Design PDF1 p25–p27.
 3. ~~A4.3~~ done. Was: Settings frame (`/settings?tab=`, D-020) + Profile, Email (pending change, Resend/Cancel), Password (password vs Google-only), Appearance (Light/Dark/System saved to account). PDF2 p6–p10.
-4. **A4.4 (next)** Two-Factor (admins only) + Delete Account dialogs (password, Google-only, admin 2FA, last-admin refusal). PDF2 p11–p16.
-5. A4.5 Tests, Chrome review (phone/tablet frames, both themes), user review.
+4. ~~A4.4~~ done. Was: Two-Factor (admins only) + Delete Account dialogs (password, Google-only, admin 2FA, last-admin refusal). PDF2 p11–p16.
+5. **A4.5 (next)** Tests, Chrome review (phone/tablet frames, both themes), user review.
 
 ## Useful facts
 

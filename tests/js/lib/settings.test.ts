@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+    canConfirmDeletion,
+    creditsLabel,
     memberSince,
     settingsTabUrl,
     validateEmailChange,
@@ -79,5 +81,60 @@ describe('settings rules', () => {
 
     it('formats the member-since date in UTC', () => {
         expect(memberSince('2026-10-12T23:30:00Z')).toBe('12 Oct 2026');
+    });
+});
+
+describe('canConfirmDeletion', () => {
+    const empty = { password: '', confirmation: '', code: '' };
+
+    it('needs the exact word DELETE', () => {
+        const needs = { password: false, code: false };
+
+        expect(
+            canConfirmDeletion({ ...empty, confirmation: 'DELETE' }, needs),
+        ).toBe(true);
+        expect(
+            canConfirmDeletion({ ...empty, confirmation: 'delete' }, needs),
+        ).toBe(false);
+        expect(
+            canConfirmDeletion({ ...empty, confirmation: 'DELE' }, needs),
+        ).toBe(false);
+    });
+
+    it('needs the password for password users', () => {
+        const needs = { password: true, code: false };
+
+        expect(
+            canConfirmDeletion({ ...empty, confirmation: 'DELETE' }, needs),
+        ).toBe(false);
+        expect(
+            canConfirmDeletion(
+                { ...empty, confirmation: 'DELETE', password: 'secret' },
+                needs,
+            ),
+        ).toBe(true);
+    });
+
+    it('needs a 6-digit code for admins', () => {
+        const needs = { password: true, code: true };
+        const base = { password: 'secret', confirmation: 'DELETE' };
+
+        expect(canConfirmDeletion({ ...base, code: '12345' }, needs)).toBe(
+            false,
+        );
+        expect(canConfirmDeletion({ ...base, code: '12345a' }, needs)).toBe(
+            false,
+        );
+        expect(canConfirmDeletion({ ...base, code: '482915' }, needs)).toBe(
+            true,
+        );
+    });
+});
+
+describe('creditsLabel', () => {
+    it('uses the singular for one credit', () => {
+        expect(creditsLabel(1)).toBe('1 credit');
+        expect(creditsLabel(37)).toBe('37 credits');
+        expect(creditsLabel(1200)).toBe('1,200 credits');
     });
 });

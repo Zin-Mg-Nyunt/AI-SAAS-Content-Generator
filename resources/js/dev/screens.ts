@@ -130,7 +130,13 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/settings',
         hld: 'A6 U6',
         uiPhase: 'A4',
-        states: ['default', 'email-pending', 'password-error', 'google-only'],
+        states: [
+            'default',
+            'email-pending',
+            'password-error',
+            'google-only',
+            'last-admin',
+        ],
     },
     {
         group: 'Admin',

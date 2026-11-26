@@ -16,6 +16,20 @@ export type PendingEmailChange = {
     expires_at: string;
 };
 
+/** Admin 2FA status for the Two-Factor tab (HLD U6, G-22). */
+export type TwoFactorStatus = {
+    recoveryCodesLeft: number;
+    recoveryCodesTotal: number;
+};
+
+/** What the Delete Account tab needs (HLD B1.4, F-Q3). */
+export type AccountDeletionInfo = {
+    /** Remaining balance; all of it is forfeited on deletion. */
+    credits: number;
+    /** The last active admin can't delete their account. */
+    isLastActiveAdmin: boolean;
+};
+
 /** Props for `user/Settings` (HLD U6). Field errors come in the `errors` prop. */
 export type SettingsPageProps = {
     tab: SettingsTab;
@@ -24,4 +38,7 @@ export type SettingsPageProps = {
     pendingEmailChange: PendingEmailChange | null;
     /** Saved theme (`users.theme`), applied before the page paints. */
     theme: Appearance;
+    /** Admins only; null for ordinary users. */
+    twoFactor: TwoFactorStatus | null;
+    account: AccountDeletionInfo;
 };

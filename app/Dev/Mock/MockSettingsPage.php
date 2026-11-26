@@ -9,7 +9,7 @@ namespace App\Dev\Mock;
  */
 final class MockSettingsPage
 {
-    public const array STATES = ['default', 'email-pending', 'password-error', 'google-only'];
+    public const array STATES = ['default', 'email-pending', 'password-error', 'google-only', 'last-admin'];
 
     public const array TABS = ['profile', 'email', 'password', 'appearance', 'two-factor', 'delete-account'];
 
@@ -42,6 +42,13 @@ final class MockSettingsPage
                     ? ['email' => 'thiri@shwecafe.com', 'expires_at' => '2026-11-26T11:30:00Z']
                     : null,
                 'theme' => 'system',
+                'twoFactor' => $persona === 'admin'
+                    ? ['recoveryCodesLeft' => 6, 'recoveryCodesTotal' => 8]
+                    : null,
+                'account' => [
+                    'credits' => MockPersonas::credits($persona)['available'] ?? 0,
+                    'isLastActiveAdmin' => $persona === 'admin' && $state === 'last-admin',
+                ],
             ],
             'errors' => $state === 'password-error'
                 ? ['current_password' => 'The current password is incorrect.']

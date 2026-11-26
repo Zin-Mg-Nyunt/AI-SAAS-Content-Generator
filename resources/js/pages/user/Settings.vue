@@ -3,18 +3,18 @@ import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import PageHeader from '@/components/PageHeader.vue';
 import AppearanceTab from '@/components/settings/AppearanceTab.vue';
+import DeleteAccountTab from '@/components/settings/DeleteAccountTab.vue';
 import EmailTab from '@/components/settings/EmailTab.vue';
 import PasswordTab from '@/components/settings/PasswordTab.vue';
 import ProfileTab from '@/components/settings/ProfileTab.vue';
-import SettingsCard from '@/components/settings/SettingsCard.vue';
 import SettingsNav from '@/components/settings/SettingsNav.vue';
+import TwoFactorTab from '@/components/settings/TwoFactorTab.vue';
 import { settingsTabUrl, visibleSettingsTabs } from '@/lib/settings';
 import type { SettingsPageProps, SettingsTab } from '@/types';
 
 /**
  * Settings (HLD A6 U6). Tabs switch without a reload; the preview keeps the tab
- * in `?tab=` (D-020, production scheme decided in Stage D). A4.3 builds Profile,
- * Email, Password and Appearance; Two-Factor and Delete Account arrive in A4.4.
+ * in `?tab=` (D-020, production scheme decided in Stage D).
  */
 defineOptions({
     layout: { title: 'Settings' },
@@ -76,14 +76,14 @@ function selectTab(tab: SettingsTab): void {
                     v-else-if="props.tab === 'appearance'"
                     :theme="props.theme"
                 />
-                <SettingsCard
-                    v-else
-                    :title="
-                        props.tab === 'two-factor'
-                            ? 'Two-factor authentication'
-                            : 'Delete account'
-                    "
-                    description="This tab arrives in A4.4."
+                <TwoFactorTab
+                    v-else-if="props.tab === 'two-factor' && props.twoFactor"
+                    :status="props.twoFactor"
+                />
+                <DeleteAccountTab
+                    v-else-if="props.tab === 'delete-account'"
+                    :user="user"
+                    :account="props.account"
                 />
             </div>
         </div>

@@ -81,3 +81,33 @@ export function memberSince(iso: string): string {
         timeZone: 'UTC',
     }).format(new Date(iso));
 }
+
+/** The word typed to confirm deletion (HLD B1.4); must match exactly. */
+export const DELETE_CONFIRMATION_WORD = 'DELETE';
+
+export type DeleteAccountFields = {
+    password: string;
+    confirmation: string;
+    code: string;
+};
+
+/**
+ * Whether the delete dialog can be submitted (HLD B1.4): the exact word, the
+ * current password for password users, and a 6-digit code for admins.
+ * Google-only users confirm with Google instead of a password.
+ */
+export function canConfirmDeletion(
+    fields: DeleteAccountFields,
+    needs: { password: boolean; code: boolean },
+): boolean {
+    return (
+        fields.confirmation === DELETE_CONFIRMATION_WORD &&
+        (!needs.password || fields.password !== '') &&
+        (!needs.code || /^\d{6}$/.test(fields.code))
+    );
+}
+
+/** "37 credits" / "1 credit". */
+export function creditsLabel(credits: number): string {
+    return `${credits.toLocaleString('en-US')} ${credits === 1 ? 'credit' : 'credits'}`;
+}

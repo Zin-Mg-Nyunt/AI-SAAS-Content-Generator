@@ -9,8 +9,11 @@ import { notConnected } from './types';
  * /email/verification-notification via Inertia) and remove the register hook.
  */
 export type VerificationActions = {
-    /** Sends a new verification link to the signed-in user's email. */
-    resend(): Promise<ActionResult>;
+    /**
+     * Sends a new verification link: to the signed-in user, or to `email` when
+     * following an expired link while logged out (P2e, D-019). Rate limited.
+     */
+    resend(email?: string | null): Promise<ActionResult>;
 };
 
 let implementation: VerificationActions = {
@@ -26,6 +29,6 @@ export function registerVerificationActions(
 
 export function useVerificationActions(): VerificationActions {
     return {
-        resend: () => implementation.resend(),
+        resend: (email) => implementation.resend(email),
     };
 }

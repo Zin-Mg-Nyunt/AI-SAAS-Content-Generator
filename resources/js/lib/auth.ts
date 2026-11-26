@@ -4,7 +4,11 @@ import type { AuthMode } from '@/types';
 /** Heading and subtitle for each /auth mode (Authentication design). */
 export function authHeading(
     mode: AuthMode,
-    options: { signupBonus: number; email: string | null },
+    options: {
+        signupBonus: number;
+        email: string | null;
+        resetLinkExpired?: boolean;
+    },
 ): { title: string; subtitle: string } {
     switch (mode) {
         case 'register':
@@ -19,14 +23,28 @@ export function authHeading(
                     "Enter your account email and we'll send a reset link. Signed in with Google only? Use this to set your first password.",
             };
         case 'reset':
+            if (options.resetLinkExpired) {
+                return {
+                    title: 'This link has expired',
+                    subtitle:
+                        'Password reset links work once and expire after 60 minutes.',
+                };
+            }
+
             return {
                 title: 'Choose a new password',
                 subtitle: `For ${options.email ?? 'your account'}. You'll be signed out of all other devices.`,
             };
         case 'verification-expired':
-            return { title: 'Link expired', subtitle: '' };
+            return {
+                title: 'Link expired',
+                subtitle: `Verification links expire after 60 minutes. Send a new one to ${options.email ?? 'your email address'}.`,
+            };
         case 'google-link':
-            return { title: 'Connect your Google account', subtitle: '' };
+            return {
+                title: 'Connect your Google account',
+                subtitle: `An account with ${options.email ?? 'this email'} already exists. Log in with your password once to link Google sign-in.`,
+            };
         case 'two-factor-setup':
             return {
                 title: 'Set up two-factor authentication',
@@ -131,6 +149,37 @@ export function validateRegister(
     if (!fields.terms) {
         errors.terms =
             'Accept the Terms of Service and Privacy Policy to continue.';
+    }
+
+    return errors;
+}
+
+export type NewPasswordFields = {
+    password: string;
+    password_confirmation: string;
+};
+
+/** Email-only check (forgot password). */
+export function validateEmailField(email: string): { email?: string } {
+    const error = emailError(email);
+
+    return error ? { email: error } : {};
+}
+
+/** New password and confirmation (reset password; HLD A5 minimum length). */
+export function validateNewPassword(
+    fields: NewPasswordFields,
+): FieldErrors<NewPasswordFields> {
+    const errors: FieldErrors<NewPasswordFields> = {};
+
+    if (fields.password === '') {
+        errors.password = 'Password is required.';
+    } else if (fields.password.length < PASSWORD_MIN_LENGTH) {
+        errors.password = `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
+    }
+
+    if (fields.password_confirmation !== fields.password) {
+        errors.password_confirmation = "Passwords don't match.";
     }
 
     return errors;

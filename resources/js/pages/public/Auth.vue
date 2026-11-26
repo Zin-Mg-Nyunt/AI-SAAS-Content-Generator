@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import AuthBrandPanel from '@/components/auth/AuthBrandPanel.vue';
+import ForgotPasswordForm from '@/components/auth/ForgotPasswordForm.vue';
+import GoogleLinkForm from '@/components/auth/GoogleLinkForm.vue';
 import LoginForm from '@/components/auth/LoginForm.vue';
 import RegisterForm from '@/components/auth/RegisterForm.vue';
 import RegistrationClosed from '@/components/auth/RegistrationClosed.vue';
+import ResetPasswordForm from '@/components/auth/ResetPasswordForm.vue';
+import VerificationExpired from '@/components/auth/VerificationExpired.vue';
 import MaintenanceBanner from '@/components/MaintenanceBanner.vue';
 import { authHeading, authModeUrl } from '@/lib/auth';
 import type { AuthMode, AuthPageProps } from '@/types';
@@ -13,18 +17,29 @@ import type { AuthMode, AuthPageProps } from '@/types';
 /**
  * Authentication (HLD A5, A3 P2–P2e): one public page with modes switched by
  * `?mode=`. Switching is a client-side visit (no server request) that updates the
- * URL, so the back button and shared links work. Built: login and register (A2.2);
- * the other modes follow in A2.3–A2.4.
+ * URL, so the back button and shared links work. Built: login and register (A2.2),
+ * forgot, reset, verification-expired and Google link (A2.3); 2FA follows in A2.4.
  */
 const props = defineProps<AuthPageProps>();
 
 const page = usePage();
 
-const heading = computed(() =>
-    authHeading(props.mode, {
-        signupBonus: props.settings.signup_bonus,
-        email: props.email,
-    }),
+/** A form can replace the heading for a follow-up step (e.g. "Check your inbox"). */
+const headingOverride = ref<{ title: string; subtitle: string } | null>(null);
+
+watch(
+    () => props.mode,
+    () => (headingOverride.value = null),
+);
+
+const heading = computed(
+    () =>
+        headingOverride.value ??
+        authHeading(props.mode, {
+            signupBonus: props.settings.signup_bonus,
+            email: props.email,
+            resetLinkExpired: props.resetLinkExpired,
+        }),
 );
 
 const showTabs = computed(
@@ -148,9 +163,29 @@ function switchMode(mode: AuthMode): void {
                             @go-to-login="switchMode('login')"
                         />
                     </template>
+                    <ForgotPasswordForm
+                        v-else-if="mode === 'forgot'"
+                        @switch-mode="switchMode"
+                        @heading="(value) => (headingOverride = value)"
+                    />
+                    <ResetPasswordForm
+                        v-else-if="mode === 'reset'"
+                        :token="resetToken"
+                        :email="email"
+                        :link-expired="resetLinkExpired"
+                        @switch-mode="switchMode"
+                    />
+                    <VerificationExpired
+                        v-else-if="mode === 'verification-expired'"
+                        :email="email"
+                        @switch-mode="switchMode"
+                    />
+                    <GoogleLinkForm
+                        v-else-if="mode === 'google-link'"
+                        @switch-mode="switchMode"
+                    />
                     <p v-else class="text-sm text-muted-foreground">
-                        Mode <code>{{ mode }}</code> — form arrives in
-                        A2.3–A2.4.
+                        Mode <code>{{ mode }}</code> — form arrives in A2.4.
                     </p>
                 </div>
             </main>

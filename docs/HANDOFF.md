@@ -19,6 +19,11 @@ Stage A (D-010). **A0 and A1 are approved** (A1 on 2026-11-26). **A2 Auth page i
     - `GoogleButton.vue`, `AuthDivider.vue`, `AuthAlert.vue`, shared `components/FieldError.vue`.
     - Rules: `lib/auth.ts` `validateLogin` and `validateRegister` (`PASSWORD_MIN_LENGTH` 8); `lib/validation.ts` `isValidEmail`, now also used by the contact form.
     - D-014 actions in `composables/actions/auth.ts` (login, register, continueWithGoogle); dev mock in `dev/actions/auth.ts` (password "wrong" → credentials error; email "taken@example.com" → already registered).
+- **A2.3 done (uncommitted):**
+    - `components/auth/ForgotPasswordForm.vue` (sent panel; emits `heading` "Check your inbox"), `ResetPasswordForm.vue` (expired → "Send a new link" switches to forgot), `VerificationExpired.vue` (resend with `email`, 60 s cooldown), `GoogleLinkForm.vue`, `BackToLogin.vue`.
+    - `Auth.vue` has a `headingOverride` (reset on mode change).
+    - `authHeading()` handles `resetLinkExpired` and the email subtitles; new rules `validateEmailField` and `validateNewPassword`.
+    - `AuthActions` gained `forgotPassword`, `resetPassword` and `linkGoogle`; `VerificationActions.resend(email?)`. Mocks: Google-link password "wrong" → error.
 - The starter-kit `/login` and `/register` pages are untouched (real Fortify, used for dev login) until Stage C/D.
 - Earlier work: A0 (preview gate, mocks, toolbar, isolation guards), A1.S (production artifact safety, D-015), A1 landing page (D-018 maintenance pricing), standing rules D-016/D-017.
 - **The user must have `PREVIEW_UI_ENABLED=true` in `.env`**; mock actions and the toolbar need the Vite dev server (`composer run dev`).
@@ -29,8 +34,8 @@ A2 steps (approved 2026-11-26):
 
 1. ~~A2.1 frame~~ done.
 2. ~~A2.2 Log in + Register~~ done. Was: Google button (D-014 action), login form (email, password with show/hide, Remember me, Forgot password link), banner for `errors.email` (invalid, throttled) and `notice` (suspended plus the support email); register form (name, email, password with the 8+ hint, confirm, Terms/Privacy checkbox reusing `LegalDialog`), field errors, the "Registration is currently closed" card when `!registration_enabled || maintenance.enabled` (G-20). Sending through new D-014 auth actions with dev mocks. Design p1–p7, p19.
-3. **A2.3 (next; ask in the modal first)** Forgot → check inbox; Reset → expired / password-updated toast; verification-expired with Resend; Google link. Design p8–p14.
-4. A2.4 Admin 2FA setup (QR, key, OTP, step 2 recovery codes Copy/Download/checkbox) and challenge (code / recovery code, attempts, Log out). Design p15–p18.
+3. ~~A2.3~~ done. Was: Forgot → check inbox; Reset → expired / password-updated toast; verification-expired with Resend; Google link. Design p8–p14.
+4. **A2.4 (next; ask in the modal first)** Admin 2FA setup (QR, key, OTP, step 2 recovery codes Copy/Download/checkbox) and challenge (code / recovery code, attempts, Log out). Design p15–p18.
 5. A2.5 Tests, Chrome visual check (all widths, both themes), user review.
 
 ## Useful facts

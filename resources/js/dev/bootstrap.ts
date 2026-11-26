@@ -1,9 +1,11 @@
 import { registerAuthActions } from '@/composables/actions/auth';
 import { registerContactActions } from '@/composables/actions/contact';
+import { registerToneActions } from '@/composables/actions/tones';
 import { registerTwoFactorActions } from '@/composables/actions/twoFactor';
 import { registerVerificationActions } from '@/composables/actions/verification';
 import { mockAuthActions } from './actions/auth';
 import { mockContactActions } from './actions/contact';
+import { mockToneActions } from './actions/tones';
 import { mockTwoFactorActions } from './actions/twoFactor';
 import { mockVerificationActions } from './actions/verification';
 import { mountPreviewToolbar } from './toolbar/mountPreviewToolbar';
@@ -17,6 +19,7 @@ import { mountPreviewToolbar } from './toolbar/mountPreviewToolbar';
 export function bootstrapPreview(): void {
     registerAuthActions(mockAuthActions);
     registerContactActions(mockContactActions);
+    registerToneActions(mockToneActions);
     registerTwoFactorActions(mockTwoFactorActions);
     registerVerificationActions(mockVerificationActions);
     mountPreviewToolbar();

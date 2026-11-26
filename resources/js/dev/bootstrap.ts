@@ -1,8 +1,10 @@
 import { registerAuthActions } from '@/composables/actions/auth';
 import { registerContactActions } from '@/composables/actions/contact';
+import { registerTwoFactorActions } from '@/composables/actions/twoFactor';
 import { registerVerificationActions } from '@/composables/actions/verification';
 import { mockAuthActions } from './actions/auth';
 import { mockContactActions } from './actions/contact';
+import { mockTwoFactorActions } from './actions/twoFactor';
 import { mockVerificationActions } from './actions/verification';
 import { mountPreviewToolbar } from './toolbar/mountPreviewToolbar';
 
@@ -15,6 +17,7 @@ import { mountPreviewToolbar } from './toolbar/mountPreviewToolbar';
 export function bootstrapPreview(): void {
     registerAuthActions(mockAuthActions);
     registerContactActions(mockContactActions);
+    registerTwoFactorActions(mockTwoFactorActions);
     registerVerificationActions(mockVerificationActions);
     mountPreviewToolbar();
 }

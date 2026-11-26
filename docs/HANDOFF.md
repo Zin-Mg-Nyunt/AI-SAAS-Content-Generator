@@ -24,6 +24,14 @@ Stage A (D-010). **A0 and A1 are approved** (A1 on 2026-11-26). **A2 Auth page i
     - `Auth.vue` has a `headingOverride` (reset on mode change).
     - `authHeading()` handles `resetLinkExpired` and the email subtitles; new rules `validateEmailField` and `validateNewPassword`.
     - `AuthActions` gained `forgotPassword`, `resetPassword` and `linkGoogle`; `VerificationActions.resend(email?)`. Mocks: Google-link password "wrong" → error.
+- **A2.4 done (uncommitted):**
+    - `components/auth/TwoFactorSetup.vue`: step 1 shows the QR (`v-html` of the server SVG), a key with Copy, `InputOTP` and Verify; step 2 (heading override with eyebrow) shows 8 recovery codes in memory only, Copy, Download TXT via `lib/download.ts`, and the saved checkbox that enables Finish.
+    - `AuthCodeInput.vue` (user request): wraps the shared InputOTP; six separate 44 px rounded boxes with a 10 px gap, centred, red borders when invalid. The shared `ui/input-otp` component and the starter pages are unchanged.
+    - `TwoFactorChallenge.vue`: code or recovery code (heading override), attempts message from the server, Log out.
+        - `lib/twoFactor.ts`: `isCompleteCode`, `normaliseRecoveryCode`, `recoveryCodesText`.
+        - D-014 `composables/actions/twoFactor.ts` (confirmSetup with recoveryCodes, challenge, finishSetup, logout); dev mock: code `000000` or recovery code `invalid` gives the invalid state.
+        - `AuthHeading` type with optional `eyebrow`. In `Auth.vue` the actions variable is `twoFactorActions`, because `twoFactor` is the prop.
+        - Bug found in Chrome and fixed: emptying the OTP after a failed attempt emitted an update that cleared the error; the error now clears only on non-empty input.
 - The starter-kit `/login` and `/register` pages are untouched (real Fortify, used for dev login) until Stage C/D.
 - Earlier work: A0 (preview gate, mocks, toolbar, isolation guards), A1.S (production artifact safety, D-015), A1 landing page (D-018 maintenance pricing), standing rules D-016/D-017.
 - **The user must have `PREVIEW_UI_ENABLED=true` in `.env`**; mock actions and the toolbar need the Vite dev server (`composer run dev`).
@@ -35,12 +43,12 @@ A2 steps (approved 2026-11-26):
 1. ~~A2.1 frame~~ done.
 2. ~~A2.2 Log in + Register~~ done. Was: Google button (D-014 action), login form (email, password with show/hide, Remember me, Forgot password link), banner for `errors.email` (invalid, throttled) and `notice` (suspended plus the support email); register form (name, email, password with the 8+ hint, confirm, Terms/Privacy checkbox reusing `LegalDialog`), field errors, the "Registration is currently closed" card when `!registration_enabled || maintenance.enabled` (G-20). Sending through new D-014 auth actions with dev mocks. Design p1–p7, p19.
 3. ~~A2.3~~ done. Was: Forgot → check inbox; Reset → expired / password-updated toast; verification-expired with Resend; Google link. Design p8–p14.
-4. **A2.4 (next; ask in the modal first)** Admin 2FA setup (QR, key, OTP, step 2 recovery codes Copy/Download/checkbox) and challenge (code / recovery code, attempts, Log out). Design p15–p18.
-5. A2.5 Tests, Chrome visual check (all widths, both themes), user review.
+4. ~~A2.4~~ done. Was: Admin 2FA setup (QR, key, OTP, step 2 recovery codes Copy/Download/checkbox) and challenge (code / recovery code, attempts, Log out). Design p15–p18.
+5. **A2.5 (next; ask in the modal first)** Tests, Chrome visual check (all widths, both themes), user review.
 
 ## Useful facts
 
-- **Dev-server crash fixed (2026-11-26, Opus 5.5):** the Inertia v3 Vite plugin evaluates `app.ts` in Node for the SSR warm-up, and the preview bootstrap called `document` there, which crashed Vite. `composer run dev` kept restarting it, so the browser reload-looped every ~8 s. Fix: `import.meta.env.DEV && !import.meta.env.SSR` in `app.ts`, plus a `document` guard in `mountPreviewToolbar.ts`. **Lesson:** builds and tests never start the dev server, so after changing `app.ts` or preview bootstrap code, check `timeout 30 npx vp dev --port 5199` stays up (exit 124) with no errors. Do browser reviews against the dev server, not only the production build.
+- **Dev-server crash fixed (2026-11-26, Opus 5.5):** the Inertia v3 Vite plugin evaluates `app.ts` in Node for the SSR warm-up, and the preview bootstrap called `document` there, which crashed Vite. `composer run dev` kept restarting it, so the browser reload-looped every ~8 s. Fix: `import.meta.env.DEV && !import.meta.env.SSR` in `app.ts`, plus a `document` guard in `mountPreviewToolbar.ts`. **Lesson:** builds and tests never start the dev server, so after changing `app.ts` or preview bootstrap code, confirm the dev server stays up. **If the user's `composer run dev` is running (`public/hot` exists), never start a second Vite:** on exit it deletes `public/hot`, which breaks the user's preview (this happened in A2.4; restored to `http://127.0.0.1:5173`). Check through the user's server instead (pages load, Boost `browser-logs` show no `[vite] server connection lost`). Only when no dev server runs, use `timeout 30 npx vp dev --port 5199` (exit 124 = stayed up). Do browser reviews against the dev server, not only the production build.
 
 - **Inertia SSR in dev (2026-11-26):** Inertia v3 renders pages through Vite's dev SSR automatically while the Vite dev server runs (`public/hot` exists), so the Blade `<x-inertia::head>` fallback only appears without it. Tests that inspect raw HTML head output must disable SSR (`config(['inertia.ssr.enabled' => false])`, see `LandingPreviewTest`). **Stage C task:** production must disable Inertia SSR explicitly. `config/inertia.php` has `ssr.enabled => true` by default and HLD C1 says no SSR on the droplet; decide the switch via env (e.g. `INERTIA_SSR_ENABLED=false`) when building the backend.
 

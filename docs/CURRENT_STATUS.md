@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-26_
 
-**Branch:** `master` · **Last commit:** `b6e6f5b` (A1.7) · **Uncommitted:** A2.3.
+**Branch:** `master` · **Last commit:** `b6e6f5b` (A1.7) · **Uncommitted:** A2.4.
 
-**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A2 Auth page — A2.1–A2.3 done; A2.4 (admin 2FA setup and challenge) next.
+**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A2 Auth page — A2.1–A2.4 done (all 8 modes built); A2.5 (final checks, phone/dark review, user review) next.
 
 ## Stage overview (approved 2026-11-25, D-010)
 
@@ -22,22 +22,22 @@ No backend work starts before the user approves the completed UI (end of Stage B
 
 Mock data: dev-only mock classes pass typed Inertia props through local-only `/dev/ui/*` routes; mutations and generation use frontend mock composables, never fake endpoints (D-010).
 
-| #   | UI phase                               | Original phase · HLD   | Build                        | Browser review                             | Approval            |
-| --- | -------------------------------------- | ---------------------- | ---------------------------- | ------------------------------------------ | ------------------- |
-| —   | Shells + shared components             | 0 (steps 0.1–0.4)      | **Done**                     | User-reviewable at `/dev/ui`               | Committed           |
-| A0  | Mock foundation                        | 0 · C2                 | **Done**                     | Reviewed by user                           | Approved 2026-11-26 |
-| A1  | Landing page                           | 4 · A4                 | **Built**                    | Reviewed by user                           | Approved 2026-11-26 |
-| A2  | Auth page `/auth`                      | 2 · A5                 | In progress (A2.1–A2.3 done) | `/dev/ui/auth` (login, register, recovery) | —                   |
-| A3  | User dashboard + banners               | 5 · A6 U1              | Not started                  | —                                          | —                   |
-| A4  | Settings + My Tones                    | 5 · A6 U4, U6          | Not started                  | —                                          | —                   |
-| A5  | Generate workspace                     | 8 · A6 U2, C6 (client) | Not started                  | —                                          | —                   |
-| A6  | Content History + editor               | 8 · A6 U3, B4          | Not started                  | —                                          | —                   |
-| A7  | Billing                                | 9 · A6 U5              | Not started                  | —                                          | —                   |
-| A8  | Admin dashboard + messages             | 10 · A7                | Not started                  | —                                          | —                   |
-| A9  | Admin users + user detail              | 10 · A7, B5.3–B5.4     | Not started                  | —                                          | —                   |
-| A10 | Admin templates, tones, packages       | 10 · B5.1–B5.2, A7     | Not started                  | —                                          | —                   |
-| A11 | Admin transactions, AI providers, logs | 11 · A7, B5.5, C7.5    | Not started                  | —                                          | —                   |
-| A12 | Admin settings + maintenance           | 11 · A7, B5.7          | Not started                  | —                                          | —                   |
+| #   | UI phase                               | Original phase · HLD   | Build                        | Browser review               | Approval            |
+| --- | -------------------------------------- | ---------------------- | ---------------------------- | ---------------------------- | ------------------- |
+| —   | Shells + shared components             | 0 (steps 0.1–0.4)      | **Done**                     | User-reviewable at `/dev/ui` | Committed           |
+| A0  | Mock foundation                        | 0 · C2                 | **Done**                     | Reviewed by user             | Approved 2026-11-26 |
+| A1  | Landing page                           | 4 · A4                 | **Built**                    | Reviewed by user             | Approved 2026-11-26 |
+| A2  | Auth page `/auth`                      | 2 · A5                 | In progress (A2.1–A2.4 done) | `/dev/ui/auth` (all modes)   | —                   |
+| A3  | User dashboard + banners               | 5 · A6 U1              | Not started                  | —                            | —                   |
+| A4  | Settings + My Tones                    | 5 · A6 U4, U6          | Not started                  | —                            | —                   |
+| A5  | Generate workspace                     | 8 · A6 U2, C6 (client) | Not started                  | —                            | —                   |
+| A6  | Content History + editor               | 8 · A6 U3, B4          | Not started                  | —                            | —                   |
+| A7  | Billing                                | 9 · A6 U5              | Not started                  | —                            | —                   |
+| A8  | Admin dashboard + messages             | 10 · A7                | Not started                  | —                            | —                   |
+| A9  | Admin users + user detail              | 10 · A7, B5.3–B5.4     | Not started                  | —                            | —                   |
+| A10 | Admin templates, tones, packages       | 10 · B5.1–B5.2, A7     | Not started                  | —                            | —                   |
+| A11 | Admin transactions, AI providers, logs | 11 · A7, B5.5, C7.5    | Not started                  | —                            | —                   |
+| A12 | Admin settings + maintenance           | 11 · A7, B5.7          | Not started                  | —                            | —                   |
 
 ## Deferred backend work (Stage C, original phase order)
 
@@ -69,6 +69,8 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | 0.6  | Config smoke test, Pint, `npm run build`                                 | Deferred to Stage C  |
 
 ## Latest verification
+
+- A2.4: `composer ci:check` passes with the dev server running (92 Pest, 50 Vitest, PHPStan 0); build scan clean; no mock 2FA codes in the production build. Chrome against the dev server: setup step 1 (badge, step, QR, key, OTP, Verify disabled until 6 digits), the invalid code error (after a fix), step 2 codes / Copy / Download TXT / Finish enabled only after the checkbox, challenge invalid-code message, recovery-code switch; no console errors. Incident: Claude's second Vite on port 5199 deleted the user's `public/hot` on exit; restored immediately (see HANDOFF lesson).
 
 - A2.3: `composer ci:check` passes with the dev server running (92 Pest, 46 Vitest, PHPStan 0); build scan clean; no mock text in the production build. **Chrome against the dev server** (desktop, light): forgot → "Check your inbox" naming the email; reset form; "This link has expired" with Send a new link; verification resend shows a toast and a 60 s cooldown; Google link with the mock wrong password shows the field error and a toast; the server-flashed "Password updated" toast appears on load; no console errors. Not checked: phone width, dark mode.
 

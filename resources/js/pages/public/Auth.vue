@@ -8,9 +8,14 @@ import GoogleLinkForm from '@/components/auth/GoogleLinkForm.vue';
 import LoginForm from '@/components/auth/LoginForm.vue';
 import RegisterForm from '@/components/auth/RegisterForm.vue';
 import RegistrationClosed from '@/components/auth/RegistrationClosed.vue';
+import TwoFactorChallenge from '@/components/auth/TwoFactorChallenge.vue';
+import TwoFactorSetup from '@/components/auth/TwoFactorSetup.vue';
 import ResetPasswordForm from '@/components/auth/ResetPasswordForm.vue';
 import VerificationExpired from '@/components/auth/VerificationExpired.vue';
 import MaintenanceBanner from '@/components/MaintenanceBanner.vue';
+import { toast } from 'vue-sonner';
+import { useTwoFactorActions } from '@/composables/actions/twoFactor';
+import type { AuthHeading } from '@/lib/auth';
 import { authHeading, authModeUrl } from '@/lib/auth';
 import type { AuthMode, AuthPageProps } from '@/types';
 
@@ -18,14 +23,14 @@ import type { AuthMode, AuthPageProps } from '@/types';
  * Authentication (HLD A5, A3 P2–P2e): one public page with modes switched by
  * `?mode=`. Switching is a client-side visit (no server request) that updates the
  * URL, so the back button and shared links work. Built: login and register (A2.2),
- * forgot, reset, verification-expired and Google link (A2.3); 2FA follows in A2.4.
+ * forgot, reset, verification-expired and Google link (A2.3), admin 2FA (A2.4).
  */
 const props = defineProps<AuthPageProps>();
 
 const page = usePage();
 
 /** A form can replace the heading for a follow-up step (e.g. "Check your inbox"). */
-const headingOverride = ref<{ title: string; subtitle: string } | null>(null);
+const headingOverride = ref<AuthHeading | null>(null);
 
 watch(
     () => props.mode,
@@ -57,6 +62,19 @@ const registrationOpen = computed(
         props.settings.registration_enabled &&
         !props.settings.maintenance.enabled,
 );
+
+const twoFactorActions = useTwoFactorActions();
+
+/** Admins can leave the 2FA step by logging out (HLD A5). */
+async function logout(): Promise<void> {
+    const result = await twoFactorActions.logout();
+
+    if (result.ok) {
+        toast.success(result.message);
+    } else {
+        toast.error(result.message);
+    }
+}
 
 function switchMode(mode: AuthMode): void {
     if (mode === props.mode) {
@@ -101,6 +119,19 @@ function switchMode(mode: AuthMode): void {
                     class="w-full max-w-105 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8"
                 >
                     <header class="mb-6 flex flex-col gap-1">
+                        <div
+                            v-if="heading.eyebrow"
+                            class="mb-2 flex items-center justify-between gap-2"
+                        >
+                            <span
+                                class="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                            >
+                                {{ heading.eyebrow.badge }}
+                            </span>
+                            <span class="text-xs text-subtle-foreground">{{
+                                heading.eyebrow.step
+                            }}</span>
+                        </div>
                         <h1 class="text-xl font-semibold tracking-tight">
                             {{ heading.title }}
                         </h1>
@@ -184,9 +215,19 @@ function switchMode(mode: AuthMode): void {
                         v-else-if="mode === 'google-link'"
                         @switch-mode="switchMode"
                     />
-                    <p v-else class="text-sm text-muted-foreground">
-                        Mode <code>{{ mode }}</code> — form arrives in A2.4.
-                    </p>
+                    <TwoFactorSetup
+                        v-else-if="mode === 'two-factor-setup' && twoFactor"
+                        :qr-svg="twoFactor.qrSvg"
+                        :secret="twoFactor.secret"
+                        :site-name="settings.site_name"
+                        @heading="(value) => (headingOverride = value)"
+                        @logout="logout"
+                    />
+                    <TwoFactorChallenge
+                        v-else-if="mode === 'two-factor'"
+                        @heading="(value) => (headingOverride = value)"
+                        @logout="logout"
+                    />
                 </div>
             </main>
         </div>

@@ -1,6 +1,13 @@
 import { isValidEmail } from '@/lib/validation';
 import type { AuthMode } from '@/types';
 
+/** Card heading; `eyebrow` adds the badge and step line of the 2FA setup design. */
+export type AuthHeading = {
+    title: string;
+    subtitle: string;
+    eyebrow?: { badge: string; step: string };
+};
+
 /** Heading and subtitle for each /auth mode (Authentication design). */
 export function authHeading(
     mode: AuthMode,
@@ -9,7 +16,7 @@ export function authHeading(
         email: string | null;
         resetLinkExpired?: boolean;
     },
-): { title: string; subtitle: string } {
+): AuthHeading {
     switch (mode) {
         case 'register':
             return {
@@ -47,6 +54,7 @@ export function authHeading(
             };
         case 'two-factor-setup':
             return {
+                eyebrow: { badge: 'Admin account', step: 'Step 1 of 2' },
                 title: 'Set up two-factor authentication',
                 subtitle:
                     'Required for every admin. Scan with an authenticator app, then enter the 6-digit code.',

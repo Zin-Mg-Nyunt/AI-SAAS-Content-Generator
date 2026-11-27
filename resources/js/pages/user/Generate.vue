@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head, usePage } from '@inertiajs/vue3';
-import { ChevronsUpDown, LayoutGrid } from '@lucide/vue';
+import { ChevronsUpDown, LayoutGrid, Sparkles } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import TemplateBrowser from '@/components/generate/TemplateBrowser.vue';
+import WorkspaceForm from '@/components/generate/WorkspaceForm.vue';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -17,7 +18,7 @@ import type { GeneratePageProps, TemplateSummary } from '@/types';
 /**
  * Generate Content (HLD A6 U2). Desktop: template browser pane + workspace.
  * Below lg: a "Choose template" field opens the browser in a sheet.
- * A5.1: browser and layout; the workspace form, engine and output follow in A5.2–A5.4.
+ * A5.2: workspace form; the engine and output panel follow in A5.3–A5.4.
  */
 defineOptions({
     layout: { title: 'Generate Content' },
@@ -30,6 +31,9 @@ const page = usePage();
 const selectedId = ref<number | null>(props.selectedTemplateId);
 const sheetOpen = ref(false);
 const paneBrowser = ref<InstanceType<typeof TemplateBrowser> | null>(null);
+
+/** Available credits shared with every user page (balance minus reserved). */
+const available = computed(() => page.props.credits?.available ?? 0);
 
 const selected = computed(
     () =>
@@ -85,71 +89,101 @@ onMounted(() => {
         </aside>
 
         <div class="flex min-w-0 flex-col gap-6">
-            <!-- Selected template header (design p6), with Change template. -->
-            <section
-                aria-label="Selected template"
-                class="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card p-4 shadow-xs"
+            <!-- Workspace card: selected template (design p6) + inputs. -->
+            <div
+                class="min-w-0 rounded-lg border border-border bg-card shadow-xs"
             >
-                <template v-if="selected">
-                    <span
-                        class="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground"
-                        aria-hidden="true"
-                    >
-                        <component
-                            :is="templateIcon(selected.icon)"
-                            class="size-4"
-                        />
-                    </span>
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm font-semibold">
-                            {{ selected.name }}
-                        </p>
-                        <p class="truncate text-xs text-muted-foreground">
-                            {{ selected.category_name }} ·
-                            {{ selected.description }}
-                        </p>
-                    </div>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        class="shrink-0"
+                <section
+                    aria-label="Selected template"
+                    class="flex min-w-0 items-center gap-3 p-4"
+                >
+                    <template v-if="selected">
+                        <span
+                            class="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground"
+                            aria-hidden="true"
+                        >
+                            <component
+                                :is="templateIcon(selected.icon)"
+                                class="size-4"
+                            />
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-semibold">
+                                {{ selected.name }}
+                            </p>
+                            <p class="truncate text-xs text-muted-foreground">
+                                {{ selected.category_name }} ·
+                                {{ selected.description }}
+                            </p>
+                        </div>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            class="shrink-0"
+                            aria-label="Change template"
+                            @click="openBrowser"
+                        >
+                            <!-- Short label on phones so the template name stays readable. -->
+                            <span class="sm:hidden">Change</span>
+                            <span class="hidden sm:inline"
+                                >Change template</span
+                            >
+                        </Button>
+                    </template>
+                    <button
+                        v-else
+                        type="button"
+                        class="flex w-full items-center gap-3 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         @click="openBrowser"
                     >
-                        Change template
-                    </Button>
-                </template>
-                <button
-                    v-else
-                    type="button"
-                    class="flex w-full items-center gap-3 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    @click="openBrowser"
-                >
-                    <span
-                        class="flex size-9 shrink-0 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground"
-                        aria-hidden="true"
-                    >
-                        <LayoutGrid class="size-4" />
-                    </span>
-                    <span class="min-w-0 flex-1">
-                        <span class="block text-sm font-semibold"
-                            >Choose template</span
+                        <span
+                            class="flex size-9 shrink-0 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground"
+                            aria-hidden="true"
                         >
-                        <span class="block text-xs text-muted-foreground">
-                            Pick what you want to write, then add your topic.
+                            <LayoutGrid class="size-4" />
                         </span>
-                    </span>
-                    <ChevronsUpDown
-                        class="size-4 shrink-0 text-muted-foreground lg:hidden"
-                        aria-hidden="true"
-                    />
-                </button>
-            </section>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-sm font-semibold"
+                                >Choose template</span
+                            >
+                            <span class="block text-xs text-muted-foreground">
+                                Pick what you want to write, then add your
+                                topic.
+                            </span>
+                        </span>
+                        <ChevronsUpDown
+                            class="size-4 shrink-0 text-muted-foreground lg:hidden"
+                            aria-hidden="true"
+                        />
+                    </button>
+                </section>
 
+                <WorkspaceForm
+                    :options="options"
+                    :template-id="selectedId"
+                    :available="available"
+                    :running="activeGeneration !== null"
+                />
+            </div>
+
+            <!-- Output panel (design p6 empty state); A5.3–A5.4 fill it. -->
             <section
-                class="rounded-lg border border-dashed border-border bg-card p-5 text-sm text-muted-foreground"
+                aria-label="Output"
+                class="flex min-h-64 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card px-6 py-12 text-center shadow-xs"
             >
-                The workspace form arrives in A5.2 and the output panel in
-                A5.3–A5.4.
+                <span
+                    class="mb-1 flex size-11 items-center justify-center rounded-lg bg-accent text-accent-foreground"
+                    aria-hidden="true"
+                >
+                    <Sparkles class="size-5" />
+                </span>
+                <h2 class="text-[15px] font-semibold">
+                    Your content will appear here
+                </h2>
+                <p class="max-w-sm text-[13px] text-muted-foreground">
+                    Enter a topic, pick a tone and language, then press
+                    Generate. You're charged only when it completes.
+                </p>
             </section>
         </div>
     </div>

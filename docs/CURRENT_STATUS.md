@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-26_
 
-**Branch:** `master` · **Last commit:** `b6e6f5b` (A1.7) · **Uncommitted:** A5.1.
+**Branch:** `master` · **Last commit:** `b6e6f5b` (A1.7) · **Uncommitted:** A5.2.
 
-**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A5 Generate workspace (approved 2026-11-26: A5.1 page + template browser, A5.2 workspace form, A5.3 generation engine (Opus 5.5), A5.4 output panel + TipTap, A5.5 dashboard Quick Generate on the engine, A5.6 checks + review). A4 approved. **A5.1 done**; A5.2 next after the user confirms.
+**Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A5 Generate workspace (approved 2026-11-26: A5.1 page + template browser, A5.2 workspace form, A5.3 generation engine (Opus 5.5), A5.4 output panel + TipTap, A5.5 dashboard Quick Generate on the engine, A5.6 checks + review). A4 approved. **A5.1–A5.2 done**; A5.3 (Opus 5.5) next after the user confirms.
 
 ## Stage overview (approved 2026-11-25, D-010)
 
@@ -69,6 +69,8 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | 0.6  | Config smoke test, Pint, `npm run build`                                 | Deferred to Stage C  |
 
 ## Latest verification
+
+- A5.2: `composer ci:check` passes (135 Pest, 88 Vitest, PHPStan 0); build scan clean. Chrome: workspace form matches design p6 (template header + prompt/counter, tone, language, Generate · 1 credit, empty output "Your content will appear here"); empty submit shows "Choose a template." and "Enter a prompt or topic."; choosing a template clears its error; valid Generate → "not connected" toast; block reasons: user in maintenance (p15), admin in maintenance none (G-35), queued, unverified. Dashboard Quick Generate reasons unchanged after moving to the shared composable. Phone 320 px: no overflow; "Change" short label keeps the template name readable.
 
 - A5.1: `composer ci:check` passes (135 Pest, 88 Vitest, PHPStan 0); build scan clean. Chrome: desktop two panes (pane scrolls on its own; `?template=` preselects; search and empty result); phone: "Choose template" field, `?browse=templates` opens the sheet, choosing closes it and selects; tablet 740 px shows the selected-template header. Console clean.
 

@@ -4,9 +4,10 @@ _Last updated: 2026-11-26_
 
 ## Where work stopped
 
-Stage A (D-010). **A0–A4 are approved.** A5 Generate workspace is approved (A5.1–A5.6; A5.3 engine on Opus 5.5); **A5.1 is done (uncommitted)**; next is **A5.2 workspace form** after the user confirms in the modal.
+Stage A (D-010). **A0–A4 are approved.** A5 Generate workspace is approved (A5.1–A5.6; A5.3 engine on Opus 5.5); **A5.1 is committed; A5.2 is done (uncommitted)**; next is **A5.3 generation engine (Opus 5.5)** after the user confirms in the modal.
 
 - A5.1: `types/pages/generate.ts` (`CategoryChip`, `GeneratePageProps`: categories, options, selectedTemplateId, activeGeneration, lastCompleted, lastDidNotComplete); `app/Dev/Mock/MockGenerate.php` (states default, queued, streaming, completed, did-not-complete; `?template=` slug preselects); route `screen.generate` → `user/Generate`. `components/generate/TemplateBrowser.vue` (search, category chips, grouped list; `focusSearch()` exposed), `lib/templates.ts` (`filterTemplates`, `groupByCategory`). Page: desktop sticky pane + workspace; below lg a "Choose template" field opens a left `Sheet`; `?browse=templates` opens the sheet (phones) or focuses search (desktop). Workspace placeholder until A5.2. Design deviation: the browser is a bordered pane inside the page padding, not edge-to-edge.
+- A5.2: `composables/useGenerationForm.ts` (shared by Quick Generate and the Generate page: fields, counter, block reason, validation, `submit()` → `useGenerationActions().start`); `components/generate/WorkspaceForm.vue` (template comes from the browser via `templateId` prop; prompt, tone, language, Generate, block reason). Generate page: workspace card (template header + form) and the empty output panel; available credits from the shared `credits` prop. "Change template" reads "Change" below sm.
 - Plan: A5.4 installs `@tiptap/vue-3`, `@tiptap/starter-kit`, `dompurify` (approved D-004).
 
 - **D-020:** Settings tabs use `/settings?tab=<name>` in the preview only; the production URL scheme is decided with the user in Stage D.
@@ -69,8 +70,8 @@ Stage A (D-010). **A0–A4 are approved.** A5 Generate workspace is approved (A5
 A5 steps (approved 2026-11-26):
 
 1. ~~A5.1 page + template browser~~ done.
-2. **A5.2 (next, Sonnet)** Workspace form: prompt + counter, tone, language, Generate with cost; shared block reasons (`lib/quickGenerate.ts`). Design p6, p15.
-3. A5.3 (Opus 5.5) Shared generation engine: queued polling every 2 s + Cancel, EventSource with Last-Event-ID and seq dedupe, completed / incomplete / failed / cancelled, resume from `activeGeneration`; D-014 transport + preview mock (prompt words "cutoff" / "fail").
+2. ~~A5.2~~ done. Was: Workspace form: prompt + counter, tone, language, Generate with cost; shared block reasons (`lib/quickGenerate.ts`). Design p6, p15.
+3. **A5.3 (next, Opus 5.5)** Shared generation engine: queued polling every 2 s + Cancel, EventSource with Last-Event-ID and seq dedupe, completed / incomplete / failed / cancelled, resume from `activeGeneration`; D-014 transport + preview mock (prompt words "cutoff" / "fail").
 4. A5.4 Output panel: animated logo, live Markdown, auto-scroll; Completed TipTap editor with explicit Save, unsaved prompt, Copy, Export TXT, Open in History, New generation; Incomplete amber notice; Failed clears; did-not-complete toast. Install TipTap + DOMPurify.
 5. A5.5 Dashboard Quick Generate on the same engine.
 6. A5.6 Tests, Chrome review (phone/tablet, both themes), user review.

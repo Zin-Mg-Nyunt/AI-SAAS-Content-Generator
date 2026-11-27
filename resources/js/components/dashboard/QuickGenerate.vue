@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import { ArrowRight, WandSparkles, Zap } from '@lucide/vue';
-import { computed, reactive, ref } from 'vue';
-import { toast } from 'vue-sonner';
 import FieldError from '@/components/FieldError.vue';
 import LanguageToggle from '@/components/generate/LanguageToggle.vue';
 import TemplatePicker from '@/components/generate/TemplatePicker.vue';
@@ -11,21 +8,10 @@ import NavButton from '@/components/NavButton.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { useGenerationActions } from '@/composables/actions/generation';
-import type { FieldErrors } from '@/lib/auth';
-import { ERROR_TOAST_DURATION_MS } from '@/lib/flashToast';
-import type { QuickGenerateFields } from '@/lib/quickGenerate';
-import {
-    characterCount,
-    generateBlockReason,
-    parseToneValue,
-    toneValue,
-    validateQuickGenerate,
-} from '@/lib/quickGenerate';
+import { useGenerationForm } from '@/composables/useGenerationForm';
 import type {
     ActiveGeneration,
     DashboardStats,
-    OutputLanguage,
     QuickGenerateOptions,
 } from '@/types';
 
@@ -40,89 +26,24 @@ const props = defineProps<{
     activeGeneration: ActiveGeneration | null;
 }>();
 
-const page = usePage();
-const generation = useGenerationActions();
-
-const form = reactive<QuickGenerateFields>({
-    templateId: props.options.templates[0]?.id ?? null,
-    tone: props.options.systemTones[0]
-        ? toneValue('system', props.options.systemTones[0].id)
-        : null,
-    prompt: '',
+/** Form logic shared with the Generate page (`useGenerationForm`). */
+const {
+    form,
+    language,
+    errors,
+    isSending,
+    blockReason,
+    costLabel,
+    counter,
+    overLimit,
+    clearError,
+    submit,
+} = useGenerationForm({
+    options: () => props.options,
+    available: () => props.stats.available_credits,
+    running: () => props.activeGeneration !== null,
+    initialTemplateId: props.options.templates[0]?.id ?? null,
 });
-const language = ref<OutputLanguage>('en');
-const errors = ref<FieldErrors<QuickGenerateFields>>({});
-const isSending = ref(false);
-
-const blockReason = computed(() => {
-    const user = page.props.auth.user;
-
-    return generateBlockReason({
-        maintenance: page.props.maintenance?.enabled ?? false,
-        isAdmin: user?.role === 'admin',
-        verified: Boolean(user?.email_verified_at),
-        running: props.activeGeneration !== null,
-        available: props.stats.available_credits,
-        cost: props.options.generationCost,
-    });
-});
-
-const costLabel = computed(() => {
-    const cost = props.options.generationCost;
-
-    return `Generate · ${cost} ${cost === 1 ? 'credit' : 'credits'}`;
-});
-
-const counter = computed(() =>
-    characterCount(form.prompt.length, props.options.promptMaxLength),
-);
-const overLimit = computed(
-    () => form.prompt.length > props.options.promptMaxLength,
-);
-
-function clearError(field: keyof QuickGenerateFields): void {
-    if (errors.value[field]) {
-        errors.value = { ...errors.value, [field]: undefined };
-    }
-}
-
-async function submit(): Promise<void> {
-    if (blockReason.value !== null || isSending.value) {
-        return;
-    }
-
-    errors.value = validateQuickGenerate(form, props.options.promptMaxLength);
-    const tone = form.tone ? parseToneValue(form.tone) : null;
-
-    if (
-        Object.values(errors.value).some(Boolean) ||
-        !tone ||
-        form.templateId === null
-    ) {
-        return;
-    }
-
-    isSending.value = true;
-
-    const result = await generation.start({
-        template_id: form.templateId,
-        prompt: form.prompt.trim(),
-        tone_type: tone.type,
-        tone_id: tone.id,
-        language: language.value,
-        client_request_id: crypto.randomUUID(),
-    });
-
-    isSending.value = false;
-
-    if (result.ok) {
-        toast.success(result.message);
-
-        return;
-    }
-
-    toast.error(result.message, { duration: ERROR_TOAST_DURATION_MS });
-}
 </script>
 
 <template>

@@ -86,7 +86,13 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/generate',
         hld: 'A6 U2',
         uiPhase: 'A5',
-        states: ['completed', 'incomplete', 'failed', 'expired', 'cancelled'],
+        states: [
+            'default',
+            'queued',
+            'streaming',
+            'completed',
+            'did-not-complete',
+        ],
     },
     {
         group: 'User',

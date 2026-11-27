@@ -15,6 +15,7 @@
 use App\Dev\Http\PreviewPersona;
 use App\Dev\Mock\MockAuth;
 use App\Dev\Mock\MockDashboard;
+use App\Dev\Mock\MockGenerate;
 use App\Dev\Mock\MockLanding;
 use App\Dev\Mock\MockPersonas;
 use App\Dev\Mock\MockSettingsPage;
@@ -90,6 +91,19 @@ Route::middleware(PreviewPersona::class)
 
             return Inertia::render('user/Settings', $props);
         })->name('screen.settings');
+
+        // A5 · Generate (HLD A6 U2) → real path "/generate".
+        Route::get('generate', function (Request $request) {
+            $state = (string) $request->query('state', 'default');
+            $props = MockGenerate::props($state, $request->query('template') ? (string) $request->query('template') : null);
+
+            // A running generation reserves the cost (shell chip shows balance minus reserved).
+            if ($props['activeGeneration'] !== null) {
+                Inertia::share('credits', ['available' => 36]);
+            }
+
+            return Inertia::render('user/Generate', $props);
+        })->name('screen.generate');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

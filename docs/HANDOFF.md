@@ -4,7 +4,10 @@ _Last updated: 2026-11-26_
 
 ## Where work stopped
 
-Stage A (D-010). **A0–A3 are approved.** A4 Settings + My Tones is approved (A4.1–A4.5); **A4 is built (A4.1–A4.4 committed; A4.5 review done, docs only) and awaits the user's review and approval**; next after approval is **A5** per CURRENT_STATUS.
+Stage A (D-010). **A0–A4 are approved.** A5 Generate workspace is approved (A5.1–A5.6; A5.3 engine on Opus 5.5); **A5.1 is done (uncommitted)**; next is **A5.2 workspace form** after the user confirms in the modal.
+
+- A5.1: `types/pages/generate.ts` (`CategoryChip`, `GeneratePageProps`: categories, options, selectedTemplateId, activeGeneration, lastCompleted, lastDidNotComplete); `app/Dev/Mock/MockGenerate.php` (states default, queued, streaming, completed, did-not-complete; `?template=` slug preselects); route `screen.generate` → `user/Generate`. `components/generate/TemplateBrowser.vue` (search, category chips, grouped list; `focusSearch()` exposed), `lib/templates.ts` (`filterTemplates`, `groupByCategory`). Page: desktop sticky pane + workspace; below lg a "Choose template" field opens a left `Sheet`; `?browse=templates` opens the sheet (phones) or focuses search (desktop). Workspace placeholder until A5.2. Design deviation: the browser is a bordered pane inside the page padding, not edge-to-edge.
+- Plan: A5.4 installs `@tiptap/vue-3`, `@tiptap/starter-kit`, `dompurify` (approved D-004).
 
 - **D-020:** Settings tabs use `/settings?tab=<name>` in the preview only; the production URL scheme is decided with the user in Stage D.
 - A4.1: `types/pages/tones.ts` (`ToneLimits`, `TonesPageProps`); `app/Dev/Mock/MockTones.php` (states default = 3 tones, empty, limit = 20); route `screen.tones` → `/dev/ui/tones` renders `user/Tones`. Components `components/tones/SystemToneCards.vue` (site name from `page.props.name`) and `MyTonesList.vue` (counter, Create disabled at the limit with the reason, table from `md`, cards below, empty state; emits create/edit/delete). `lib/tones.ts`: `firstLine`, `toneCounter`, `canCreateTone`, `toneUpdatedDate` (UTC, no hydration mismatch). The page shows a placeholder toast for Create/Edit/Delete until A4.2.
@@ -63,13 +66,14 @@ Stage A (D-010). **A0–A3 are approved.** A4 Settings + My Tones is approved (A
 
 ## Next steps (each needs user confirmation via modal first)
 
-A4 steps (approved 2026-11-26):
+A5 steps (approved 2026-11-26):
 
-1. ~~A4.1 My Tones page~~ done.
-2. ~~A4.2~~ done. Was: Tone dialogs: Create / Edit (Name ≤ 60, Sample 50–3,000, Description ≤ 300, live counters and errors; Edit notes future generations only), Delete confirmation; D-014 tone actions with dev mocks. Design PDF1 p25–p27.
-3. ~~A4.3~~ done. Was: Settings frame (`/settings?tab=`, D-020) + Profile, Email (pending change, Resend/Cancel), Password (password vs Google-only), Appearance (Light/Dark/System saved to account). PDF2 p6–p10.
-4. ~~A4.4~~ done. Was: Two-Factor (admins only) + Delete Account dialogs (password, Google-only, admin 2FA, last-admin refusal). PDF2 p11–p16.
-5. ~~A4.5~~ done. Was: Tests, Chrome review (phone/tablet frames, both themes), user review.
+1. ~~A5.1 page + template browser~~ done.
+2. **A5.2 (next, Sonnet)** Workspace form: prompt + counter, tone, language, Generate with cost; shared block reasons (`lib/quickGenerate.ts`). Design p6, p15.
+3. A5.3 (Opus 5.5) Shared generation engine: queued polling every 2 s + Cancel, EventSource with Last-Event-ID and seq dedupe, completed / incomplete / failed / cancelled, resume from `activeGeneration`; D-014 transport + preview mock (prompt words "cutoff" / "fail").
+4. A5.4 Output panel: animated logo, live Markdown, auto-scroll; Completed TipTap editor with explicit Save, unsaved prompt, Copy, Export TXT, Open in History, New generation; Incomplete amber notice; Failed clears; did-not-complete toast. Install TipTap + DOMPurify.
+5. A5.5 Dashboard Quick Generate on the same engine.
+6. A5.6 Tests, Chrome review (phone/tablet, both themes), user review.
 
 ## Useful facts
 

@@ -1,4 +1,5 @@
 import type { FieldErrors } from '@/lib/auth';
+import { GENERATION_MESSAGES } from '@/lib/generationState';
 import type { ToneType } from '@/types';
 
 /** What decides whether Generate can run (HLD U1, G-35). Numbers come from the server. */
@@ -6,6 +7,7 @@ export type GenerateBlockInput = {
     maintenance: boolean;
     isAdmin: boolean;
     verified: boolean;
+    /** The user has an active generation, or the start request is on its way (D-028). */
     running: boolean;
     available: number;
     cost: number;
@@ -13,8 +15,9 @@ export type GenerateBlockInput = {
 
 /**
  * Why Generate is disabled, or null when it can run. First match wins:
- * maintenance (ordinary users only, G-35), unverified, a running generation
- * (one at a time), then not enough credits.
+ * maintenance (ordinary users only, G-35), unverified, the user's active
+ * generation (one per user, any connection state: D-028), then not enough
+ * credits.
  */
 export function generateBlockReason(input: GenerateBlockInput): string | null {
     if (input.maintenance && !input.isAdmin) {
@@ -26,7 +29,7 @@ export function generateBlockReason(input: GenerateBlockInput): string | null {
     }
 
     if (input.running) {
-        return 'A generation is already running';
+        return GENERATION_MESSAGES.alreadyRunning;
     }
 
     if (input.available < input.cost) {
@@ -84,4 +87,26 @@ export function parseToneValue(
 /** "68 / 2,000". */
 export function characterCount(length: number, max: number): string {
     return `${length.toLocaleString('en-US')} / ${max.toLocaleString('en-US')}`;
+}
+
+/**
+ * Maps server validation errors for `POST /generations` (snake_case request
+ * keys, HLD B2.1) onto the form fields; unknown keys are dropped.
+ */
+export function generationRequestErrors(
+    errors: Record<string, string> | undefined,
+): FieldErrors<QuickGenerateFields> {
+    const fields: FieldErrors<QuickGenerateFields> = {};
+
+    if (!errors) {
+        return fields;
+    }
+
+    fields.templateId = errors.template_id;
+    fields.prompt = errors.prompt;
+    fields.tone = errors.tone_id ?? errors.tone_type;
+
+    return Object.fromEntries(
+        Object.entries(fields).filter(([, message]) => Boolean(message)),
+    ) as FieldErrors<QuickGenerateFields>;
 }

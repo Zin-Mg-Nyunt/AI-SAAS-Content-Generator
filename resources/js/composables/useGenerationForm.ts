@@ -2,13 +2,14 @@ import { usePage } from '@inertiajs/vue3';
 import type { ComputedRef, Ref } from 'vue';
 import { computed, reactive, ref } from 'vue';
 import { toast } from 'vue-sonner';
-import { useGenerationActions } from '@/composables/actions/generation';
+import type { PageGeneration } from '@/composables/useGeneration';
 import type { FieldErrors } from '@/lib/auth';
 import { ERROR_TOAST_DURATION_MS } from '@/lib/flashToast';
 import type { QuickGenerateFields } from '@/lib/quickGenerate';
 import {
     characterCount,
     generateBlockReason,
+    generationRequestErrors,
     parseToneValue,
     toneValue,
     validateQuickGenerate,
@@ -19,22 +20,27 @@ export type GenerationFormSource = {
     options: () => QuickGenerateOptions;
     /** Available credits from the server (balance minus reserved). */
     available: () => number;
-    /** A generation is queued or running (one at a time). */
-    running: () => boolean;
+    /**
+     * The page's generation engine (`useGeneration`). The page owns it because
+     * it also renders the output and resumes the Output Box owner; the form
+     * only starts through it and reads whether one is running (one per user,
+     * D-028).
+     */
+    generation: PageGeneration;
     initialTemplateId: number | null;
 };
 
 /**
  * The generation form shared by Quick Generate (HLD U1) and the Generate page
  * (U2): fields, counter, why Generate is blocked, validation and the request.
- * Submitting goes through the generation actions (D-014); the A5.3 engine
- * takes over what happens after the request.
+ * Submitting starts the page's generation engine; failures to start are
+ * toasted, everything after the start shows in the output.
  */
 export function useGenerationForm(source: GenerationFormSource): {
     form: QuickGenerateFields;
     language: Ref<OutputLanguage>;
     errors: Ref<FieldErrors<QuickGenerateFields>>;
-    isSending: Ref<boolean>;
+    isSending: ComputedRef<boolean>;
     blockReason: ComputedRef<string | null>;
     costLabel: ComputedRef<string>;
     counter: ComputedRef<string>;
@@ -43,7 +49,7 @@ export function useGenerationForm(source: GenerationFormSource): {
     submit: () => Promise<void>;
 } {
     const page = usePage();
-    const generation = useGenerationActions();
+    const generation = source.generation;
     const firstSystemTone = source.options().systemTones[0];
 
     const form = reactive<QuickGenerateFields>({
@@ -53,7 +59,10 @@ export function useGenerationForm(source: GenerationFormSource): {
     });
     const language = ref<OutputLanguage>('en');
     const errors = ref<FieldErrors<QuickGenerateFields>>({});
-    const isSending = ref(false);
+    /** The POST is on its way: Generate is already disabled (D-028), with a spinner. */
+    const isSending = computed(
+        () => generation.state.value.phase === 'starting',
+    );
 
     const blockReason = computed(() => {
         const user = page.props.auth.user;
@@ -62,7 +71,9 @@ export function useGenerationForm(source: GenerationFormSource): {
             maintenance: page.props.maintenance?.enabled ?? false,
             isAdmin: user?.role === 'admin',
             verified: Boolean(user?.email_verified_at),
-            running: source.running(),
+            // Disabled from the click until a final server status (D-028);
+            // while the POST is on its way the spinner says enough.
+            running: generation.isRunning.value && !isSending.value,
             available: source.available(),
             cost: source.options().generationCost,
         });
@@ -106,8 +117,6 @@ export function useGenerationForm(source: GenerationFormSource): {
             return;
         }
 
-        isSending.value = true;
-
         const result = await generation.start({
             template_id: form.templateId,
             prompt: form.prompt.trim(),
@@ -117,12 +126,14 @@ export function useGenerationForm(source: GenerationFormSource): {
             client_request_id: crypto.randomUUID(),
         });
 
-        isSending.value = false;
-
         if (result.ok) {
-            toast.success(result.message);
-
             return;
+        }
+
+        // 409 generation_active: the existing generation was adopted into the
+        // Output Box; an error toast with the block reason (HLD A6 U2 table).
+        if (!result.adopted) {
+            errors.value = generationRequestErrors(result.errors);
         }
 
         toast.error(result.message, { duration: ERROR_TOAST_DURATION_MS });

@@ -28,7 +28,9 @@ it('renders the dashboard with stats, recent content and Quick Generate options'
             ->has('quickGenerate.customTones', 3)
             ->where('quickGenerate.generationCost', 1)
             ->where('quickGenerate.promptMaxLength', 2000)
-            ->where('activeGeneration', null));
+            ->where('outputOwner', null)
+            ->where('ownerContent', null)
+            ->where('generationTracking.active', null));
 });
 
 it('never sends template system prompts to the dashboard', function () {
@@ -44,7 +46,8 @@ it('shows the running generation and its reserved credit', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('stats.available_credits', 36)
             ->where('stats.reserved_credits', 1)
-            ->where('activeGeneration.status', 'streaming'));
+            ->where('outputOwner.status', 'streaming')
+            ->where('generationTracking.active.id', '01JDGEN0000000000000000099'));
 });
 
 it('previews the unverified dashboard with an unverified user', function () {

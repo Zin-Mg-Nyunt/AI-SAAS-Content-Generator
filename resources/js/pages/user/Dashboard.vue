@@ -75,7 +75,8 @@ const greeting = computed(() => {
             class="lg:col-span-2"
             :options="props.quickGenerate"
             :stats="props.stats"
-            :active-generation="props.activeGeneration"
+            :output-owner="props.outputOwner"
+            :owner-content="props.ownerContent"
         />
         <QuickActions />
     </div>

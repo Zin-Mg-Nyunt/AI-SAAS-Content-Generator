@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     characterCount,
     generateBlockReason,
+    generationRequestErrors,
     parseToneValue,
     toneValue,
     validateQuickGenerate,
@@ -38,7 +39,7 @@ describe('generateBlockReason', () => {
 
     it('allows one running generation at a time', () => {
         expect(generateBlockReason({ ...ready, running: true })).toBe(
-            'A generation is already running',
+            'A generation is already running.',
         );
     });
 
@@ -104,5 +105,23 @@ describe('tone values', () => {
 describe('characterCount', () => {
     it('formats the counter', () => {
         expect(characterCount(68, 2000)).toBe('68 / 2,000');
+    });
+});
+
+describe('generationRequestErrors', () => {
+    it('maps server request keys onto form fields', () => {
+        expect(
+            generationRequestErrors({
+                template_id: 'Pick a template.',
+                prompt: 'Too long.',
+                tone_id: 'Pick a tone.',
+                language: 'ignored',
+            }),
+        ).toEqual({
+            templateId: 'Pick a template.',
+            prompt: 'Too long.',
+            tone: 'Pick a tone.',
+        });
+        expect(generationRequestErrors(undefined)).toEqual({});
     });
 });

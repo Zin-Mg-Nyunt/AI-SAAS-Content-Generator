@@ -12,7 +12,7 @@ final class MockDashboard
     public const array STATES = ['default', 'unverified', 'bonus-unavailable', 'generation-running', 'empty'];
 
     /**
-     * @return array{props: array<string, mixed>, persona: string|null, flash: array<string, mixed>}
+     * @return array{props: array<string, mixed>, tracking: array<string, mixed>, persona: string|null, flash: array<string, mixed>}
      */
     public static function page(string $state): array
     {
@@ -40,10 +40,11 @@ final class MockDashboard
                     'generationCost' => 1,
                     'promptMaxLength' => 2000,
                 ],
-                'activeGeneration' => $state === 'generation-running'
-                    ? ['id' => '01JDGEN0000000000000000099', 'status' => 'streaming']
-                    : null,
+                // Quick Generate's Output Box owner (HLD C6.3), same ids as MockGenerate.
+                'outputOwner' => $state === 'generation-running' ? MockGenerate::owner('streaming') : null,
+                'ownerContent' => null,
             ],
+            'tracking' => MockGenerate::tracking($state === 'generation-running' ? 'streaming' : 'default'),
             /** The unverified state needs an unverified signed-in user for the banner. */
             'persona' => $state === 'unverified' ? 'unverified' : null,
             'flash' => match ($state) {

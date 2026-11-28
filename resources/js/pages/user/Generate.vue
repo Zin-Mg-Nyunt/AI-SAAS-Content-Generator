@@ -2,6 +2,7 @@
 import { Head, usePage } from '@inertiajs/vue3';
 import { ChevronsUpDown, LayoutGrid, Sparkles } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
+import GenerationOutput from '@/components/generate/GenerationOutput.vue';
 import TemplateBrowser from '@/components/generate/TemplateBrowser.vue';
 import WorkspaceForm from '@/components/generate/WorkspaceForm.vue';
 import { Button } from '@/components/ui/button';
@@ -12,13 +13,16 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { useGeneration } from '@/composables/useGeneration';
 import { templateIcon } from '@/lib/templateIcons';
 import type { GeneratePageProps, TemplateSummary } from '@/types';
 
 /**
  * Generate Content (HLD A6 U2). Desktop: template browser pane + workspace.
  * Below lg: a "Choose template" field opens the browser in a sheet.
- * A5.2: workspace form; the engine and output panel follow in A5.3–A5.4.
+ * A5.2: workspace form. A5.3: the shared generation engine resumes the
+ * Output Box owner (`outputOwner`, HLD C6.3) and feeds a temporary minimal
+ * output; A5.4 builds the real output panel.
  */
 defineOptions({
     layout: { title: 'Generate Content' },
@@ -27,6 +31,18 @@ defineOptions({
 const props = defineProps<GeneratePageProps>();
 
 const page = usePage();
+
+/**
+ * One engine per page visit. On unmount the stream stops and the app-level
+ * tracker follows a still-running generation in the background (HLD C6.3);
+ * Incomplete, Failed and Cancelled text is never restored (D-025, D-028).
+ */
+const generation = useGeneration({ owner: () => props.outputOwner });
+
+/** A Completed owner after a refresh is shown from Content History at once. */
+const ownerContent = computed(() =>
+    props.outputOwner?.status === 'completed' ? props.ownerContent : null,
+);
 
 const selectedId = ref<number | null>(props.selectedTemplateId);
 const sheetOpen = ref(false);
@@ -162,28 +178,42 @@ onMounted(() => {
                     :options="options"
                     :template-id="selectedId"
                     :available="available"
-                    :running="activeGeneration !== null"
+                    :generation="generation"
                 />
             </div>
 
-            <!-- Output panel (design p6 empty state); A5.3–A5.4 fill it. -->
+            <!-- Output panel (design p6 empty state). TEMPORARY A5.3 output until A5.4. -->
             <section
                 aria-label="Output"
-                class="flex min-h-64 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card px-6 py-12 text-center shadow-xs"
+                class="flex min-h-64 flex-col rounded-lg border border-border bg-card p-4 shadow-xs sm:p-5"
             >
-                <span
-                    class="mb-1 flex size-11 items-center justify-center rounded-lg bg-accent text-accent-foreground"
-                    aria-hidden="true"
+                <GenerationOutput
+                    :generation="generation"
+                    :owner-content="ownerContent"
                 >
-                    <Sparkles class="size-5" />
-                </span>
-                <h2 class="text-[15px] font-semibold">
-                    Your content will appear here
-                </h2>
-                <p class="max-w-sm text-[13px] text-muted-foreground">
-                    Enter a topic, pick a tone and language, then press
-                    Generate. You're charged only when it completes.
-                </p>
+                    <template #empty>
+                        <div
+                            class="flex flex-1 flex-col items-center justify-center gap-2 px-2 py-8 text-center"
+                        >
+                            <span
+                                class="mb-1 flex size-11 items-center justify-center rounded-lg bg-accent text-accent-foreground"
+                                aria-hidden="true"
+                            >
+                                <Sparkles class="size-5" />
+                            </span>
+                            <h2 class="text-[15px] font-semibold">
+                                Your content will appear here
+                            </h2>
+                            <p
+                                class="max-w-sm text-[13px] text-muted-foreground"
+                            >
+                                Enter a topic, pick a tone and language, then
+                                press Generate. You're charged only when it
+                                completes.
+                            </p>
+                        </div>
+                    </template>
+                </GenerationOutput>
             </section>
         </div>
     </div>

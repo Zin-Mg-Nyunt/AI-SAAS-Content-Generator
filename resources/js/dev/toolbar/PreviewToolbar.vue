@@ -15,7 +15,8 @@ const { resolvedAppearance, updateAppearance } = useAppearance();
 /** Starts collapsed on phones so it doesn't cover the page under review. */
 const isOpen = ref(window.innerWidth >= 640);
 
-const preview = computed(() => page.props.preview);
+// Defensive: props are undefined until Inertia has its first page.
+const preview = computed(() => page.props?.preview);
 const currentUrl = computed(
     () => new URL(page.url ?? '/', window.location.origin),
 );

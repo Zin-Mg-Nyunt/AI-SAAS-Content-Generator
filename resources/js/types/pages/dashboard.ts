@@ -3,7 +3,7 @@ import type {
     SystemToneSummary,
     TemplateSummary,
 } from '../catalog';
-import type { ActiveGeneration, ContentSummary } from '../generation';
+import type { ContentDetail, ContentSummary, OutputOwner } from '../generation';
 
 /** Numbers come from the server; the browser never computes credits (HLD A6 U1). */
 export type DashboardStats = {
@@ -35,8 +35,9 @@ export type DashboardPageProps = {
     /** The last 5 completed items, newest first. */
     recentContent: ContentSummary[];
     quickGenerate: QuickGenerateOptions;
-    /** A queued or running generation the page can resume (HLD C6). */
-    activeGeneration: ActiveGeneration | null;
+    /** Quick Generate's Output Box owner (HLD C6.3), as on the Generate page. */
+    outputOwner: OutputOwner | null;
+    ownerContent: ContentDetail | null;
 };
 
 /** One-time result of following the verification link (HLD B1.1), sent as flash data. */

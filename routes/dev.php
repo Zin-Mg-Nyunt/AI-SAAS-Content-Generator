@@ -63,6 +63,7 @@ Route::middleware(PreviewPersona::class)
 
             // The top-bar chip shows the same number as the Available Credits card.
             Inertia::share('credits', ['available' => $page['props']['stats']['available_credits']]);
+            Inertia::share('generationTracking', $page['tracking']);
 
             $response = Inertia::render('user/Dashboard', $page['props']);
 
@@ -97,8 +98,13 @@ Route::middleware(PreviewPersona::class)
             $state = (string) $request->query('state', 'default');
             $props = MockGenerate::props($state, $request->query('template') ? (string) $request->query('template') : null);
 
+            $tracking = MockGenerate::tracking($state);
+
+            // Stage D shares this on every page (HLD C6.3); the preview only here and on the dashboard.
+            Inertia::share('generationTracking', $tracking);
+
             // A running generation reserves the cost (shell chip shows balance minus reserved).
-            if ($props['activeGeneration'] !== null) {
+            if ($tracking['active'] !== null) {
                 Inertia::share('credits', ['available' => 36]);
             }
 

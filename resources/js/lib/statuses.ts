@@ -34,6 +34,11 @@ export const statusCatalog = {
     ledger: {
         purchase: { label: 'Purchase', tone: 'neutral' },
         generation: { label: 'Generation', tone: 'neutral' },
+        // Billing History row text: "Cancelled generation (output had started)" (HLD C3, D-028).
+        generation_cancelled: {
+            label: 'Cancelled generation',
+            tone: 'neutral',
+        },
         signup_bonus: { label: 'Signup Bonus', tone: 'neutral' },
         admin_adjustment: { label: 'Admin Adjustment', tone: 'neutral' },
         account_deletion_forfeit: {

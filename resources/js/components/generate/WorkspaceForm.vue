@@ -7,18 +7,20 @@ import TonePicker from '@/components/generate/TonePicker.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import type { PageGeneration } from '@/composables/useGeneration';
 import { useGenerationForm } from '@/composables/useGenerationForm';
 import type { QuickGenerateOptions } from '@/types';
 
 /**
  * Generate page workspace inputs (HLD U2, design p6, p15). The template comes
  * from the template browser; everything else is the shared generation form.
+ * The page owns the generation engine and passes it in.
  */
 const props = defineProps<{
     options: QuickGenerateOptions;
     templateId: number | null;
     available: number;
-    running: boolean;
+    generation: PageGeneration;
 }>();
 
 const {
@@ -35,7 +37,7 @@ const {
 } = useGenerationForm({
     options: () => props.options,
     available: () => props.available,
-    running: () => props.running,
+    generation: props.generation,
     initialTemplateId: props.templateId,
 });
 

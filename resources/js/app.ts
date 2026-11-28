@@ -21,11 +21,58 @@ const pages = import.meta.env.DEV
 
 type PageModule = { default: DefineComponent };
 
-void createInertiaApp({
+// Local UI preview (D-012, D-015). Runs only in the browser during development:
+// `import.meta.env.DEV` is false in production builds, so this branch is removed
+// there, and `!import.meta.env.SSR` keeps it out of the Inertia SSR warm-up, which
+// evaluates this file in Node (no `document`). `import.meta.glob` matches nothing
+// when resources/js/dev is absent from a production artifact, so the build still works.
+// The import starts before the app is created: the page resolver below waits for
+// the mocks, and the toolbar mounts once the app has its first page (see the end).
+type PreviewBootstrap = {
+    bootstrapPreview: () => void;
+    mountPreview: () => void;
+};
+
+let previewModules: Promise<PreviewBootstrap[]> | undefined;
+let previewReady: Promise<void> | undefined;
+
+if (import.meta.env.DEV && !import.meta.env.SSR) {
+    const previewBootstrap = import.meta.glob<PreviewBootstrap>(
+        './dev/bootstrap.ts',
+    );
+
+    // Never block the app: on any failure the page renders without preview mocks.
+    previewModules = Promise.all(
+        Object.values(previewBootstrap).map((load) => load()),
+    ).catch((error: unknown) => {
+        console.warn('Preview bootstrap failed to load.', error);
+
+        return [];
+    });
+
+    previewReady = previewModules
+        .then((modules) => {
+            for (const { bootstrapPreview } of modules) {
+                bootstrapPreview();
+            }
+        })
+        .catch((error: unknown) => {
+            console.warn('Preview mocks failed to register.', error);
+        });
+}
+
+const inertiaApp = createInertiaApp({
     // A page titled with the app name (the landing page) is not suffixed twice.
     title: (title) =>
         title && title !== appName ? `${title} - ${appName}` : appName,
     resolve: async (name) => {
+        // Development only: preview mocks (D-014 `register…` setters) must be
+        // registered before any page mounts, because some pages call an action on
+        // mount (e.g. Quick Generate resuming a running generation's stream).
+        if (import.meta.env.DEV && !import.meta.env.SSR) {
+            await previewReady;
+        }
+
         const module = await pages[`./pages/${name}.vue`]?.();
 
         if (!module) {
@@ -72,17 +119,16 @@ initializeTheme();
 // This will listen for flash toast data from the server...
 initializeFlashToast();
 
-// Local UI preview (D-012, D-015). Runs only in the browser during development:
-// `import.meta.env.DEV` is false in production builds, so this branch is removed
-// there, and `!import.meta.env.SSR` keeps it out of the Inertia SSR warm-up, which
-// evaluates this file in Node (no `document`). `import.meta.glob` matches nothing
-// when resources/js/dev is absent from a production artifact, so the build still works.
+// Preview toolbar (dev browser only): createInertiaApp resolves after the app has
+// mounted its first page, which the toolbar reads through usePage().
 if (import.meta.env.DEV && !import.meta.env.SSR) {
-    const previewBootstrap = import.meta.glob<{ bootstrapPreview: () => void }>(
-        './dev/bootstrap.ts',
-    );
-
-    for (const load of Object.values(previewBootstrap)) {
-        void load().then(({ bootstrapPreview }) => bootstrapPreview());
-    }
+    void Promise.all([previewModules, inertiaApp])
+        .then(([modules = []]) => {
+            for (const { mountPreview } of modules) {
+                mountPreview();
+            }
+        })
+        .catch((error: unknown) => {
+            console.warn('Preview toolbar failed to mount.', error);
+        });
 }

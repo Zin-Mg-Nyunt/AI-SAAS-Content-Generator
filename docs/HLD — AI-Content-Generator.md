@@ -4,15 +4,48 @@ Nov 23, 2026 · @Zin Maung Nyunt
 
 ## 0. Document control
 
-This is version 0.7 of the High-Level Design for the All-in-One AI Content Generator SaaS, a training and portfolio project. It describes the product first, then how to build it on Laravel + Vue + Inertia + MySQL on a small DigitalOcean droplet. No code has been written and nothing in an existing repository is changed.
+This is version 0.8 of the High-Level Design for the All-in-One AI Content Generator SaaS, a training and portfolio project. It describes the product first, then how to build it on Laravel + Vue + Inertia + MySQL on a small DigitalOcean droplet. The HLD describes the intended design; what is already built is tracked in `docs/CURRENT_STATUS.md`, not here. A rule documented in this HLD is not implemented until CURRENT_STATUS says so.
 
 | Item | Value |
 | --- | --- |
-| Version | 0.7 (review draft, revised 23 Nov 2026) |
+| Version | 0.8 (finalized 27 Nov 2026: G.2 Q1–Q7 answered by the owner, D-027; amended 28 Nov 2026: cancellation policy and one active generation per user, D-028, with the owner's final revision "D-028 final" of the same day: first-chunk acceptance wins the race, DB-only cancel detection combined with chunk flushes, fixed dialog copy) |
 | Project type | Training / portfolio project, not a commercial production deployment **\[Confirmed\]** |
-| Status | For owner review; remaining decisions are grouped by urgency in Part G |
-| Source requirements | Main brief, Page Inventory & Dashboards addendum, Landing Page addendum, v0.2 decisions and follow-up, v0.3 decisions (G-30, G-31, G-32, production deployment), v0.4 decisions (G-9, G-21, G-22, G-11, G-3, G-13a, G-33.1–3), v0.5 decisions (G-35, G-23, G-12, G-2, G-14, G-15, G-20, G-27, G-28, G-8, G-34), v0.6 decisions (no refunds in MVP: G-12, G-15, G-36; duplicate-payment prevention), v0.7 decisions (F-Q1, F-Q2, F-Q3) and the Final Pre-Build Audit findings (F-01 to F-16) |
+| Status | Authoritative specification for the A5.3 rework and Stage C. No open owner decision blocks implementation (G.2 resolved); Starting values in Part E stay tunable |
+| Source requirements | Main brief, Page Inventory & Dashboards addendum, Landing Page addendum, v0.2 decisions and follow-up, v0.3 decisions (G-30, G-31, G-32, production deployment), v0.4 decisions (G-9, G-21, G-22, G-11, G-3, G-13a, G-33.1–3), v0.5 decisions (G-35, G-23, G-12, G-2, G-14, G-15, G-20, G-27, G-28, G-8, G-34), v0.6 decisions (no refunds in MVP: G-12, G-15, G-36; duplicate-payment prevention), v0.7 decisions (F-Q1, F-Q2, F-Q3) and the Final Pre-Build Audit findings (F-01 to F-16), v0.8 generation architecture decisions (owner brief of 27 Nov 2026, recorded as D-021 to D-026 in `docs/DECISIONS.md`) and the owner's answers to G.2 Q1–Q7 (27 Nov 2026, D-027), and the owner's cancellation-policy and concurrent-limit decisions (28 Nov 2026, D-028) |
 | Audience | Product owner, developers, AI coding assistants |
+
+### Amendment of v0.8 (28 Nov 2026, D-028)
+
+The owner's decisions of 28 Nov 2026, recorded as **D-028** in `docs/DECISIONS.md`, replace the v0.8 cancellation rule (D-027 Q4, "cancel only while queued") and the per-user limit of two active generations (D-022, D-027 Q2). The HLD stays version 0.8 and is updated in place. Owner decisions are tagged **\[Confirmed v0.8: D-028\]**; engineering choices made to satisfy them are tagged **\[Technical decision D-028\]** and can be revised without changing product behaviour. Unchanged: 2 global generation workers, the 5-minute Queue Wait Expiry, the 10-minute Stream Replay Retention from `ended_at`, the 6/min `POST /generations` limit and the separate tracking limiter, the 60-second reconnection deadline and schedule, SSE sequencing and replay, and at most one Gemini call per generation. **Not implemented**: no backend generation code exists, and the uncommitted A5.3 engine follows neither v0.8 nor this amendment (CURRENT_STATUS).
+
+| # | Change | Effect on the design | Sections updated |
+| --- | --- | --- | --- |
+| D-028 limit | **One active generation per user** (was 2) \[Confirmed v0.8: D-028\] | A user can't start another generation while one is queued, processing or streaming, also while its browser connection is lost. The server enforces it under the user → wallet lock with a unique `generations.active_user_id` backstop, which replaces `active_slot` (\[Technical decision D-028\]). The 2 workers stay global | A3, A6 U1, U2, B1.4, B2.1, B3.1, B5.4, C2, C3, C4.5, C5, C6.3, D, E, F, G |
+| D-028 Generate | **Generate disabled from the click until the generation ends** \[Confirmed v0.8: D-028\] | The v0.8 exception that enabled Generate at Connection Lost (after 60 s) is removed; the page learns the end from status checks and only then enables Generate | A6 U1, U2, C6.1, C6.3, C9 |
+| D-028 cancel | **Cancel while queued, processing or streaming** \[Confirmed v0.8: D-028\] | Decided on the server by one fact: has Laravel accepted at least one output chunk? No → cancelled at once, credit released, no dialog. Yes → confirmation dialog first; on confirm cancelled with the credit charged. Partial output never saved. ~~In a true race with the first chunk the cancel wins and the credit is released~~ (superseded by D-028 final: **first-chunk acceptance wins** a simultaneous race) | A3, A6 U2, B2.1, B2.2, B3.1, C2, C3, C5, C5.1, C6, C6.2, C9, E, F, G |
+| D-028 final | **Final user-approved revision (28 Nov 2026)** \[Confirmed v0.8: D-028 final\] | (1) **Race rule changed: first-chunk acceptance wins.** A cancel processed before the first chunk was accepted → cancelled, released; first-chunk acceptance and cancel simultaneous → the acceptance wins, the generation is output-started and a confirmation is required; first chunk accepted before the cancel → confirmation. The earlier "cancellation priority + refund" race rule is superseded. The linearization point is the commit of the accept transaction on the generation row (B2.1 step 10). (2) **Worker cancel detection is database-only and combined with the chunk-flush transaction** after chunks begin: no separate status query per chunk; before the first chunk a status check about once per second. (3) **Dialog copy fixed by the owner:** "Cancel this generation?" / "Output has started. Your credit won't be refunded, and partial text won't be saved." / **Keep generating** / **Cancel Generation**. (4) The page always sends the first cancel without `accept_charge` and shows the dialog only on HTTP 409 `output_started` (the browser never decides refundability) \[Technical decision D-028 final\] | A6 U2, B2.1, C3, C5, C5.1, C6, C9, E, F, G |
+| D-028 connection | **Cancel disabled while the browser connection is lost** \[Confirmed v0.8: D-028\] | Cancel becomes available only after reconnecting; a lost connection never cancels or stops the generation | A6 U2, C6.1 |
+| D-028 abort | **A cancel stops only that generation's work; provider abort is best-effort** \[Confirmed v0.8: D-028\] | The worker closes that one HTTP stream and returns to the queue; the shared worker process is never killed. Tokens Gemini still spends are the website's cost | B2.1, C5, C5.1, F |
+
+### Changes in v0.8
+
+v0.8 applies the owner's generation architecture decisions of 27 Nov 2026 (recorded in `docs/DECISIONS.md` as D-021 to D-026). Owner decisions are tagged **\[Confirmed v0.8: D-0xx\]**; engineering choices made to satisfy them are tagged **\[Technical decision v0.8\]** and can be revised without changing product behaviour. The points first left open in G.2 (Q1–Q7) were answered by the owner on 27 Nov 2026 and are recorded as **D-027**; they are tagged **\[Confirmed v0.8: D-027 Qn\]**, and no **\[Open v0.8\]** item remains. **Nothing in this version is implemented yet**: there is no backend generation code, and the uncommitted A5.3 frontend engine predates these rules (CURRENT_STATUS).
+
+| # | Change | Effect on the design | Sections updated |
+| --- | --- | --- | --- |
+| D-022 | **Up to 2 active generations per user** (was 1) \[Confirmed v0.8; **superseded 28 Nov 2026 by D-028: 1 active generation per user**\] | The unique `active_user_id` index is replaced by an `active_slot` (1..2) with a unique (user\_id, active\_slot) index, assigned under the user → wallet lock; fair scheduling now prefers users with fewer running generations | A6 U1, U2, B1.4, B2.1, B3.1, B5.4, C2, C5, C9, E, F, G |
+| D-023 | **Two generation queue workers** (was 1) \[Confirmed v0.8\] | Two generations can run at the same time; per-model `max_concurrency` 2; memory budget, Supervisor, DB connections and Gemini quota notes updated (no deployment files changed) | C1, C4.5, C5, C6, C7.6, D, E, F |
+| D-021 (revised) | **Browser connection loss is not a server outcome; 60-second reconnection deadline** \[Confirmed v0.8\] | The worker always continues; the page keeps received text, shows "Reconnecting…", retries at 2 / 4 / 8 / 16 / 30 s inside one 60 s deadline that survives refresh, then shows Connection Lost (allowing a new generation there was withdrawn by D-028: Generate stays disabled until the generation ends). Never Failed, never a credit release, never a second POST | A6 U2, C1, C6, C9, E |
+| D-024 | **Background tracking, notifications on every page, Output Box ownership** \[Confirmed v0.8\] | An app-level tracker follows every active generation by id; the newest generation owns the Output Box and an older one never writes into it; finished background generations toast once on any page, also after the browser was closed (server-side acknowledgement). Simplified by D-028: with one active generation per user an older active generation never exists beside a newer one | A3, A6 U1, U2, C1, C2, C6, C9, E |
+| D-025 | **Failed keeps its partial text in the current view; temporary stream events replay after refresh; no snapshot; replay window 10 min from `ended_at`; replay expiry is not a generation status** \[Confirmed v0.8\] | Replaces G-33.3 ("Failed text cleared"). Failed and Incomplete partial text is never restored after a refresh and never saved. A processing generation is restored after refresh by replaying its original events in order. New `ended_at` column; `generation_stream_chunks` stays temporary transport storage, not content | A6 U2, B2.1, B2.2, B4.3, C2, C6, C9, E, G |
+| D-026 | **Credit outcome per generation; status checks are not generation requests** \[Confirmed v0.8\] | Each generation keeps its own reservation; browser state never moves credits. The 6/min limit stays on `POST /generations` only; status, stream and acknowledgement requests use a separate tracking limiter and a light polling plan | A3, B3.1, C5, C6, C7.4, E |
+| Messages | **UI wording for waiting, connection and outcomes** \[Confirmed v0.8: D-021; Technical decision v0.8 where marked\] | "Waiting…" while queued (replaces the "no status text" rule), "Reconnecting…" only for connection loss, the approved Cancelled, Expired and Connection Lost texts | A6 U2, C5 |
+| Editorial | Pre-existing inconsistencies fixed | `incomplete` added to the stored event types; `/generations/{id}/status` added to the endpoint table; B4.3 no longer says output is stored on the generation; `done` carries `content_html` | A3, B4.3, C2, C6 |
+| D-027 Q1, Q7 | **v0.8 finalized: Queue Wait Expiry and fairness kept** \[Confirmed v0.8: D-027\] | `cancelled` and `expired` stay as statuses; `expired` means only "not claimed by a worker within 5 minutes"; it is a different thing from the 10-minute Stream Replay Retention, which is never a status and never shown as a message; fairness unchanged | B2.1, C5, C6.2, E, G |
+| D-027 Q2, Q5 | **v0.8 finalized: ~~2 active per user~~ (superseded by D-028: 1), 2 workers, measured on the server** \[Confirmed v0.8: D-027\] | The per-user limit (2; **changed to 1 by D-028**) and the global worker count (2) are separate; the U2 Generate-button rule is confirmed; two workers are configured but count as verified only after RAM, CPU and swap are measured under load; no automatic server upgrade | A6 U2, C5, C7.6, C9, F |
+| D-027 Q3 | **v0.8 finalized: one message table for every generation state** \[Confirmed v0.8: D-027; wording chosen by Claude as the owner allowed\] | Connection, failure, Queue Wait Expiry, cancel, limit and background-notice texts in one place; outcome-specific background toasts replace the shared "didn't complete" toast | A6 U2, C6.4 |
+| D-027 Q4 | **v0.8 finalized: cancel only while queued** \[Confirmed v0.8: D-027; **superseded 28 Nov 2026 by D-028: cancel while queued, processing or streaming**\] | Cancel works only while the generation is `queued` (not yet claimed by a worker) and releases the credit exactly once; a cancel that loses the race to the worker's claim is refused (409) and the generation simply runs | A3, A6 U2, B2.1, C9, E |
+| D-027 Q6 | **v0.8 finalized: replay without delay, typing effect in the browser** \[Confirmed v0.8: D-027\] | Replaces the "about 2 s" browser pacing proposal. The server sends all stored events at once, in `seq` order, with no artificial delay, then live events; the Output Box shows the text progressively with a typing effect from one ordered reveal buffer shared by replayed and live text | A6 U2, C1, C6.2, C9, E, F, G |
 
 ### Changes in v0.7
 
@@ -81,6 +114,8 @@ v0.7 applies the owner's answers to the three audit questions and resolves all 1
 | G-33.1 | **Incomplete output can be copied** | No Save, no TXT export, no history, no charge | A6, B2, C6, C9 |
 | G-33.2 | **Incomplete output is not restored** after leaving the Generate page | Temporary UI state only; nothing is kept for 7 days; cleared when leaving the page or starting a new generation | A6, B2, C2, C6, E |
 | G-33.3 | **Failed partial output is cleared** | The streamed text disappears and a clear failure message is shown; nothing is kept; credit released | A6, B2, C6, C9 |
+
+*Version history note:* G-33.3 above records what v0.4 said; it was **superseded in v0.8 by D-025** (Failed partial text stays visible in the current view, is never saved and is not restored after a refresh).
 
 ### Changes in v0.3
 
@@ -246,9 +281,11 @@ These have no UI. They are the only places the app steps outside normal Inertia 
 
 | Endpoint | Method | Why it is not an Inertia page |
 | --- | --- | --- |
-| `/generations` | POST (JSON) | Starts a generation and returns its id at once, so the page can open the stream without a full Inertia visit |
-| `/generations/{id}/stream` | GET (SSE) | Server-Sent Events stream. **\[Confirmed\]** |
-| `/generations/{id}/cancel` | POST | Lets the user cancel a queued job and get the reservation back |
+| `/generations` | POST (JSON) | Starts a generation and returns its id at once, so the page can open the stream without a full Inertia visit. The only generation endpoint counted by the 6/min generation rate limit (C5). Refused with HTTP 409 `generation_active` (with that generation's id) while the user already has an active generation **\[Confirmed v0.8: D-028\]** |
+| `/generations/{id}/status` | GET (JSON) | Small status read (no text) used while queued, for reconnect attempts and for background tracking (C6). Owner only; separate tracking rate limit **\[v0.7: F-03; v0.8: D-026\]** |
+| `/generations/{id}/stream` | GET (SSE) | Server-Sent Events stream. **\[Confirmed\]** Resumes after `Last-Event-ID` header or `?last_event_id=` query (C6) |
+| `/generations/{id}/cancel` | POST (JSON) `{accept_charge: bool}` | Cancels the user's own **active** generation (queued, processing or streaming) **\[Confirmed v0.8: D-028, replaces D-027 Q4\]**. The server decides the credit outcome in one locked transaction (B2.1 step 10): no output accepted yet → cancelled, credit released (the flag is ignored); output already accepted and `accept_charge` true → cancelled, credit charged; output already accepted and the flag missing or false → HTTP 409 `output_started`, nothing changes (the page then shows the confirmation dialog); already ended → HTTP 409 `already_ended` with the final status. Repeating a successful cancel returns the same result. Owner only; tracking rate limit **\[Technical decision D-028\]**. *Response bodies* \[Technical decision D-028 final; the HLD defines no other JSON error envelope, so the 409 bodies follow the `generation_active` pattern: a machine `code` plus a human `message`\]: 200 `{status: "cancelled", credit: "released" \| "charged"}`; 409 `{code: "output_started", message}`; 409 `{code: "already_ended", message, status}`; `POST /generations` 409 `{code: "generation_active", message, generation: {id, status, created_at}}`; validation errors use Laravel's 422 `{message, errors}` |
+| `/generations/{id}/acknowledge` | POST (JSON) | Records that the user has been shown this generation's final outcome, so a background notification is shown once (C6) **\[Technical decision v0.8: D-024\]** |
 | `/content/{id}/export/txt` | GET | TXT file download (owner only) |
 | `/stripe/webhook` | POST | Stripe Webhooks. **\[Confirmed\]** |
 | `/billing/checkout` | POST | Creates the Stripe Checkout Session, then redirects to Stripe |
@@ -468,13 +505,14 @@ flowchart LR
 - *Top bar:* available-credits chip (links to Billing), theme toggle, user menu. No notification bell. **\[Confirmed\]**
 - *Banners:* unverified email (with Resend), and maintenance message when maintenance is on.
 - *Feedback:* toasts only (success, error, warning, info). **\[Confirmed\]**
+- *Background generation notices:* on every page a logged-in user sees (user area, admin area and the Landing Page), a generation that finishes outside the Output Box is announced once by a toast (C6.4). **\[Confirmed v0.8: D-024\]**
 
 ### U1. User Dashboard layout
 
 | Zone | Content | Behaviour |
 | --- | --- | --- |
 | Row 1: stat cards | **Available Credits** (balance minus any reserved credit), **Total Generations** (successful, all time), **Credits used this month** \[Recommended, optional\] | Available Credits links to Billing; numbers come from the server, never computed in the browser |
-| Row 2 left (2/3 width): **Quick Generate** | Compact form: template select (searchable), prompt textarea, tone select, language toggle (English / Burmese), **Generate** button, showing the cost "1 credit" | Streams the result into a card below the form; **Open in editor** links to the saved content. Disabled with a reason when unverified, out of credits, in maintenance (ordinary users only, G-35) or a job is already running |
+| Row 2 left (2/3 width): **Quick Generate** | Compact form: template select (searchable), prompt textarea, tone select, language toggle (English / Burmese), **Generate** button, showing the cost "1 credit" | Streams the result into a card below the form (an Output Box with the same ownership rules as U2); **Open in editor** links to the saved content. Disabled with a reason when unverified, out of credits, in maintenance (ordinary users only, G-35), or while the user has an active generation (started here, on the Generate page or in another tab), including while it is reconnecting or in Connection Lost (U2 "Starting another generation", D-028) |
 | Row 2 right (1/3): **Quick Actions** | Generate Content, Browse Templates, Buy Credits, Manage Custom Tones | Links to `/generate`, `/generate` (template browser open), `/billing`, `/tones` |
 | Row 3: **Recent Content** | Last 5 items: prompt/title, template icon and name, language, relative date | Click opens `/content/{id}`; "View all" opens History; empty state points to Generate |
 
@@ -482,14 +520,73 @@ flowchart LR
 
 - *Layout:* desktop two panes: left **Template browser** (search box, category chips, template list with icon, name and description); right **Workspace**. Tablet and mobile: template picker becomes a sheet opened from a "Choose template" field.
 - *Workspace inputs:* selected template (with change link), **Prompt / Topic** textarea (counter; max length \[Starting value: 2,000 chars\]), **Tone** select grouped into *System tones* and *My tones*, **Output language** toggle (English / Burmese), **Generate** button labelled with the current generation cost. There is no output-length control. **\[Confirmed\]**
-- *While queued or processing:* the output panel shows only the animated site logo. No queue position, wait time or status text. **\[Confirmed\]** A **Cancel** link is available only while queued \[Recommended\]. Behind the logo, the page asks the server for the generation's status every 2 s while it is queued and opens the stream only when processing starts; the first streamed text is the visible sign that generation has begun. **\[Technical decision v0.7: F-03\]**
-- *While streaming:* every piece of text Gemini sends is shown as it arrives, rendered as formatted text; auto-scroll unless the user scrolls up.
-- *Completed:* the output is shown exactly as delivered. It was saved to Content History automatically when it completed. Later edits in the TipTap editor are **not auto-saved**: the explicit **Save** button updates that same history record in place (no new version, no new record, no credits), and leaving the page with unsaved edits shows a confirmation prompt and then discards them **\[Confirmed v0.5: G-28\]**. Other buttons: **Copy**, **Export TXT**, **Open in History**, **New generation**. The generation cost (default 1 credit) is charged.
+- *While queued:* the output panel shows the animated site logo with the short line **"Waiting…"**. No queue position or wait time is shown. **\[Confirmed v0.8: D-021, replaces the v0.7 "no status text" rule\]** Behind the logo, the page asks the server for the generation's status every 2 s while it is queued and opens the stream only when processing starts. **\[Technical decision v0.7: F-03\]**
+- *Cancel* **\[Confirmed v0.8: D-028, replaces D-027 Q4; UI details Technical decision D-028\]:**
+    - A **Cancel** control sits in the Output Box while its generation is active: queued ("Waiting…"), processing ("Generating…") and streaming. It is **disabled** while the browser connection is lost ("Reconnecting…" and Connection Lost) and while a cancel request is in flight, and becomes available again only after the page has reconnected. Reason: the server may already have accepted output that the page has not received, and the user must never decide without seeing it.
+    - *No output received by Laravel yet* (the server has accepted no output chunk, whether the generation is still queued or already processing): **no dialog**. The generation is cancelled at once, its reserved credit is released, any provider request already sent is aborted, and the panel shows "Generation cancelled. No credit was used."
+    - *Output already received by Laravel* (at least one output chunk accepted by the server, B2.1 step 10): a **confirmation dialog** (texts in the message table), which says plainly that the credit will not be refunded. **Keep generating** closes it and the generation continues untouched. **Cancel Generation** cancels it: the credit is charged (not refunded), generation and streaming stop as far as technically possible, the partial text is not saved to Content History, and the panel shows the cancelled-after-output message. The dialog's confirm button is disabled while the connection is lost.
+    - *The server decides; the page only reacts to its answer* **\[Confirmed v0.8: D-028 final; replaces the earlier technical choice that showed the dialog before sending when text had been received\]:** the page always sends the first cancel **without** `accept_charge`. HTTP 200 (`credit: released`) → cancelled, no dialog. HTTP 409 `output_started` → nothing was cancelled or charged, and the page shows the dialog; **Cancel Generation** repeats the request with `accept_charge: true`. The browser never computes whether a cancel would be refunded, and a user is never charged for a cancel they did not confirm. If a cancel and the first output chunk are simultaneous on the server, **the first-chunk acceptance wins**: the generation counts as output-started and the confirmation is required (B2.1 step 10). ~~If a cancel and the first output chunk truly race on the server, the cancel wins and the credit is released~~ (superseded by D-028 final).
+    - *After a cancel* any received partial text stays visible in the current view, read-only, with **Copy** and **New generation** (like Incomplete and Failed): never saved and never restored after a refresh. \[Technical decision D-028\]
+    - If the server answers that the generation had already ended (409 `already_ended`), the page shows that final outcome instead (for example Completed).
+    - Background generations (followed while the user is on a page without an Output Box) have no Cancel control (C6.4).
+- *While processing, before the first text:* the logo with **"Generating…"** **\[Confirmed v0.8: D-027 Q3\]**. The first streamed text replaces it. "Connecting…" / "Reconnecting…" are never used for queue waiting or normal start-up; they are reserved for a lost browser connection (below). **\[Confirmed v0.8: D-021\]**
+- *While streaming:* every piece of text Gemini sends is shown as it arrives, rendered as formatted text, through the Output Box's typing effect (C6.2: one ordered reveal buffer; live text never lags more than about 0.5 s behind what was received); auto-scroll follows the revealed text unless the user scrolls up. **\[Confirmed v0.8: D-027 Q6; timing Technical decision v0.8\]**
+- *Browser connection lost (any active state)* **\[Confirmed v0.8: D-021\]:** a lost browser connection is a browser state, never a server outcome. The worker keeps running and the server status stays authoritative.
+    - The output panel keeps every piece of text already received and shows **"Reconnecting…"**. Generate stays disabled, **Cancel is disabled** until the page has reconnected (D-028), and nothing is charged or released by the browser.
+    - A lost browser connection never cancels or stops the generation: the worker and Gemini continue unless a separate server or provider failure happens. It is not a provider failure and not a generation failure. **\[Confirmed v0.8: D-028\]**
+    - The page retries on its own after 2, 4, 8, 16 and 30 s, all inside **one 60-second deadline** measured from the moment the connection was first lost. Refreshing the page does not restart the deadline (C6.1).
+    - Reconnected in time: the missing events are replayed in order and streaming continues in the same panel. No new generation request is ever sent.
+    - Not reconnected after 60 s: the panel shows **Connection Lost** with "We lost the connection to this generation. If it finishes, you'll find it in your Content History." The received text stays visible. **Generate stays disabled** ("A generation is already running.") and Cancel stays disabled, because the generation may still be running on the server. **\[Confirmed v0.8: D-028; replaces the v0.8 rule that enabled Generate here\]** The page keeps checking the status (C6.1): when a check succeeds it either reopens the stream (still active; Cancel available again) or shows the final outcome in the panel, and only then is Generate enabled.
+    - Running out of retries or status checks never marks the generation Failed and never releases its credit.
+- *Starting another generation* **\[Confirmed v0.8: D-028, replaces D-022, D-027 Q2 and the Connection Lost exception of D-021/D-024\]:** a user has at most **one** active generation (queued, processing or streaming). Generate is disabled **immediately when it is clicked** (before the server answers) and stays disabled while that generation is active, whatever the browser connection state (connected, "Reconnecting…" or Connection Lost), with the reason "A generation is already running." It is enabled again once the server reports a final state (Completed, Incomplete, Failed, Cancelled, Expired), or at once if the server rejected the request (validation, credits, maintenance, rate limit), subject to the other block reasons. Dashboard Quick Generate and the Generate page share this one per-user rule, also across tabs (a generation started elsewhere blocks Generate here once the page knows about it, C6.3). This is a frontend convenience only: the server enforces the limit under the user → wallet lock with a unique backstop and rejects a second request with HTTP 409 `generation_active` whatever the page shows, also for direct or simultaneous API requests (B2.1, C5). The limit is per user; the 2 workers are shared by all users (C5).
+- *Output Box ownership* **\[Confirmed v0.8: D-024; simplified by D-028\]:** the Output Box (here and in Dashboard Quick Generate) shows exactly one generation, its **owner**: the user's most recently created generation. Because a new generation can start only after the previous one has ended, the owner is the user's active generation whenever one exists (also after a lost connection, the 60-second deadline or a refresh), and no older active generation can exist beside it. After a refresh or navigation the owner is recomputed on the server (newest generation) and restored as described in "Navigating away and back".
+- *Completed:* the output is shown exactly as delivered, with the short status line "Saved to your Content History." It was saved to Content History automatically when it completed. Later edits in the TipTap editor are **not auto-saved**: the explicit **Save** button updates that same history record in place (no new version, no new record, no credits), and leaving the page with unsaved edits shows a confirmation prompt and then discards them **\[Confirmed v0.5: G-28\]**. Other buttons: **Copy**, **Export TXT**, **Open in History**, **New generation**. The generation cost (default 1 credit) is charged.
 - *Incomplete (output token limit reached):* the partial text stays visible, read-only, under a clear amber notice: "This response was cut off because it reached the maximum length. It was not saved and no credit was used. You can copy it or start a new generation." Buttons: **Copy** and **New generation** only. No Save, no TXT export, no history entry, no charge, no automatic retry. **\[Confirmed v0.4: G-33.1\]**
-- *Failed:* any text that had already streamed is **cleared** from the output panel, which shows a clear message: "Generation failed because of a technical problem. No credit was used. Please try again." The form stays filled; the user presses Generate to try again. Nothing is kept or saved. **\[Confirmed v0.4: G-33.3\]**
-- *Incomplete text is temporary UI state.* It lives only in the open Generate page. It is cleared when the user starts a new generation or leaves the page (navigation, reload, closing the tab), and it is **never restored** later. **\[Confirmed v0.4: G-33.2\]**
-- *Navigating away and back:* if a job is still active, the page resumes it from the generation id in its props: status polling while queued, the stream once processing. Resuming never sends a new generation request. If it finished while the user was away: a Completed result is shown (it is in history); an Incomplete or Failed result is **not** shown, only a short info toast ("Your last generation didn't complete. No credit was used."). **\[Confirmed v0.4\]**
-- *Dashboard Quick Generate* uses the same states and rules; its Incomplete text is cleared when leaving the Dashboard.
+- *Failed (a server-side failure, not a lost browser connection):* any text that had already streamed **stays visible** in the output panel, under a clear message: "Generation failed because of a technical problem. No credit was used. Please try again." (code `blocked`: "This request couldn't be completed. No credit was used."). The form stays filled and Generate is enabled. The partial text is never saved to Content History or kept as a content record, and the credit is released. **\[Confirmed v0.8: D-025, replaces G-33.3\]**
+- *Cancelled* (B2.1 step 10): cancelled before any output was accepted, "Generation cancelled. No credit was used."; cancelled after output was accepted and the user confirmed, "Generation cancelled. The credit was used because output had already started. The partial text was not saved." **\[Confirmed v0.8: D-028; wording Technical decision D-028\]** *Expired* (not claimed by a worker within the 5-minute Queue Wait Expiry, C5), shown as an alert in the panel: "The generation waited too long in the queue and was stopped. No credit was used. Please try again." The form stays filled and Generate is enabled. **\[Confirmed v0.8: D-021, D-027 Q1, Q7\]** Expired is only ever about the queue; the end of the 10-minute Stream Replay Retention (C6.2) is never shown to the user as "expired" or as any message.
+- *Incomplete, Failed and Cancelled text is temporary UI state.* It lives only in the open page view. It is cleared when the user starts a new generation or leaves the page (navigation, reload, closing the tab), and it is **never restored** later. **\[Confirmed v0.4: G-33.2; v0.8: D-025 extends it to Failed; Technical decision D-028 extends it to Cancelled\]**
+- *Navigating away and back, or refreshing* **\[Confirmed v0.8: D-024, D-025; replaces the v0.4 rule\]:** the page receives the user's tracked generations and the Output Box owner in its props (C6.3). Resuming never sends a new generation request.
+    - Owner queued: status polling resumes ("Waiting…").
+    - Owner processing or streaming (including after a lost connection): the server **sends all original stream events at once, in order from the start, with no artificial delay** between them, then continues with new live events. The page shows the restored text **progressively with the typing effect** (C6.2), never as one static block and never as a snapshot, and new text that arrives meanwhile is queued behind it. If the 60-second deadline of a lost connection is still running, it continues from the original time. **\[Confirmed v0.8: D-025, D-027 Q6\]**
+    - Owner Completed: the completed output is shown from Content History, at once in the editor (it is saved content, not a stream, so there is no typing effect). \[Technical decision v0.8: D-027\]
+    - Owner Failed, Incomplete, Cancelled or Expired: the panel is **empty**. If that outcome was never shown to the user, the matching notice toast from the message table below is shown once (acknowledge-then-toast, C6.4).
+- *Dashboard Quick Generate* uses the same states, ownership, Generate and Cancel rules (one per-user limit shared with the Generate page, D-028); its Incomplete, Failed or Cancelled text is cleared when leaving the Dashboard.
+
+**Generation messages** **\[Confirmed v0.8: D-021 for the approved texts; D-027 Q3 for the rules and the remaining wording, chosen by Claude as the owner allowed\]**
+
+Rules, so no message can be mistaken for another:
+
+1. *Connection words* ("Reconnecting…", "We lost the connection…") are used only for the browser connection states (C6.1). They never say the generation failed and never mention credits, because the server may still complete and charge it.
+2. *Failure words* ("failed", "technical problem", "couldn't be completed") are used only when the server reports `failed`.
+3. *Queue words* ("waited too long in the queue") are used only for the `expired` status (Queue Wait Expiry). The word "expired" is never shown for the Stream Replay Retention window, which has no user-facing message at all.
+4. Every final outcome other than Completed says "No credit was used.", except a cancel the user confirmed after output had started, which says the credit was used (D-028). Completed says where the content is ("Saved to your Content History."). No message promises a credit result before the server has reported the outcome.
+5. Status labels while active are short and end with "…": "Waiting…", "Generating…", "Reconnecting…". Nothing shows a queue position or a wait time.
+6. Output Box messages are shown in the panel; background outcomes use toasts (C6.4); one outcome is announced once (acknowledge-then-toast).
+
+| State or event | Where | Text |
+| --- | --- | --- |
+| Queued | Output Box (logo) | "Waiting…" with **Cancel** |
+| Processing, before the first text | Output Box (logo) | "Generating…" with **Cancel** |
+| Cancel control | Output Box | **Cancel** while queued, processing or streaming; disabled while "Reconnecting…", in Connection Lost and while a cancel request is in flight (D-028) |
+| Cancel confirmation (shown on 409 `output_started`) | Dialog | Title "Cancel this generation?"; body "Output has started. Your credit won't be refunded, and partial text won't be saved."; buttons **Keep generating** and **Cancel Generation** (exact copy, owner-approved: D-028 final; replaces the earlier body "Output has already started, so the credit … won't be returned …" and the button "Cancel and use credit"). "Saved" means Content History: the partial text stays visible in the current Output Box after the cancel |
+| Streaming | Output Box | The text itself (typing effect), no label |
+| Browser connection lost, inside 60 s | Output Box | "Reconnecting…" (received text stays) |
+| Connection Lost (after 60 s) | Output Box | "We lost the connection to this generation. If it finishes, you'll find it in your Content History." |
+| Completed | Output Box | "Saved to your Content History." |
+| Incomplete | Output Box (amber notice) | "This response was cut off because it reached the maximum length. It was not saved and no credit was used. You can copy it or start a new generation." |
+| Failed | Output Box (alert) | "Generation failed because of a technical problem. No credit was used. Please try again." |
+| Failed, code `blocked` | Output Box (alert) | "This request couldn't be completed. No credit was used." |
+| Cancelled (no output accepted) | Output Box | "Generation cancelled. No credit was used." |
+| Cancelled after output started (confirmed) | Output Box (partial text stays) | "Generation cancelled. The credit was used because output had already started. The partial text was not saved." |
+| Expired (Queue Wait Expiry) | Output Box (alert) | "The generation waited too long in the queue and was stopped. No credit was used. Please try again." |
+| Generate blocked: the user's generation is active (any connection state), or 409 `generation_active` | Reason beside Generate (and an error toast for a 409) | "A generation is already running." |
+| Background or unseen Completed | Success toast with **Open** | "Your earlier generation is ready and saved to Content History." |
+| Background or unseen Failed | Error toast | "Your earlier generation failed because of a technical problem. No credit was used." |
+| Background or unseen Incomplete | Warning toast | "Your earlier generation was cut off at the maximum length and wasn't saved. No credit was used." |
+| Background or unseen Expired | Warning toast | "Your earlier generation waited too long in the queue and was stopped. No credit was used." |
+| Background Cancelled | None | The user's own cancel is acknowledged when it is made (B2.1 step 10); a cancel caused by a suspension (B5.4) is acknowledged in the same transaction, because the suspension is itself the notice |
+
+Messages not listed here (unverified, out of credits, maintenance, form validation, the 6/min rate limit) are outside this table and keep their existing block reasons and toasts; they must follow the same rules.
 
 ### U3. Content History and U3a. Detail / Editor
 
@@ -775,8 +872,8 @@ flowchart TD
   V -->|Yes| MM{Maintenance mode?}
   GV -->|Yes| MM
   MM -->|Yes| E2[Blocked: read-only]
-  MM -->|No| D[One transaction, locking user → wallet → generation → reservation]
-  D --> D1[Release any open reservation; an active generation, even one streaming, is removed]
+  MM -->|No| D[One transaction, locking user → wallet → generations in id order → reservations in id order]
+  D --> D1[Release every open reservation; the active generation, if any and even if streaming, is removed]
   D1 --> D2[One forfeiture ledger row takes the remaining balance to 0]
   D2 --> D3[Delete content, custom tones, generations, chunks, email changes, social accounts, login events, 2FA secrets; tombstone the user row; keep ledger rows and payments]
   D3 --> C[COMMIT]
@@ -786,8 +883,8 @@ flowchart TD
 ```
 
 - *Google re-authentication \[Recommended details\]:* the app stores a short-lived "pending deletion" marker in the session, redirects to Google with `prompt=login` (forces a fresh sign-in), and on callback checks that the returned Google user id matches the linked `social_accounts` row and that the marker is under 5 minutes old. Only then does deletion run.
-- *Remaining credits are forfeited* **\[Confirmed v0.7: F-Q3\]:** every remaining credit is permanently lost on deletion: signup bonus, purchased, admin-adjusted and any other credits. The confirmation modal shows the balance ("You have 37 credits") and states: "All your remaining credits, including purchased credits, will be permanently lost. Unused credits are not refunded." In the deletion transaction any open reservation is released and one `account_deletion_forfeit` ledger row debits the remaining balance to 0. No earlier ledger row is changed or deleted. This follows from the MVP's no-refund rule (B3.4).
-- *Active generation, including one already streaming* **\[Technical decision v0.7: F-04\]:** the deletion transaction releases its reservation and removes the generation with the user's other generations. The worker checks its generation at every chunk flush (about every 250 ms); finding it gone or no longer `streaming`, it closes the Gemini stream and writes nothing more. Its finalise transaction locks the generation row and commits nothing if the row is missing or not streaming, so no content is saved and no credit is charged. The one Gemini call already sent is never repeated; the provider may still count it against the free-tier quota.
+- *Remaining credits are forfeited* **\[Confirmed v0.7: F-Q3\]:** every remaining credit is permanently lost on deletion: signup bonus, purchased, admin-adjusted and any other credits. The confirmation modal shows the balance ("You have 37 credits") and states: "All your remaining credits, including purchased credits, will be permanently lost. Unused credits are not refunded." In the deletion transaction every open reservation is released and one `account_deletion_forfeit` ledger row debits the remaining balance to 0. No earlier ledger row is changed or deleted. This follows from the MVP's no-refund rule (B3.4).
+- *Active generations, including ones already streaming* **\[Technical decision v0.7: F-04; v0.8: D-028\]:** the deletion transaction locks the user's generations in id order, then their reservations in the same order (so it can't deadlock with a finalise of either), releases every open reservation and removes the generations with the user's other generations. The worker checks its generation at every chunk flush (about every 250 ms) and about every 1 s while waiting for the first token (C5.1); finding it gone or no longer active, it closes the Gemini stream and writes nothing more. Its finalise transaction locks the generation row and commits nothing if the row is missing or not streaming, so no content is saved and no credit is charged. The one Gemini call already sent is never repeated; the provider may still count it against the free-tier quota.
 - *Open Stripe Checkout* **\[Confirmed v0.7: F-Q2\]:** deletion is allowed. The tombstone is committed first, then each open Checkout Session is expired through the Stripe API; a payment that still completes is recorded as Paid, grants no credits and raises a Critical alert. Full rules in B3.5.
 - *Deletion by an admin* (Users page, B5.4) runs the same `DeleteAccount` action and the same steps, without the user's own password or Google confirmation.
 - *What is kept \[Recommended; legal retention periods are production decision P-7\]:* the `users` row becomes a tombstone (status `deleted`, name and email cleared, password removed, `deleted_at` set), so credit ledger rows, including the forfeiture row, and payments keep a valid foreign key for accounting. Stripe keeps its own payment records. Admin audit entries about the user stay, with the target shown as "Deleted user #id".
@@ -804,7 +901,7 @@ flowchart TD
 
 ### B2.1 Complete AI content generation workflow
 
-One click on Generate creates one generation record, reserves the current generation cost (default 1 credit), waits fairly for a slot, makes **exactly one Gemini API call**, streams everything Gemini sends, and ends in one of three outcomes: **Completed** (saved, the generation cost charged), **Incomplete** (shown, not saved, 0 credits) or **Failed** (0 credits). There is no quality evaluation, no backup call and no automatic retry. **\[Confirmed v0.3: G-30, G-32\]**
+One click on Generate creates one generation record, reserves the current generation cost (default 1 credit), waits fairly for a slot, makes **exactly one Gemini API call**, streams everything Gemini sends, and ends in one of three outcomes: **Completed** (saved, the generation cost charged), **Incomplete** (shown, not saved, 0 credits) or **Failed** (0 credits). There is no quality evaluation, no backup call and no automatic retry. **\[Confirmed v0.3: G-30, G-32\]** The user can also cancel an active generation (step 10). A user may have only **one** generation active (queued, processing or streaming) at a time; another can start only after it has ended. **\[Confirmed v0.8: D-028, replaces D-022\]** Each generation has its own id, events, status, output and credit reservation. What the browser sees (connected, reconnecting, lost) never changes what the server does (C6). **\[Confirmed v0.8: D-021\]**
 
 ```mermaid
 sequenceDiagram
@@ -812,12 +909,12 @@ sequenceDiagram
   participant W as Web (PHP-FPM web pool)
   participant S as SSE endpoint (sse pool)
   participant DB as MySQL
-  participant Q as Queue worker
+  participant Q as Queue worker (one of 2)
   participant G as Gemini API
   U->>W: POST /generations {template, prompt, tone, language, client_request_id}
-  W->>W: auth, verified, not suspended, not maintenance, rate limit, validate
-  W->>DB: BEGIN; lock user, then wallet; one-active-job check; balance - reserved ≥ cost?
-  W->>DB: insert generation (queued, snapshots) + reservation; reserved += cost; COMMIT
+  W->>W: auth, verified, not suspended, not maintenance, rate limit (6/min), validate
+  W->>DB: BEGIN; lock user, then wallet; user has no active generation? balance - reserved ≥ cost?
+  W->>DB: insert generation (queued, snapshots, active_user_id = user) + reservation; reserved += cost; COMMIT
   W->>DB: dispatch ProcessGeneration job (database queue)
   W-->>U: 202 {generation_id, status: queued}
   loop while status is queued (every 2 s)
@@ -831,33 +928,98 @@ sequenceDiagram
   U->>W: GET /generations/{id}/status → processing
   U->>S: open EventSource /generations/{id}/stream
   G-->>Q: text deltas ... final chunk with finishReason
-  Q->>DB: append chunks (batched, numbered); heartbeat; re-check status at each flush
+  Q->>DB: first text: accept (processing → streaming WHERE status = processing); then append chunks under the row lock (batched, numbered); heartbeat; stop if cancelled
   S-->>U: event: chunk (every piece received)
+  Note over U,S: If the browser connection drops, the worker is not affected. The page reconnects with ?last_event_id=n inside the 60 s deadline, or tracks the generation in the background (C6)
+  Note over U,Q: The user may cancel while queued, processing or streaming (step 10). Before output the worker notices within about 1 s; after output at its next flush transaction. It aborts its Gemini stream and writes nothing more
   alt finishReason STOP and text not empty
-    Q->>DB: BEGIN; lock generation (still streaming?); save content; finalise reservation (−cost ledger row); status completed; COMMIT
-    S-->>U: event: done {content_id}
+    Q->>DB: BEGIN; lock generation (still streaming?); save content; finalise reservation (−cost ledger row); status completed; ended_at; active_user_id = NULL; COMMIT
+    S-->>U: event: done {content_id, content_html}
   else finishReason MAX_TOKENS and text not empty
-    Q->>DB: BEGIN; status incomplete; release reservation; store no partial text; COMMIT
+    Q->>DB: BEGIN; status incomplete; release reservation; ended_at; active_user_id = NULL; no content row; COMMIT
     S-->>U: event: incomplete {reason: max_tokens}
   else any technical failure
-    Q->>DB: BEGIN; status failed; release reservation; COMMIT
-    S-->>U: event: error {code}
+    Q->>DB: BEGIN; status failed; release reservation; ended_at; active_user_id = NULL; COMMIT
+    S-->>U: event: error {code, message}
   end
   U->>S: close EventSource after a final event (no automatic reconnect)
+  U->>W: POST /generations/{id}/acknowledge (outcome shown)
 ```
 
 **Steps in words**
 
 1. *Validate the request:* user logged in, verified, not suspended, not in maintenance; per-minute rate limit; prompt length; template active; tone is an active system tone or the user's own tone; language is `en` or `my`.
 2. *Idempotency:* the browser sends a `client_request_id` (UUID per click). A repeated POST with the same id returns the existing generation instead of creating a second one.
-3. *One active job:* if the user already has a queued or running generation, reject it before any credit is touched. **\[Confirmed\]**
+3. *At most one active generation:* if the user already has a queued, processing or streaming generation, reject the request (HTTP 409 `generation_active`, with that generation's id) before any credit is touched, also while that generation's browser connection is lost. The check runs under the user → wallet lock and is backed by the unique `active_user_id` index (C2, C5), so two requests arriving at the same moment can never both be accepted. **\[Confirmed v0.8: D-028, replaces D-022's limit of two; mechanism Technical decision D-028\]**
 4. *Reserve and enqueue:* atomically reserve the current generation cost (default 1 credit), then dispatch the job (B3.1, C3). **\[Confirmed\]**
 5. *Snapshot:* the generation stores the template, tone, language, cost, the model id and the `maxOutputTokens` value used, so later edits never change this request.
 6. *Schedule and call:* the worker waits in fair order for a slot on the **single active Gemini model** (C5); re-deliveries while waiting are not generation attempts. It then claims the generation atomically and records that the call is about to be sent, and only then builds the prompt (C4.3) and makes the one streaming call (C5.1). A generation that is already claimed, or whose call has started, is never called again, whatever the queue delivers. **\[Confirmed v0.3; mechanism Technical decision v0.7\]**
 7. *Stream:* every text delta Gemini sends is written as a chunk and relayed by SSE (C6), including the text of a response that later turns out Incomplete. While the generation is still queued, the page polls a small status endpoint and holds no SSE connection; it opens the stream when processing starts. **\[Confirmed v0.3; queued polling Technical decision v0.7\]**
-8. *Classify the outcome* from the finish reason and technical checks (B2.2), then finish in one transaction: Completed → save content, finalise the reserved cost, `done`. Incomplete → release credit, `incomplete`. Failed → release credit, `error`.
+8. *Classify the outcome* from the finish reason and technical checks (B2.2), then finish in one transaction: Completed → save content, finalise the reserved cost, `done`. Incomplete → release credit, `incomplete`. Failed → release credit, `error`. Every final transition (also cancel, expiry and the watchdog) sets `ended_at` and clears `active_user_id` in that same transaction. **\[Technical decision v0.8: D-025, D-028\]**
+9. *Independent of the browser:* the worker never reads browser state. A closed tab, a dropped connection or a page refresh never cancels, fails or pauses the generation, and never moves its credit; the outcome above is reached and charged or released the same way whether anyone is watching or not. Only an explicit cancel request (step 10) stops it. **\[Confirmed v0.8: D-021, D-026, D-028\]**
+10. *Cancel* **\[Confirmed v0.8: D-028, replaces D-027 Q4 "cancel only while queued"; mechanism Technical decision D-028\]:** `POST /generations/{id}/cancel` is accepted while the generation is active (`queued`, `processing` or `streaming`). The credit outcome is decided only on the server, never by the browser, from one fact: **has Laravel accepted at least one output chunk?**
+    - *"Accepted"* means: the worker received the first non-empty text delta from Gemini and committed the **accept transaction**: `BEGIN; SELECT status, claim_token FROM generations WHERE id = ? FOR UPDATE;` and, only if it is `processing` with this run's claim token, `UPDATE generations SET status = 'streaming', first_token_at = now()` (the "first chunk" marker; the column keeps its `first_token_at` name) plus `INSERT` chunk seq 1; `COMMIT`. A delta that the worker has received but not committed this way, or that is still in flight from Gemini, is **not** accepted. So `queued` and `processing` mean "no output received by Laravel" and `streaming` means "output already received by Laravel". **\[Technical decision D-028 final\]**
+    - *The cancel transaction* locks user → wallet → generation → reservation (C3), reads the status under the generation row lock and then:
+        - `queued` or `processing` (**Case 1, no output accepted**): status `cancelled`; reservation released (exactly-once, B3.1); no ledger row; `accept_charge` is ignored. HTTP 200 `{status: cancelled, credit: released}`.
+        - `streaming` with `accept_charge = true` (**Case 2, output accepted, user confirmed**): status `cancelled`; reservation finalised; one `generation_cancelled` ledger row (−cost, reference = the generation; B3.1, C3). HTTP 200 `{status: cancelled, credit: charged}`.
+        - `streaming` without `accept_charge`: nothing changes; HTTP 409 `output_started`. The page shows the confirmation dialog and, on confirm, repeats the request with `accept_charge = true`. A user is never charged without having confirmed.
+        - Already final: nothing changes; HTTP 409 `already_ended` with the final status, except that a repeated cancel of a generation that is already `cancelled` returns 200 with its recorded credit result, so retries are idempotent.
+    - In both cancel cases the same transaction sets `ended_at`, clears `active_user_id`, sets `outcome_acknowledged_at` (the user made the choice, so no toast; a cancel caused by a suspension, B5.4, does the same) and appends the final `cancelled` stream event `{credit}` (C6). No `contents` row is ever written for a cancelled generation: its partial output is never saved to Content History.
+    - *Race between cancel and the first chunk* **\[Confirmed v0.8: D-028 final: first-chunk acceptance wins; mechanism Technical decision D-028 final\]:** ~~cancellation wins the race and the credit is released~~ (the earlier "cancellation priority + refund" rule is **superseded**). The rules are:
+        1. *Cancel processed before the first chunk was accepted* → cancelled, credit released, provider aborted (best-effort), every later delta discarded.
+        2. *First-chunk acceptance and cancel simultaneous* → **the acceptance wins**: the generation is output-started, the cancel answers 409 `output_started`, and only a confirmed cancel (`accept_charge = true`) ends it, without refund.
+        3. *First chunk accepted before the cancel* → the same: confirmation required; if confirmed, cancelled without refund.
+    - *Linearization point:* the generation row lock decides the order. The accept transaction above and the cancel transaction both take `SELECT … FOR UPDATE` on the generation row; whichever is **granted that lock first** commits first, and the other then reads the committed status. The order of events is the order in which the generation row lock is granted, never a clock, and never the browser.
+        - Accept granted first (it holds the lock, or it is already queued on it while the cancel is still taking its user and wallet locks): the cancel waits, then reads `streaming` → 409 `output_started` (or, with `accept_charge`, cancelled and charged).
+        - Cancel granted first (the cancel already holds the generation row lock when the accept asks for it): the accept waits, then reads `cancelled`, writes nothing, discards the delta and aborts the stream. This is rule 1 (the cancel was processed first), not a tie.
+        - *What "simultaneous ⇒ acceptance wins" means precisely:* every case in which the accept's lock request on the generation row is granted before the cancel's. Because the cancel locks user → wallet first and the generation row only third (C3), a cancel request that arrives while the accept is in progress, or in the short time it is still taking the user and wallet locks, always loses to the accept. *What cannot be guaranteed beyond lock ordering:* a cancel whose transaction has already been granted the generation row lock before the accept asks for it wins, even if the delta had reached the worker a moment earlier, because a delta that is not yet committed is not accepted output. No extra tie window or timestamp comparison is added; the lock order is the whole rule, and the outcome is always one of the three cases above, never a double credit move.
+    - *Deadlock freedom:* the cancel follows user → wallet → generation → reservation. The worker's accept and its chunk flushes lock **only** the generation row (plus inserts into `generation_stream_chunks` for that generation) and never ask for another lock while holding it, and they never touch credit. The cancel's credit outcome is decided solely from the status it reads under the generation lock. The worker's finalise (Completed, Incomplete, Failed) changes credit and therefore takes the full order user → wallet → generation → reservation like the cancel. So no cycle is possible.
+    - Provider tokens already spent, or still spent after the abort, are the website's cost, never the user's.
+    - *Claim and expiry:* the worker's claim (`queued → processing`) and the Queue Wait Expiry (`queued → expired`) are conditional updates on the same row. A cancel that finds `processing` proceeds as Case 1, so a cancel no longer loses to the claim. Cancel versus expiry: whichever commits first wins and the other finds a final status. In every order the credit moves at most once.
+    - *Stopping the work* (C5.1; database only, no Redis): a job that has not started finds `cancelled` and exits without calling Gemini. A worker that has claimed the generation re-checks the status before opening the HTTP request and, while waiting for Gemini's first chunk, reads the status about once per second. After chunks begin there is **no separate status query per chunk**: the cancel check is part of the accept transaction and of every chunk-flush transaction, which write only while the row is `streaming` with this run's claim token (conditional update under the row lock, affected-rows check). On `cancelled` it aborts that one HTTP stream, writes nothing more, deletes its lease and returns to the queue loop. No database lock is held while waiting on Gemini network I/O. **\[Confirmed v0.8: D-028 final\]** Only that generation's work stops; the shared worker process is never killed or restarted. Provider cancellation is best-effort: closing the HTTP stream does not guarantee that Gemini stops generating or counting tokens immediately.
 
-**Generation states** \[Recommended\]: `queued → processing → streaming → completed | incomplete | failed`, plus `cancelled` (user cancelled while queued) and `expired` (queue wait expiry). Only `queued`, `processing` and `streaming` are active. `incomplete` is its own final state, separate from `failed`, so the UI, ledger and monitoring can tell them apart. **\[Confirmed v0.3\]** `processing` starts at the atomic claim, and `provider_call_started_at` marks the point after which the call is never repeated; an active generation of a deleted account is removed with the account (B1.4). **\[Technical decision v0.7\]**
+```mermaid
+flowchart TD
+  C["POST cancel (accept_charge?)"] --> L["Lock user → wallet → generation → reservation"]
+  L --> S{"Status under the row lock"}
+  S -->|"queued or processing: no output accepted"| R["cancelled; credit released; no ledger row"]
+  S -->|"streaming: output accepted"| F{"accept_charge = true?"}
+  F -->|No| X["409 output_started: nothing changes; page shows the confirmation dialog"]
+  F -->|Yes| CH["cancelled; credit charged: generation_cancelled ledger row"]
+  S -->|"already final"| E["409 already_ended with the final status"]
+  R --> END["ended_at, active_user_id = NULL, acknowledged, final cancelled event; COMMIT"]
+  CH --> END
+  END --> W["Worker sees cancelled (about 1 s, or next flush): aborts that HTTP stream, stores nothing more, takes the next job"]
+```
+11. *Queue Wait Expiry* **\[Confirmed v0.8: D-027 Q1, Q7\]:** a generation that no worker has claimed within **5 minutes** of `queued_at` becomes `expired` (C5). Its credit is released exactly once, it is never silently discarded (the status endpoint, the Output Box and the background notice report it), and the job exits without calling Gemini.
+
+**Generation states** \[Recommended\]: `queued → processing → streaming → completed | incomplete | failed`, plus `cancelled` (user cancelled while active, step 10) and `expired` (queue wait expiry). `streaming` begins only with the accepted first output chunk (step 10). Only `queued`, `processing` and `streaming` are active. `incomplete` is its own final state, separate from `failed`, so the UI, ledger and monitoring can tell them apart. **\[Confirmed v0.3\]** `processing` starts at the atomic claim, and `provider_call_started_at` marks the point after which the call is never repeated; active generations of a deleted account are removed with the account (B1.4). **\[Technical decision v0.7\]** `cancelled` and `expired` stay as statuses. **\[Confirmed v0.8: D-027 Q1\]**
+
+**Lifecycle names used in conversation and in the UI, mapped to stored statuses** **\[Technical decision v0.8: D-027\]** (the schema is not renamed):
+
+| Lifecycle name | Stored `status` | Credit | UI label |
+| --- | --- | --- | --- |
+| Queued | `queued` (no worker has claimed it) | Reserved | "Waiting…"; Cancel releases the credit |
+| Streaming, before output | `processing` (claimed, call marker, no output chunk accepted yet) | Reserved | "Generating…"; Cancel releases the credit |
+| Streaming, output started | `streaming` (first output chunk accepted by Laravel) | Reserved | The text; Cancel asks for confirmation and charges (D-028) |
+| Completed | `completed` | Charged once | "Saved to your Content History." |
+| Incomplete | `incomplete` (only `MAX_TOKENS` with text) | Released once | Amber notice |
+| Failed | `failed` | Released once | Failure alert |
+| Cancelled | `cancelled` (from `queued`, `processing` or `streaming`, D-028) | Released once if no output was accepted; charged once if output was accepted and the user confirmed | "Generation cancelled…" (two texts, A6 U2) |
+| Expired | `expired` (only from `queued`, Queue Wait Expiry) | Released once | "…waited too long in the queue…" |
+
+**What is not a generation state** **\[Confirmed v0.8: D-021, D-025\]:**
+
+- *Browser connection states* (Connected, Reconnecting, Connection Lost) exist only in the page (C6). They are never stored on the generation and never sent to the server.
+- *Replay availability.* A generation's temporary stream events can be replayed until 10 minutes after `ended_at`; after that only their replay availability ends. The generation keeps its real final status (for example Completed, with its content still in Content History). There is no "expired" status for replay. The `expired` status above means only "waited too long in the queue" (C5). D-025's list "Completed, Failed, Incomplete" named the outcomes of a generation that ran; `cancelled` and `expired` remain the two outcomes of a generation that never ran. **\[Confirmed v0.8: D-025, D-027 Q1\]**
+
+| | Queue Wait Expiry | Stream Replay Retention |
+| --- | --- | --- |
+| What it limits | How long a generation may stay `queued` without being claimed by a worker | How long the temporary stream events of an ended generation can be replayed |
+| Duration | 5 minutes from `queued_at` | 10 minutes from `ended_at` |
+| Result | Status becomes `expired`; credit released once; alert in the Output Box or a notice toast | Nothing changes on the generation; the events stop being replayable and are purged |
+| Is it a status? | Yes (`expired`) | No |
+| User-facing text | "…waited too long in the queue…" | None |
 
 ### B2.2 Outcome classification and technical checks
 
@@ -872,9 +1034,13 @@ The outcome is decided only by technical facts: the provider's finish reason, wh
 | Empty or missing output | Stream ends with no text | Failed | Released | No | Error toast |
 | Blocked by provider safety or policy | `finishReason` such as `SAFETY`, `RECITATION`, `BLOCKLIST`, `PROHIBITED_CONTENT`, `SPII`, or a prompt block reason | Failed (code `blocked`) | Released | No | "This request couldn't be completed. No credit was used." |
 | Malformed response | Unparseable stream, missing or unknown finish reason (e.g. `OTHER`) | Failed | Released | No | Error toast |
-| Stream interrupted after text started | Connection drop, stream-idle timeout, total timeout | Failed | Released | No | Streamed text cleared; technical failure message (G-33.3) |
+| Provider stream interrupted after text started | Laravel ↔ Gemini connection drop, stream-idle timeout, total timeout | Failed | Released | No | Streamed text stays visible in the current view under the technical failure message; not saved, not restored after a refresh (D-025) |
+| Browser ↔ server connection lost | The page's status checks or stream fail | **Not an outcome**: the generation continues and ends in one of the rows above; Cancel is disabled meanwhile | Unchanged by the browser | Only if it later completes | "Reconnecting…", then Connection Lost after 60 s (A6 U2, C6) |
+| User cancels before Laravel accepted any output (D-028) | Cancel transaction finds `queued` or `processing` (B2.1 step 10) | **Cancelled** | Released (0) | No | "Generation cancelled. No credit was used." |
+| User confirms a cancel after output was accepted (D-028) | Cancel with `accept_charge` finds `streaming` | **Cancelled** | Charged (1) | No | Partial text stays in the current view under the cancelled-after-output message; not saved, not restored after a refresh |
 
 - The exact finish-reason values are mapped inside `GeminiDriver` into the app's own `completed / max_tokens / blocked / error` values, so the rest of the app doesn't depend on Gemini's names. The list above must be checked against the current Gemini API docs during implementation. \[Recommended\]
+- D-025 describes Incomplete as "the token limit or another normal but incomplete response". Only `MAX_TOKENS` with text is mapped to Incomplete in this HLD; if the Phase 6 check of the Gemini docs finds another finish reason that means a normal but cut-off answer, its mapping is agreed with the owner then, not assumed. **\[Confirmed v0.8: D-027, kept as documented; to verify in Phase 6\]**
 - There is **no server-side character cap** and the app never truncates text itself: the only length limit is Gemini's `maxOutputTokens`. **\[Confirmed v0.3\]**
 - Some Gemini models count internal "thinking" tokens against the output budget. The developer sets the model's thinking configuration and `maxOutputTokens` together so normal articles finish with `STOP` (C4.2). \[Recommended\]
 
@@ -887,7 +1053,7 @@ flowchart TD
   START[Job has a generation to run] --> M{Active Gemini model eligible? enabled, not Disabled, not Cooling Down, slot free, within RPM / TPM / RPD}
   M -->|No| WAIT[Stay queued, fair order] --> EXP{Queue wait expiry reached?}
   EXP -->|No| M
-  EXP -->|Yes| XP[Expired: release credit, error event]
+  EXP -->|Yes| XP[Expired: release credit; the status endpoint reports it]
   M -->|Yes| CALL[Acquire slot; make the ONE streaming call]
   CALL --> R{Finish}
   R -->|STOP + text| OK[Completed: save, charge 1]
@@ -914,18 +1080,21 @@ stateDiagram-v2
   Reserved --> Finalized: Completed (usable output, STOP) saved → ledger −cost, balance −cost, reserved −cost
   Reserved --> Released: Incomplete (MAX_TOKENS) → reserved −cost, no ledger row
   Reserved --> Released: Failed (error, empty, blocked, malformed, interrupted) → reserved −cost
-  Reserved --> Released: cancelled while queued / queue expiry / watchdog / account deletion → reserved −cost
+  Reserved --> Released: cancelled before any output was accepted / queue expiry / watchdog / account deletion → reserved −cost
+  Reserved --> Finalized: cancelled after output was accepted, user confirmed → ledger generation_cancelled −cost, balance −cost, reserved −cost
   Finalized --> [*]
   Released --> [*]
 ```
 
-Only a **Completed** generation creates a ledger row (−1). Incomplete and Failed generations release the reservation and leave no ledger trace, so the user's history shows no charge for them. **\[Confirmed v0.3\]**
+Only a **Completed** generation, or a generation the user cancelled after output had been accepted and confirmed the charge, creates a ledger row (−1; type `generation` or `generation_cancelled`, D-028). Incomplete and Failed generations release the reservation and leave no ledger trace, so the user's history shows no charge for them. **\[Confirmed v0.3\]**
 
 - *Available credits* = `balance − reserved`. Both columns live on one wallet row per user.
-- *Atomic reserve:* inside one transaction: `SELECT … FOR UPDATE` on the wallet row, check the one-active-job rule and `available ≥ cost`, insert the generation and the reservation, increase `reserved`, commit. Two simultaneous requests for a user with one credit queue on the row lock; the second sees `available = 0` and is rejected. **\[Confirmed requirement\]**
-- *Exactly-once finalise/release:* the reservation row has a status; finalise and release run `UPDATE … WHERE id = ? AND status = 'reserved'` inside the wallet lock and only continue if exactly one row changed. A duplicate job run, a retry or a watchdog cannot finalise twice or release after finalising.
+- *Atomic reserve:* inside one transaction: `SELECT … FOR UPDATE` on the user row and then the wallet row, check that the user has no active generation (C5, D-028) and `available ≥ cost`, insert the generation and the reservation, increase `reserved`, commit. Two simultaneous requests for a user with one credit queue on the row lock; the second sees `available = 0` and is rejected. **\[Confirmed requirement\]**
+- *One reservation per generation* **\[Confirmed v0.8: D-026; D-028\]:** with one active generation per user the wallet holds at most one open generation reservation. Each generation's reservation is finalised or released on its own outcome only: Completed → charged; Failed → released; Incomplete → released; Expired → released; Cancelled → released if no output had been accepted, charged if output had been accepted and the user confirmed (B2.1 step 10). A generation that completes in the background, while the browser is disconnected or the user is on another page, is charged exactly like any other Completed generation.
+- *Browser state never moves credits* **\[Confirmed v0.8: D-021, D-026\]:** a lost browser connection, Connection Lost, a closed tab or a refresh releases nothing and charges nothing. Only the server outcome does.
+- *Exactly-once finalise/release:* the reservation row has a status; finalise and release run `UPDATE … WHERE id = ? AND status = 'reserved'` inside the wallet lock and only continue if exactly one row changed. A duplicate job run, a retry or a watchdog cannot finalise twice or release after finalising. Cancel, Queue Wait Expiry, the worker's claim, the first-chunk accept and every finalise read or change the generation status under its row lock with a conditional update, so exactly one final status wins and the generation's reservation is finalised or released exactly once (B2.1 steps 10–11). **\[Confirmed v0.8: D-027 Q1, D-028\]**
 - *One ledger row per generation:* unique key on `(reference_type, reference_id)` for generation debits, so the database itself refuses a second deduction.
-- *Not dependent on concurrency limits:* the wallet lock protects credits even if the one-active-job rule were ever relaxed. **\[Confirmed\]**
+- *Not dependent on concurrency limits:* the wallet lock protects credits whatever the active-generation limit is (1 in v0.7, 2 in the v0.8 draft, 1 again since D-028). **\[Confirmed\]**
 
 ### B3.2 Credit purchase with Stripe Checkout
 
@@ -1080,7 +1249,7 @@ flowchart LR
 - *Copy:* writes both `text/html` and `text/plain` to the clipboard (`ClipboardItem`), falling back to plain text where the browser only supports text. **\[Confirmed\]**
 - *Export TXT:* the only export format. Generated on demand: the server converts the stored HTML to plain text (headings and list markers kept), returns it as a UTF-8 download (`Content-Disposition: attachment`), and stores nothing on the server or in cloud storage. File name: a slug of the prompt + date. **\[Confirmed\]**
 - *Removed in v0.2:* PDF download and content sharing. **\[Confirmed\]**
-- *Delete:* modal names the prompt; Cancel does nothing; Delete removes the content row permanently and clears the prompt and output stored on the matching generation record. The −1 ledger row stays and now shows "Content deleted". No refund. **\[Confirmed\]**
+- *Delete:* modal names the prompt; Cancel does nothing; Delete removes the content row permanently, clears the prompt stored on the matching generation record (generations never hold the output) and deletes any of that generation's temporary stream events still inside the 10-minute replay window, so the deleted text can't be replayed. The −1 ledger row stays and now shows "Content deleted". No refund. **\[Confirmed; stream-event part Technical decision v0.8\]**
 - Copy, export and edit never cost credits. **\[Confirmed\]**
 
 ## B5. Admin and supporting workflows
@@ -1124,8 +1293,8 @@ flowchart TD
   S[Admin: Suspend] --> R[Choose 1 day / 7 days / 30 days / custom date / permanent + reason]
   R --> TX[Transaction: create user_suspensions row, set users.suspended_until or permanent flag, audit log]
   TX --> AJ{Active generation?}
-  AJ -->|Queued| C[Cancel, release credit]
-  AJ -->|Streaming| F[Let it finish, recommended; result saved]
+  AJ -->|Queued, not yet claimed| C[Cancel as in B2.1 step 10: release credit once, acknowledged]
+  AJ -->|Processing or streaming| F[Let it finish, recommended; result saved]
   AJ -->|None| SES
   C --> SES[Delete all the user's sessions]
   F --> SES
@@ -1175,14 +1344,14 @@ flowchart TD
 
 - This is an application-level flag, not Laravel's `artisan down` (which would block admins and webhooks too). `artisan down` is kept only for short deploy windows. \[Recommended\]
 - A banner with the configurable message shows on every user page and on the Landing Page. \[Recommended\]
-- New registrations (email and new Google accounts) are blocked while maintenance is on; existing users can still log in (G-20, Confirmed v0.5). A generation that was already running when maintenance was enabled is never interrupted and is charged normally if it completes. Generations already accepted into the queue before maintenance started (credit already reserved) also continue and are not cancelled or released because of maintenance; only generation requests submitted after maintenance became active are blocked (G-37, Confirmed v0.6). Admin accounts keep their own user features except purchases (G-35).
+- New registrations (email and new Google accounts) are blocked while maintenance is on; existing users can still log in (G-20, Confirmed v0.5). A generation that was already running when maintenance was enabled is never interrupted and is charged normally if it completes. Generations already accepted into the queue before maintenance started (credit already reserved) also continue and are not cancelled or released because of maintenance; only generation requests submitted after maintenance became active are blocked (G-37, Confirmed v0.6). Admin accounts keep their own user features except purchases (G-35). So that those generations can still be followed, the status, stream and acknowledge endpoints of existing generations stay available during maintenance; only `POST /generations` is blocked \[Technical decision v0.8\].
 - Account-security flows stay available to everyone during maintenance: email verification (including the signup bonus it grants), password reset, setting a first password for Google-only users, confirming a pending email change, logout, and the admin 2FA setup and challenge steps. These routes are exempt from the `maintenance-readonly` middleware, so nobody is locked out of their own account. Account deletion stays blocked (B1.4). **\[Technical decision v0.7: F-10\]**
 
 ## Part C — Proposed Technical Architecture
 
 ## C1. Overall, frontend and backend architecture
 
-I recommend a single Laravel monolith on one $6 DigitalOcean droplet: Inertia pages for all UI, two dedicated endpoints for SSE and Stripe, MySQL for data, queue, cache, sessions and stream chunks, and two small Supervisor-managed queue workers. At launch it calls one external AI provider, Google Gemini. This meets every confirmed constraint (no Redis, no WebSockets, no Docker) with the fewest moving parts and fits in 1 GB of RAM (budget in C7.6).
+I recommend a single Laravel monolith on one $6 DigitalOcean droplet: Inertia pages for all UI, two dedicated endpoints for SSE and Stripe, MySQL for data, queue, cache, sessions and stream chunks, and three small Supervisor-managed queue workers (two for generations, one for everything else; D-023). At launch it calls one external AI provider, Google Gemini. This meets every confirmed constraint (no Redis, no WebSockets, no Docker) with the fewest moving parts and fits in 1 GB of RAM (budget in C7.6).
 
 ```mermaid
 flowchart LR
@@ -1194,7 +1363,7 @@ flowchart LR
     NG[Nginx + Let's Encrypt TLS]
     FPMW[PHP-FPM pool 'web'<br/>Inertia pages, forms, webhook]
     FPMS[PHP-FPM pool 'sse'<br/>long-lived stream requests]
-    WK[Supervisor: queue workers<br/>'generations' × 1, 'default' × 1]
+    WK[Supervisor: queue workers<br/>'generations' × 2, 'default' × 1]
     CRON[cron → artisan schedule:run]
     DB[(MySQL 8, tuned for 1 GB<br/>data, jobs, cache, sessions, chunks)]
     FS[(Local disk<br/>logo, favicon, logs)]
@@ -1227,7 +1396,8 @@ flowchart LR
 
 - **Vue 3 + TypeScript + Inertia** pages in `resources/js/pages/{public,user,admin}`; three layouts: `PublicLayout`, `UserLayout`, `AdminLayout`.
 - **shadcn-vue** components (Button, Card, Dialog, Sheet, Tabs, Table, Select, Toast/Sonner, Skeleton) styled with **Tailwind** CSS variables for light and dark themes.
-- **Shared composables:** `useGeneration()` (POST, status polling while queued, SSE connection once processing, reconnection, state machine, used by both Dashboard Quick Generate and the Generate page), `useClipboard()`, `useTheme()`, `useAdminPolling()` (15 s partial reloads with visibility pause).
+- **Shared composables:** `useGeneration()` (POST, status polling while queued, cancel with the D-028 rules (confirmation after output, disabled while disconnected), SSE connection once processing, reconnection, state machine, the Output Box reveal buffer for the typing effect (C6.2), used by both Dashboard Quick Generate and the Generate page), `useClipboard()`, `useTheme()`, `useAdminPolling()` (15 s partial reloads with visibility pause).
+- **Generation tracking across pages \[Technical decision v0.8: D-024\]:** one app-level generation tracker (created once at the app root, outside page components, so it survives Inertia navigation and exists on every page a logged-in user sees) keeps one record per generation id: last known server status, browser connection state, connection-loss time and acknowledgement. The Output Box on Generate and Dashboard is a view bound to the owner's record only; it owns the text buffer, the reveal cursor of the typing effect and the SSE connection while it is on screen. Records of other generations are followed by status checks and produce the background toasts. Details in C6.
 - **TipTap** with StarterKit, Underline, TextAlign, Link extensions; one `RichEditor` component used on Generate and Content Detail.
 - **Streaming render:** the model writes Markdown; the browser renders the growing Markdown with a small parser (e.g. `markdown-it`) and sanitises it (DOMPurify) on each update; on `done` the editor loads the server's sanitised HTML.
 - **SEO:** page titles and meta via Inertia `<Head>`; for the Landing Page, title, description and Open Graph tags are also printed by the root Blade view so crawlers and link previews see them without JavaScript. **No Inertia SSR** on the 1 GB droplet: it would need an extra always-running Node process. \[Recommended\]
@@ -1239,7 +1409,7 @@ flowchart LR
 - **Controllers stay thin:** validate with Form Requests, authorise with Policies, call an Action, return an Inertia response.
 - **Actions** hold business rules (e.g. `StartGeneration`, `FinalizeReservation`, `GrantSignupBonus`, `AdjustCredits`, `SuspendUser`, `DeleteAccount`), so the same rule runs from a controller, job or Artisan command.
 - **Jobs:** `ProcessGeneration` on the `generations` queue; mail, housekeeping, `ExpireCheckoutSessions` (after account deletion, B3.5) and other small jobs on `default`.
-- **Scheduler tasks** (every minute unless noted): stale-generation watchdog (every 30 s), queue expiry, suspension expiry history, payment reconciliation `payments:reconcile` (every 10 min, B3.3 D), chunk cleanup (every 10 min), model health rollups (every 5 min), pruning of old attempts and login events (daily), cache table cleanup (daily).
+- **Scheduler tasks** (every minute unless noted): stale-generation watchdog (every 30 s), queue expiry, suspension expiry history, payment reconciliation `payments:reconcile` (every 10 min, B3.3 D), stream-event purge for generations whose `ended_at` is over 10 min old (every 10 min; the replay window itself is enforced at read time, C6.2), model health rollups (every 5 min), pruning of old attempts and login events (daily), cache table cleanup (daily).
 
 ### Application modules
 
@@ -1304,12 +1474,12 @@ erDiagram
 | `template_categories` | name, slug, is\_active, sort\_order |  |
 | `templates` | category\_id, name, slug, description, icon, system\_prompt, is\_active, sort\_order | System prompt never sent to users |
 | system\_tones, custom\_`tones` | system\_tones: name, description (nullable), style\_instructions, sample\_content (nullable), is\_active, sort\_order · custom\_tones: user\_id, name, sample\_content, description (nullable) | Two tables, two separate workflows (G-11); generations store tone\_type + tone\_id + a snapshot |
-| `generations` | id (ULID), user\_id, template\_id, tone\_type (system / custom), tone\_id, language, prompt, snapshot JSON (template + tone + cost), status (queued, processing, streaming, completed, incomplete, failed, cancelled, expired), finish\_reason, model\_id, max\_output\_tokens (snapshot of developer config), active\_user\_id (see below), client\_request\_id (unique per user), queued\_at, started\_at, first\_token\_at, completed\_at, heartbeat\_at, failure\_code, claim\_token, claimed\_at, provider\_call\_started\_at (set before the one Gemini call; C5.1); no partial text is ever stored (Incomplete text lives only in the open browser page and in short-lived stream chunks) | Operational record |
+| `generations` | id (ULID), user\_id, template\_id, tone\_type (system / custom), tone\_id, language, prompt, snapshot JSON (template + tone + cost), status (queued, processing, streaming, completed, incomplete, failed, cancelled, expired), finish\_reason, model\_id, max\_output\_tokens (snapshot of developer config), active\_user\_id (= user\_id while active, NULL once ended; unique; see below; replaces the v0.8 draft's active\_slot, D-028), client\_request\_id (unique per user), queued\_at, started\_at, first\_token\_at (set only by the conditional `processing → streaming` transition that accepts the first output chunk; it marks "output received by Laravel" for cancel, B2.1 step 10, D-028), completed\_at, ended\_at (set in the transaction of every final status; starts the 10-minute replay window, D-025), outcome\_acknowledged\_at (set once the user has been shown the final outcome, D-024), heartbeat\_at, failure\_code, claim\_token, claimed\_at, provider\_call\_started\_at (set before the one Gemini call; C5.1); no generated or partial text is ever stored on this row (Incomplete and Failed text lives only in the open browser page and in short-lived stream events) | Operational record |
 | `contents` | id (ULID), user\_id, generation\_id, title (= prompt), template\_snapshot JSON, tone\_snapshot JSON, language, content\_html, content\_text, created\_at, updated\_at | User history |
-| `generation_attempts` | generation\_id (null for admin tests), provider\_model\_id, attempt\_no, purpose (user / test), started\_at, first\_token\_ms, total\_ms, outcome (completed / incomplete / failed), finish\_reason, error\_class, http\_status, input\_tokens, output\_tokens, message (redacted) | Monitoring source |
-| `generation_stream_chunks` | generation\_id, seq, attempt\_no, type (chunk, done, error), payload, created\_at; PK (generation\_id, seq) | Temporary; purged |
+| `generation_attempts` | generation\_id (null for admin tests), provider\_model\_id, attempt\_no, purpose (user / test), started\_at, first\_token\_ms, total\_ms, outcome (completed / incomplete / failed / cancelled), finish\_reason, error\_class, http\_status, input\_tokens, output\_tokens, message (redacted) | Monitoring source |
+| `generation_stream_chunks` | generation\_id, seq, attempt\_no, type (chunk, done, incomplete, error, cancelled), payload, created\_at; PK (generation\_id, seq) | Temporary stream-event storage for replay only, **not** content or history; replayable until `ended_at` + 10 min, then purged (C6, D-025) |
 | `credit_reservations` | generation\_id (unique), user\_id, amount, status (reserved / finalized / released), timestamps |  |
-| `credit_transactions` | user\_id, type (signup\_bonus, generation, purchase, admin\_adjustment, account\_deletion\_forfeit), amount (+/−), balance\_before, balance\_after, reference\_type, reference\_id (generation id, payment id, or none), admin\_id, reason, created\_at; unique (type, reference\_type, reference\_id) | Insert-only |
+| `credit_transactions` | user\_id, type (signup\_bonus, generation, generation\_cancelled (a cancel confirmed after output had started, D-028), purchase, admin\_adjustment, account\_deletion\_forfeit), amount (+/−), balance\_before, balance\_after, reference\_type, reference\_id (generation id, payment id, or none), admin\_id, reason, created\_at; unique (type, reference\_type, reference\_id) | Insert-only |
 | `credit_packages` | name, credits, price\_cents, currency ('usd'), is\_active, is\_highlighted, sort\_order, deleted\_at |  |
 | `payments` | user\_id, package\_id, package\_snapshot JSON, credits, amount\_cents, currency, status (pending, paid, failed), purchase\_request\_id, stripe\_session\_id (unique), stripe\_payment\_intent\_id, livemode, paid\_at, credited\_at, expires\_at, stripe\_paid\_detected\_at, credit\_outcome (granted / not\_granted\_account\_deleted); unique (user\_id, purchase\_request\_id); no refund columns in the MVP |  |
 | `stripe_webhook_events` | stripe\_event\_id (unique), type, livemode, processed\_at | Webhook idempotency |
@@ -1327,24 +1497,29 @@ erDiagram
 | `jobs`, `failed_jobs`, `cache`, `cache_locks` | Laravel standard | Database queue and cache |
 | bonus\_email\_hashes | email\_hash (unique, HMAC-SHA256 with EMAIL\_HASH\_KEY), created\_at | No user id or any other column; written when a signup bonus is granted and used only to block a second bonus for the same email (F-Q1); not visible to admins |
 
-**One active job per user, enforced by the database.** `generations.active_user_id` is set to `user_id` while the generation is active and to `NULL` when it ends, with a unique index on it. MySQL allows many `NULL`s in a unique index, so each user can have at most one active row even if two requests race. \[Recommended\]
+**At most one active generation per user, enforced by locking and by the database** **\[Confirmed limit v0.8: D-028; mechanism Technical decision D-028\]**. This replaces the `active_slot` design of D-022 (limit 2) and returns to the v0.7 mechanism.
+
+- `generations.active_user_id` (nullable, same type as `users.id`) equals `user_id` while the generation is queued, processing or streaming, and is `NULL` once it reaches any final status. A unique index on `active_user_id` allows one active generation per user; MySQL allows many `NULL`s, so ended generations never collide.
+- The reserve transaction locks the user row, then the wallet, checks that no generation of the user has `active_user_id` set, and inserts the new one with `active_user_id = user_id`. If one exists, the request is rejected with HTTP 409 `generation_active` (carrying that generation's id) before any credit is reserved.
+- *Why both:* the user-row lock serialises every request of that user, so the check is exact also for simultaneous requests; the unique index is the backstop if some code path ever skipped the lock (the insert then fails with a duplicate key and is reported as the same 409). Every path that ends a generation (finalise, release, cancel, expiry, watchdog, deletion) writes the final status and clears `active_user_id` in the same transaction.
+- *Why not `active_slot` limited to 1:* one nullable column with a plain unique index is simpler than a slot number, a composite index and a `max_active_per_user` setting that must match the slot range. No such setting exists any more. Raising the limit again later would need a schema change (accepted).
 
 **Immutability.** `credit_transactions` and `admin_activity_logs` are insert-only in code (models throw on update/delete). Optionally, the production DB user can be denied `UPDATE`/`DELETE` on them. \[Recommended\]
 
 **Snapshots for history.** `contents` stores template and tone snapshots, and `template_id` / `tone_id` on `generations` are `nullOnDelete`, so history stays readable after an admin or user deletes the original. **\[Confirmed intent\]**
 
-**Key indexes \[Technical decision v0.7: F-15\]**, besides primary keys and the unique keys named above: `generations(status, queued_at)` for the fair queue, queue expiry and watchdog; `generations(user_id, created_at)`; `contents(user_id, created_at)` for history; `credit_transactions(user_id, created_at)` for the Billing history; `payments(status, created_at)` for dashboards and reconciliation; `payments(user_id, created_at)`; `generation_attempts(provider_model_id, started_at)` for monitoring windows; `login_events(user_id, created_at)`; `contact_messages(status, created_at)`; `admin_activity_logs(created_at)`; `error_logs(fingerprint)` unique. Laravel's own `jobs` and `sessions` indexes stay as generated.
+**Key indexes \[Technical decision v0.7: F-15\]**, besides primary keys and the unique keys named above: `generations(status, queued_at)` for the fair queue, queue expiry and watchdog; `generations(user_id, created_at)` (also finds the Output Box owner, the newest generation); `generations(user_id, outcome_acknowledged_at, ended_at)` for unacknowledged outcomes and `generations(ended_at)` for the stream-event purge (v0.8); `contents(user_id, created_at)` for history; `credit_transactions(user_id, created_at)` for the Billing history; `payments(status, created_at)` for dashboards and reconciliation; `payments(user_id, created_at)`; `generation_attempts(provider_model_id, started_at)` for monitoring windows; `login_events(user_id, created_at)`; `contact_messages(status, created_at)`; `admin_activity_logs(created_at)`; `error_logs(fingerprint)` unique. Laravel's own `jobs` and `sessions` indexes stay as generated.
 
 ## C3. Credit and billing architecture
 
 The wallet row is the single place where a balance can change, and every change is one transaction that locks it, writes one ledger row with the before and after balance, and commits. \[Recommended\]
 
-- **`CreditLedger` service** is the only code allowed to touch `wallets.balance`. Its methods are `grant()`, `debitForGeneration()`, `creditForPurchase()`, `adjust()` and `forfeitOnDeletion()`. Each runs `DB::transaction` with `lockForUpdate()` on the user row and then the wallet, writes the ledger row, and updates the balance.
+- **`CreditLedger` service** is the only code allowed to touch `wallets.balance`. Its methods are `grant()`, `debitForGeneration()`, `creditForPurchase()`, `adjust()` and `forfeitOnDeletion()`; `debitForGeneration()` writes type `generation` for a Completed generation and `generation_cancelled` for a cancel confirmed after output had started (D-028), at most one of them per generation because the reservation is finalised once. Each runs `DB::transaction` with `lockForUpdate()` on the user row and then the wallet, writes the ledger row, and updates the balance.
 - **`ReservationService`** manages `wallets.reserved` and `credit_reservations` (reserve, finalise, release), using the same lock.
-- **Lock order** is the same everywhere: user row → wallet → payment or generation → reservation. **\[Technical decision v0.7: F-12\]** Every path that changes credits or account state follows it (verification bonus, generation reserve and finalise, purchase webhook, admin adjustment, account deletion), so no two can deadlock. Transactions are kept short: no HTTP calls inside a lock, including Stripe and Gemini calls.
+- **Lock order** is the same everywhere: user row → wallet → payment or generation → reservation. **\[Technical decision v0.7: F-12\]** Every path that changes credits or account state follows it (verification bonus, generation reserve and finalise, purchase webhook, admin adjustment, account deletion), so no two can deadlock. When one transaction touches several generations of a user (account deletion), it locks the generations in id order and then their reservations in the same order. The cancel transaction follows the same order (user → wallet → generation → reservation); the worker's first-chunk accept and its chunk flushes lock only the generation row and never wait for another lock while holding it, so they can't deadlock with a cancel or a finalise. The grant order of that generation row lock is the linearization point between a cancel and the first-chunk accept (first-chunk acceptance wins a simultaneous race, B2.1 step 10). **\[Technical decision D-028; D-028 final\]** Transactions are kept short: no HTTP calls inside a lock, including Stripe and Gemini calls.
 - **Consistency check:** a daily scheduled command verifies `wallet.balance = SUM(ledger.amount)` per user and `wallet.reserved = SUM(open reservations)`, and writes a Critical error log on any mismatch. \[Recommended\]
 - **Unified history query (user Billing page):** ledger rows `UNION` payments that have no ledger row (Pending, Failed), mapped to one row shape (date, type, description, credits, balance after, amount, status), sorted by date and paginated in SQL. The type filter maps to ledger types; Purchase includes pending and failed payments.
-- **Generation reference:** the debit row stores `reference_id = generation_id`; the history query left-joins `contents` on `generation_id` to show the title and link, or "Content deleted". The ledger row itself is never altered. **\[Confirmed\]**
+- **Generation reference:** the debit row stores `reference_id = generation_id`; the history query left-joins `contents` on `generation_id` to show the title and link, or "Content deleted". A `generation_cancelled` row has no content and is shown as "Cancelled generation (output had started)" (D-028). The ledger row itself is never altered. **\[Confirmed\]**
 - **Settings changes** (signup bonus, generation cost) are read when an operation happens and copied onto that operation (cost onto the generation snapshot, bonus onto the ledger row), so changing them never rewrites history. **\[Confirmed\]**
 - **Stripe integration:** the official `stripe/stripe-php` SDK, or Laravel Cashier's Checkout helpers. I recommend the plain SDK: Cashier is built around subscriptions and a Billable model, which the MVP doesn't need. \[Recommended\]
 - **Money format:** integers in cents with an explicit `currency` column; never floats.
@@ -1455,18 +1630,21 @@ Thresholds and cooldown steps are **\[Starting values\]** in developer config.
 ### C4.5 Concurrency and rate limits
 
 - **Concurrency slots:** the active model is eligible only while its active leases are below `max_concurrency`; leases expire on their own if a worker crashes. **\[Confirmed: per model, not fixed at 1 by rule\]**
-- **On the $6 droplet**, the real ceiling is the number of generation workers: **1** at launch \[Starting value\], optionally 2 after measuring memory (C7.6).
+- **On the $6 droplet**, the real ceiling is the number of generation workers: **2** \[Confirmed v0.8: D-023; was 1 in v0.7\]. The active model's `max_concurrency` is set to 2 to match, so two generations (of two different users, since each user has at most one, D-028) can call Gemini at the same time. Leases, not the worker count, are what stop a third call.
+- **Gemini quota with two parallel calls \[Technical decision v0.8\]:** two calls at once roughly double the token rate per minute during busy moments. The RPM / TPM / RPD windows below are checked inside the slot transaction for every call, so two workers never overrun the configured limits; at a limit, the next job waits in the queue. A 429 still fails only the request that received it (one call, no retry) and puts the model in cooldown, so the other running generation is not affected and later jobs wait. The free-tier values must be re-read from AI Studio before Stage C (C4.1).
 - **RPM / RPD:** counted in `provider_usage_windows` inside the slot transaction. At the limit, jobs wait in the queue (no call is spent) until the window rolls or the queue wait expiry is reached.
 - **TPM:** estimated before the call (prompt characters ÷ 3 + `maxOutputTokens`) and corrected from Gemini's reported usage. Burmese usually needs more tokens per word than English, so measure real usage. \[Recommended\]
 
 ## C5. Queue and fair scheduling architecture
 
-Fairness comes mostly for free from the one-active-job rule: since each user has at most one waiting or running job, a first-come-first-served order over jobs is also round-robin over users. No single user can fill the queue. **\[Confirmed rule; Recommended consequence\]**
+No single user can fill the queue: each user has at most **one** waiting or running generation (D-028). With that limit, first-come-first-served by `queued_at` is also round-robin over users. The fairness policy kept by the owner (D-027 Q7: the owner with the fewest running generations first, then the oldest `queued_at`) is unchanged, but because a waiting generation's owner can no longer have another one running, it now always reduces to **oldest `queued_at` first**, and the implementation may use that simpler ordering. **\[Confirmed limit v0.8: D-028; fairness policy kept: D-027 Q7\]**
+
+**Two separate limits** **\[Confirmed v0.8: D-027 Q2 for the workers; D-028 for the per-user limit\]:** the limit of **1 active generation is per user** (any number of users may each have one queued or running); the **2 generation workers are global**, so the server processes at most 2 generation jobs at the same time across all users. Jobs from different users compete for the same two workers and wait in the fair queue, oldest first. A running generation is never pre-empted; only its owner's cancel stops it (B2.1 step 10).
 
 ### Components
 
 - **Laravel database queue** with two queues: `generations` (AI work) and `default` (mail, housekeeping). **\[Confirmed\]**
-- **Supervisor on the $6 droplet** runs `queue:work --queue=generations` × **1** and `queue:work --queue=default` × **1** \[Starting value\]. A second generation worker can be added if free memory stays above \~200 MB under load (C7.6). With one generation worker, generations run one at a time and the fair queue decides the order.
+- **Supervisor on the $6 droplet** runs `queue:work --queue=generations` × **2** and `queue:work --queue=default` × **1**. **\[Confirmed v0.8: D-023; was × 1\]** Two users' generations can be processed at the same time; a generation waits only when both workers are busy, the model has no free slot or budget, or an older generation is waiting. Both workers read the same `generations` queue; the atomic claim (C5.1) makes sure each generation is run by exactly one of them. Memory, database and quota effects are in C4.5 and C7.6.
 - Worker and queue settings **\[Technical decision v0.7: F-01, F-02\]**: `ProcessGeneration` sets `$timeout = 170` and `$failOnTimeout = true`; the `generations` worker runs with `--timeout=180`; the database queue connection sets `retry_after = 240`. So 150 s (total generation timeout) < 170 s (job) < 180 s (worker) < 240 s (re-delivery). Instead of a tries count, the job uses `retryUntil()` = `queued_at` + queue wait expiry + 30 s, plus `$maxExceptions = 1`: releasing while waiting never fails the job, but any unhandled exception fails it at once. The worker's `--tries` option is not relied on, because the job's own settings take precedence. `--max-jobs=200 --max-time=3600` recycle processes and contain memory growth, `--sleep=2` on the default queue reduces idle DB polling, and Supervisor `stopwaitsecs=200` lets a running generation finish during deploys (`queue:restart` waits for the current job).
 
 ### Fair slot acquisition
@@ -1474,12 +1652,12 @@ Fairness comes mostly for free from the one-active-job rule: since each user has
 ```mermaid
 flowchart TD
   J[ProcessGeneration delivered by the queue] --> CK{Generation status?}
-  CK -->|cancelled, expired, final or row missing| DROP[Exit: nothing to do]
+  CK -->|cancelled, expired, final or row missing| DROP[Exit: nothing to do, no Gemini call]
   CK -->|processing or streaming| DUP[Already claimed by another delivery: exit, never call Gemini; the watchdog handles a dead run]
   CK -->|queued| EXP{Past queue wait expiry?}
   EXP -->|Yes| XP[Mark expired, release credit; the status endpoint reports it]
   EXP -->|No| TX[Transaction: lock provider capacity rows]
-  TX --> OLD{An older queued generation is waiting for capacity?}
+  TX --> OLD{An older queued generation is waiting? older queued_at}
   OLD -->|Yes| BACK[release 2 s: a wait, not a generation attempt]
   OLD -->|No| CAP{Active model has a free slot and budget?}
   CAP -->|No| BACK
@@ -1488,25 +1666,27 @@ flowchart TD
   ONE -->|No| DROP
   ONE -->|Yes| LEASE[Create lease; commit]
   LEASE --> MARK[Set provider_call_started_at; commit]
-  MARK --> RUN[The one streaming call; heartbeat and status check at each chunk flush]
+  MARK --> RUN[Status re-checked; the one streaming call; heartbeat; status read about every 1 s before the first chunk; after that the cancel check is part of each chunk-flush transaction]
   RUN --> FIN[Finalise in one transaction; delete lease]
   BACK --> J
 ```
 
-- "Older queued generation" is checked by `queued_at`, so the oldest waiting request always gets the next free slot even though Laravel re-releases jobs with new availability times. This keeps waiting fair across users.
+- "Older" is checked from the database, not from queue order: the waiting generation with the oldest `queued_at` gets the next free slot, even though Laravel re-releases jobs with new availability times. This keeps waiting fair across users. The v0.8 running-count rule ("owner with fewer running generations first") is kept as policy but gives the same order, because with one active generation per user a waiting generation's owner has none running (D-028). **\[Technical decision v0.8, adapted by D-028\]**
+- *Trade-off:* under constant load a generation may wait until the 5-minute queue wait expiry and end Expired (credit released once, alert shown, never silently discarded). That is the intended price of fairness. **\[Confirmed v0.8: D-027 Q7\]**
 - In MVP/v1 "eligible model" means the single active Gemini model. When it has no free slot, is cooling down or is at its rate limit, jobs keep waiting in order (no Gemini call is spent) until the queue wait expiry. There is no switch to another model. **\[Confirmed v0.3: G-30\]**
 - A job released many times uses no credit and no AI quota; the wait loop costs only small DB queries. Each release is a queue delivery, not a generation attempt: provider execution is limited to one by the claim and the call marker (C5.1), never by the queue's attempt count.
 
 ### User concurrency and rate limits
 
-- **One active job:** checked in the reservation transaction and enforced by the unique `active_user_id` index. A second request from any tab, browser or device is rejected before any credit is reserved. **\[Confirmed\]**
-- **Per-user per-minute limit:** Laravel `RateLimiter` keyed by user id, on `POST /generations`. Starting value **6 per minute** \[Recommended\], held in `config/generation.php` (env `GENERATION_RATE_PER_MINUTE`). With one active job and most generations taking several seconds, real users rarely reach it; it mainly stops scripted abuse. No hourly or daily limits. **\[Confirmed\]** It could later become an admin setting (G-17).
+- **At most one active generation:** checked in the reservation transaction under the user → wallet lock and backed by the unique `active_user_id` index (C2). A second request from any tab, browser or device, or sent directly to the API, alone or at the same moment as others, is rejected with HTTP 409 `generation_active` before any credit is reserved, also while the first generation's browser connection is lost. The frontend also disables Generate (A6 U2), but the server check is the rule. **\[Confirmed v0.8: D-028, replaces D-022 and the per-user part of D-027 Q2\]** There is no `max_active_per_user` setting; the limit is fixed by the schema. \[Technical decision D-028\]
+- **Generation rate limit (unchanged):** Laravel `RateLimiter` keyed by user id, on `POST /generations` only. **6 per minute** \[Recommended\], held in `config/generation.php` (env `GENERATION_RATE_PER_MINUTE`). Its purpose is to stop one user from sending many AI generation requests and using up the provider's quota and tokens; it mainly stops scripted abuse. It is independent of the limit of one active generation. No hourly or daily limits. **\[Confirmed; unchanged in v0.8: D-026\]** It could later become an admin setting (G-17).
+- **Status checks are not generation requests:** `GET /generations/{id}/status`, opening `/generations/{id}/stream`, `POST /generations/{id}/acknowledge` and `POST /generations/{id}/cancel` never count against the 6/min limit. They have their own tracking limiter and polling plan (C6.5). **\[Confirmed v0.8: D-026\]**
 
 ### Timeouts are separate
 
 | Timer / limit | Covers | Starting value | On expiry |
 | --- | --- | --- | --- |
-| Queue wait expiry | Time from queued until a slot on the active model is acquired | 5 minutes \[see G-16\] | Expired, credit released, toast "The service is busy. No credit was used. Please try again." |
+| Queue wait expiry | Time from `queued_at` until a worker claims the generation (slot on the active model acquired, status `processing`). A delivery that is released while waiting is not a claim | 5 minutes \[see G-16; kept: D-027 Q1\] | `expired`, credit released exactly once; the Output Box alert or the background notice toast reports it (A6 U2 message table). Not the same as the 10-minute Stream Replay Retention (C6.2), which is not a status |
 | First-token timeout | The one call sent until its first token | Per model, 15–20 s | Failed, credit released (no second call) |
 | Stream idle timeout | Gap between tokens once streaming | 30 s | Failed, credit released |
 | Total generation timeout | Slot acquired until the call ends | 150 s | Failed, credit released |
@@ -1515,8 +1695,9 @@ flowchart TD
 | Queue `retry_after` | When the database queue may hand a reserved job out again | 240 s | Re-delivery, which finds the generation claimed or final and exits |
 | Output token limit | Gemini's `maxOutputTokens` (developer config) | Per model | Incomplete, partial text shown, credit released |
 | Watchdog | No heartbeat from the worker | 60 s, checked every 30 s | Failed, credit released, lease freed |
+| Cancel detection (worker) | Time from a committed cancel until the worker notices it (D-028) | About 1 s while waiting for the first token (one primary-key status read per second); while streaming, the next chunk-flush transaction (about 250 ms), which is itself the check: no separate status query per chunk (D-028 final) \[Starting value; mechanism verified in Stage C, G.3\] | The worker aborts that one HTTP stream, stores nothing more, frees its lease and takes the next job. Nothing is stored or forwarded after the cancel even if detection is late, because the accept and every flush are conditional on the status |
 
-A queue expiry is recommended: without it, a user could wait for many minutes behind a provider outage while watching only a logo, with no feedback because queue status is never shown. **\[Confirmed: evaluate; Recommended: yes\]**
+A queue expiry is recommended: without it, a user could wait for many minutes behind a provider outage while watching only a logo and "Waiting…", with no feedback because queue position and wait time are never shown. **\[Confirmed: evaluate; Recommended: yes\]**
 
 ### C5.1 Exactly one Gemini call: execution guarantees
 
@@ -1527,7 +1708,11 @@ A database queue delivers each job **at least once**, and no queue can make an e
 | Normal run | queued → claimed → call marker → one call → final state | 1 |
 | Waiting for a slot, cooldown or rate limit | The job is released every 2 s until the queue-wait deadline; no claim, no call | 0 while waiting |
 | Duplicate delivery while the first run is active (e.g. after `retry_after`) | The second delivery finds `processing` or `streaming` and exits | 1 |
-| Two workers pick up the job at once | Only one `UPDATE … WHERE status = 'queued'` changes a row; the other exits | 1 |
+| Two workers pick up the job at once (with 2 generation workers since v0.8, D-023, a re-delivery can reach the other worker) | Only one `UPDATE … WHERE status = 'queued'` changes a row; the other exits | 1 |
+| The user cancels at the moment a worker claims (D-028) | Both are conditional updates on the row; if the cancel wins, the claim changes no row and the job exits; if the claim wins, the cancel finds `processing` and cancels with the credit released, and the worker sees it before opening the HTTP request or aborts it | 0 or 1 |
+| Cancel while processing (call sent, no output accepted yet, D-028) | Credit released; the worker notices within about 1 s and aborts the HTTP stream; never a second call | 1 |
+| Cancel and the first output chunk at the same moment (D-028 final) | The generation row lock decides (B2.1 step 10, linearization point): **simultaneous → the first-chunk acceptance wins** (accept granted the lock first, also while the cancel is still taking its user and wallet locks) → output received, so Case 2 (409 `output_started`, confirmation, charge only with `accept_charge`); only a cancel already holding the generation lock is processed first → the accept writes nothing, the delta is discarded, credit released. ~~cancel first wins the race~~ superseded | 1 |
+| Confirmed cancel while streaming (D-028) | Credit charged; later deltas are discarded because every flush requires `status = 'streaming'` and the claim token; the stream is aborted | 1 |
 | Job timeout, or worker killed mid-call (crash, out of memory, forced restart) | The heartbeat stops; the watchdog marks the generation Failed, releases the credit and frees the lease; any later delivery finds `failed` and exits | at most 1 |
 | Crash after the claim, before the call marker | Watchdog: Failed, credit released. It is not re-queued, because a re-queue could race a slow original worker | 0 |
 | Crash after the call marker | Whether the request reached Gemini can't be known, so the generation is Failed, the credit released, and the call is never sent again | at most 1 |
@@ -1538,13 +1723,16 @@ A database queue delivers each job **at least once**, and no queue can make an e
 - *Call marker:* `provider_call_started_at` is committed before the HTTP request is opened. Every recovery path checks it and never sends a second request once it is set.
 - *Heartbeat:* written at every chunk flush and at least every 10 s while waiting for the first token. The longest silent stretch (first-token timeout 15–20 s, stream idle timeout 30 s) is below the 60 s watchdog limit, so a live worker is never declared dead.
 - *No hidden retries:* the HTTP client for Gemini is configured with no automatic retries, and there is no retry middleware on the job.
-- *Finalise is conditional:* the finalise transaction locks the generation row and commits only if it is still `streaming` with this run's `claim_token`; otherwise it writes nothing (this also covers deletion mid-stream, B1.4).
+- *Finalise is conditional:* the finalise transaction locks the generation row and commits only if it is still `streaming` with this run's `claim_token`; otherwise it writes nothing (this also covers deletion mid-stream, B1.4, and a cancel, B2.1 step 10).
+- *Cancelling a running generation* **\[Confirmed v0.8: D-028; mechanism Technical decision D-028\]:** a cancel stops only that generation's work. The worker process is never killed, signalled or restarted for a cancel (no `queue:restart`, no process kill): the job closes the Gemini HTTP stream with the HTTP client's own abort mechanism, writes nothing more, deletes its lease and returns normally, so the same worker takes the next job. *Detection without Redis (database only)* **\[Confirmed v0.8: D-028 final\]:** the worker reads the generation status from MySQL (one primary-key read) right before opening the request and about once per second while waiting for Gemini's first chunk; if it finds `cancelled` it stops waiting and closes only that generation's HTTP stream. Waiting for the first chunk therefore needs a stream read that returns at least every second (a short read timeout or a progress callback) instead of blocking for the whole first-token timeout. After chunks begin there is **no separate status SELECT per chunk**: the cancel check rides on the existing accept and chunk-flush transactions (the HLD batches flushes about every 250 ms or 200 characters, so the check runs once per flush), each a short transaction that locks the generation row and writes only while it is `streaming` with this run's claim token (equivalently `UPDATE … WHERE id = ? AND status = 'streaming' AND claim_token = ?` with an affected-rows check). Zero rows → cancelled (or failed by the watchdog): discard the buffered text and stop. No database lock is ever held while waiting on Gemini network I/O. The database is the source of truth; even a late detection never stores, forwards or charges anything after the cancel. *Best-effort provider abort:* closing the connection does not guarantee that Gemini stops generating or counting tokens at once, and it is not claimed to; any provider token cost already incurred or still incurred is borne by the website. The attempt is recorded in `generation_attempts` with outcome `cancelled` (token counts may be unknown). The exact abort mechanism for Gemini's stream in PHP is verified in Stage C (G.3). A cancelled generation is never called again, so at most one Gemini call per generation still holds.
 
 **Limitations, stated honestly:** at-most-once means a crash can turn a request into Failed even if Gemini finished it; the user sees "technical problem, no credit used" and may press Generate again, which is a new request. Gemini may count a call that the app records as Failed against the free-tier quota. The queue settings above only make duplicate deliveries rare; the guarantee itself comes from the claim and the call marker on the `generations` row, which is the single source of truth.
 
 ## C6. SSE streaming architecture
 
 The queue worker and the SSE request are different processes, so they meet in a MySQL table: the worker appends numbered chunks in small batches, and the SSE endpoint polls for chunks newer than the last one it sent. **\[Recommended; satisfies the no-Redis, no-WebSocket constraints\]** Waiting and streaming are separate concerns: while a generation is queued, the browser polls a tiny status endpoint and holds no SSE connection; it opens the stream only once the worker has claimed the generation. **\[Technical decision v0.7: F-03\]**
+
+Two connections are involved and they are independent: **worker ↔ Gemini** (decides the outcome) and **browser ↔ server** (only shows it). A broken browser connection ends at most one PHP-FPM request; it never touches the generation row, its credit or the worker. **\[Confirmed v0.8: D-021\]**
 
 ```mermaid
 sequenceDiagram
@@ -1557,12 +1745,12 @@ sequenceDiagram
   loop while queued, every 2 s
     B->>W: GET /generations/{id}/status
     W->>DB: SELECT status by id and owner
-    W-->>B: {status: queued}; logo keeps animating
+    W-->>B: {status: queued}; logo and "Waiting…"
   end
   Q->>DB: claim (processing) and call marker
   B->>W: GET /generations/{id}/status
   W-->>B: {status: processing}
-  B->>S: GET /generations/{id}/stream (Last-Event-ID: n only on reconnect)
+  B->>S: GET /generations/{id}/stream (last event id n: 0 on first open and after a refresh)
   S->>S: auth + owner check; still queued? send event: queued and close, browser resumes polling
   loop every 300–500 ms
     S->>DB: SELECT seq > n ORDER BY seq
@@ -1572,31 +1760,143 @@ sequenceDiagram
   Q->>Q: buffer deltas
   Q->>DB: INSERT chunk (seq+1) every ~250 ms or ~200 chars
   Q->>DB: INSERT 'done' (or 'incomplete' / 'error') event
-  S-->>B: event: done {content_id}
+  S-->>B: event: done {content_id, content_html}
   S->>S: close stream
   B->>B: EventSource.close(), no reconnect after a final event
+  B->>W: POST /generations/{id}/acknowledge
 ```
 
 | Concern | Design |
 | --- | --- |
-| Queued status (no SSE) | GET /generations/{id}/status returns a few bytes ({status}) from the web pool, owner-checked (404 for anyone else), throttled to 60 requests per minute per user \[Starting value\]. The page polls it every 2 s \[Starting value\] while the generation is queued, stops when it becomes processing and then opens the stream, or shows the expiry or cancel result. Each poll is one primary-key read. Polling and reconnecting only read an existing generation id; they never POST, so they can never start a second generation \[Technical decision v0.7: F-03\] |
-| Storage / transport | `generation_stream_chunks` rows: (generation\_id, seq) primary key, event type (`chunk`, `done`, `incomplete`, `error`), text payload. They exist only to carry the stream to the browser, never as a store of results |
-| Chunk handling | Worker buffers tokens and flushes every \~250 ms or \~200 characters \[Starting values\]. Every piece of text Gemini sends is written; nothing is dropped or trimmed |
-| Event ordering | `seq` is assigned by the single worker that owns the generation, strictly increasing; SSE reads `ORDER BY seq` |
-| Reconnection | Each SSE event carries `id: seq`. EventSource resends `Last-Event-ID` after a network blip and the endpoint continues from there, while the user stays on the page. The server sends `retry: 2000` |
-| Duplicate prevention | The client also tracks the last seq it applied and ignores anything ≤ it. Worker writes are idempotent per (generation\_id, seq) |
-| Authorization | Session cookie (same origin). The endpoint loads the generation and checks `user_id`; everyone else, admins included, gets 404 **\[G-9\]** |
-| Connection length | Each SSE request ends itself after \~60 s \[Starting value\] with a `reconnect` hint; the browser reconnects with `Last-Event-ID` |
+| Queued status (no SSE) | GET /generations/{id}/status returns a few bytes from the web pool (C6.5), owner-checked (404 for anyone else). The Output Box polls it every 2 s \[Starting value\] while its generation is queued, stops when it becomes processing and then opens the stream, or shows the expiry or cancel result. Each poll is one primary-key read. Polling and reconnecting only read an existing generation id; they never POST, so they can never start a second generation \[Technical decision v0.7: F-03\]. Its rate limit is the separate tracking limiter (C6.5), not the 6/min generation limit \[v0.8: D-026\] |
+| Storage / transport | `generation_stream_chunks` rows: (generation\_id, seq) primary key, event type, text payload. They are **temporary stream-event storage** that carries the stream to the browser and allows replay after a reconnect or refresh (C6.2). They are never a store of results, never content and never Content History: completed output lives only in `contents` **\[Confirmed v0.8: D-025\]** |
+| Event types | *Stored and replayable:* `chunk` {text}, `done` {content\_id} (the endpoint adds `content_html` from `contents` when it sends it, so the editor needs no second request), `incomplete` {reason: `max_tokens`}, `error` {code, message}, `cancelled` {credit: `released` or `charged`} (written by the cancel transaction, D-028). *Sent but not stored:* `queued` (stream opened too early; the page goes back to polling), `reconnect` (connection-length hint, below) and `: ping` comments. There is **no snapshot event**: earlier text is only ever re-sent as its original events (C6.2) **\[Confirmed v0.8: D-025\]** |
+| Chunk handling | Worker buffers tokens and flushes every \~250 ms or \~200 characters \[Starting values\]. Every piece of text Gemini sends is written while the generation is active; nothing is dropped or trimmed. The first flush is the accept transition (`processing → streaming`, B2.1 step 10); every flush is a short transaction that locks the generation row and writes only while it is `streaming` with this run's claim token, so nothing is stored after a cancel. That flush transaction is the worker's cancel check while streaming; there is no extra status query per chunk \[Technical decision D-028; D-028 final\] |
+| Event ordering | `seq` is assigned by the single worker that owns the generation, strictly increasing; the cancel transaction appends its final `cancelled` event as the next `seq` under the same row lock (D-028); SSE reads `ORDER BY seq` |
+| Reconnection | Each SSE event carries `id: seq`. The endpoint resumes after the last event id it is given, taken from the `Last-Event-ID` header or the `?last_event_id=` query parameter, whichever is larger. The page controls reconnects itself: on a stream error it closes the EventSource (stopping the browser's own retry) and reopens it on the C6.1 schedule with `?last_event_id=` set to the last seq it applied, because a newly created EventSource cannot send the `Last-Event-ID` header. The server still sends `retry: 2000` for browsers that retry on their own \[Technical decision v0.8: D-021\] |
+| Duplicate prevention | The client tracks the last seq it applied per generation and ignores anything ≤ it. Worker writes are idempotent per (generation\_id, seq). After a refresh the page starts again from 0 and receives a full replay (C6.2) |
+| Authorization | Session cookie (same origin). The status, stream and acknowledge endpoints load the generation and check `user_id`; everyone else, admins included, gets 404 **\[G-9\]** |
+| Connection length | Each SSE request ends itself after \~60 s \[Starting value\] with a `reconnect` event; the page reopens the stream at once with `?last_event_id=`. This rollover is **not** a lost connection and starts no deadline |
 | Keep-alive | A comment line (`: ping`) every 15 s keeps proxies from closing idle streams while waiting for the first token (queued generations hold no stream) |
 | Nginx / PHP | Location block for the stream route with `fastcgi_buffering off`, header `X-Accel-Buffering: no`, `fastcgi_read_timeout` > 60 s; no output compression; session closed early (`session_write_close`) |
-| Separate FPM pool | An `sse` pool with `pm = ondemand`, `pm.max_children = 3` \[Starting value for 1 GB\]. Because queued generations hold no stream and the single generation worker runs one generation at a time, normally only one stream is open; the spare processes cover reconnect overlap and a possible second worker |
+| Separate FPM pool | An `sse` pool with `pm = ondemand`, `pm.max_children = 3` \[Starting value for 1 GB\]. With two generation workers at most two generations stream at the same time; queued and background generations hold no stream (C6.4), so normally at most two streams are open, and the third process covers reconnect overlap and short replays after a refresh \[v0.8: D-023\] |
 | Completed | `done` {content\_id} is written in the same transaction that saves the content and finalises the credit |
-| Incomplete | `incomplete` {reason: `max_tokens`} is written with the status change and credit release. The browser keeps the text it already received, read-only, with the notice and **Copy** / **New generation** buttons. It lives only in that page's memory **\[Confirmed v0.4: G-33.1, G-33.2\]** |
-| Failed | `error` {code, message} is written with the credit release. The browser **clears** any streamed text and shows the technical failure message **\[Confirmed v0.4: G-33.3\]** |
-| Navigate away and back | `/generate` and `/dashboard` receive only an **active** generation (to reconnect) or the latest **Completed** one. An Incomplete or Failed generation that ended while the user was away is never replayed; the page shows a short info toast instead **\[Confirmed v0.4: G-33.2\]** |
-| Cleanup | Chunks are deleted 10 minutes after the generation ends \[Starting value\]. The stream endpoint replays chunks of an ended generation only to a reconnect that carries Last-Event-ID within that window, and only the chunks after that id, which covers a network drop near the end of a stream. A request without Last-Event-ID for an ended Incomplete or Failed generation receives only its final event and no text, and page loads never ask for one (navigate-away rule), so the server never acts as a store for partial text \[Technical decision v0.7: F-09\] |
+| Cancelled | `cancelled` {credit} is written in the cancel transaction; the stream sends it and closes. The page that cancelled already has the result from the cancel response; any text it received stays in the current view, is not saved and is not restored after a refresh **\[Confirmed v0.8: D-028; event Technical decision D-028\]** |
+| Incomplete | `incomplete` {reason: `max_tokens`} is written with the status change and credit release. The browser keeps the text it already received, read-only, with the notice and **Copy** / **New generation** buttons. It lives only in that page view and is not restored after a refresh **\[Confirmed v0.4: G-33.1, G-33.2; v0.8: D-025\]** |
+| Failed | `error` {code, message} is written with the credit release. The browser **keeps** any text it already received under the technical failure message; the text is not saved and not restored after a refresh **\[Confirmed v0.8: D-025, replaces G-33.3\]** |
+| Navigate away and back, refresh | The page receives the tracked generations and the Output Box owner (C6.3) and restores the owner as described in A6 U2 **\[Confirmed v0.8: D-024, D-025, replaces the v0.4 rule\]** |
+| Cleanup | Replay window and purge in C6.2 **\[Confirmed v0.8: D-025, replaces F-09\]** |
 
 **Why DB polling rather than files:** writing chunks to a local file would avoid DB writes, but it ties the design to one server and needs its own locking and cleanup. At MVP volumes (a few concurrent streams), a few small DB reads per second per stream is cheap. If load grows, the same interface can switch to Redis pub/sub later without changing the browser. \[Recommended\]
+
+### C6.1 Browser connection states and the 60-second deadline
+
+The browser connection state belongs to the page only. It is never stored on the generation, never sent to the server and never changes the generation's status or credit. **\[Confirmed v0.8: D-021\]**
+
+```mermaid
+stateDiagram-v2
+  state "Connection Lost" as Lost
+  [*] --> Connected: status or stream answered
+  Connected --> Reconnecting: a request fails or the stream drops without a final event (loss time saved)
+  Reconnecting --> Connected: an attempt succeeds (loss time cleared, missing events replayed)
+  Reconnecting --> Lost: 60 s after the loss time, no attempt succeeded
+  Lost --> Connected: a later background check succeeds
+  Connected --> [*]: final outcome received
+```
+
+- *What counts as a lost connection* \[Technical decision v0.8\]: a network error, a request that takes longer than 10 s \[Starting value\], HTTP 5xx, HTTP 429 from the tracking limiter, or a stream that closes without a final event or a `reconnect` hint. Not a lost connection: the 60 s `reconnect` rollover, leaving the page, HTTP 401/419 (the session ended: the normal login redirect applies) and HTTP 404 (the generation no longer exists for this user: tracking stops and the Output Box is cleared).
+- *Loss time:* the moment of the first failed request for that generation. It is saved per generation id in the tab's `sessionStorage`, so a refresh in the same tab continues the same deadline, and it is cleared after a successful attempt or once the final outcome is known. If storage is unavailable, it is kept in memory only, and a refresh then restarts the deadline (accepted limitation). `sessionStorage` is used rather than `localStorage` because the deadline describes this tab's connection; another tab has its own connection. \[Technical decision v0.8\]
+- *Attempt schedule:* attempts are made at loss time + 2, 6, 14, 30 and 60 s, which are the approved waits of 2 → 4 → 8 → 16 → 30 s. Because the times are anchored to the loss time, a refresh simply makes one attempt when the page loads and then continues with the next remaining time. An attempt is one status check; if the generation is processing or streaming and its Output Box is on screen, a successful check is followed by reopening the stream with `?last_event_id=`. The same schedule is used whether the loss happened while queued (status polling) or while streaming; the separate 1 / 2 / 4 s status retries proposed earlier are folded into it. \[Confirmed v0.8: D-021; anchoring Technical decision v0.8\]
+- *Deadline:* when the loss time + 60 s passes without a successful attempt, the page shows Connection Lost at once: the text already received stays, the message "We lost the connection to this generation. If it finishes, you'll find it in your Content History." is shown, and Generate and Cancel **stay disabled**, because the generation may still be running (A6 U2). **\[Confirmed v0.8: D-028, replaces "Generate is enabled" at the deadline\]** An attempt still in flight at that moment that then succeeds simply reconnects.
+- *After the deadline:* the page keeps checking the generation's status every 30 s \[Starting value\] (status only, no stream) until a check succeeds, the generation ends, the page is closed or the generation is no longer tracked. Besides the 30 s timer, the page checks at once when the browser reports it is online again (`online` event) or the tab becomes visible again \[Technical decision D-028\]. On success: still active → the stream reopens if the Output Box is on screen, and Cancel is available again; ended → the final outcome is shown in the panel and Generate is enabled again. On pages without an Output Box the outcome is handled in the background (C6.4).
+- *Never:* a lost connection or exhausted attempts never mark the generation Failed, never cancel or stop it, never release or charge credit, never clear the received text and never send a new `POST /generations`. While the connection is lost Cancel is disabled; it becomes available only after a status check or stream reconnect has succeeded (D-028). Only a final status from the server (`error` event or a `failed` status) means Failed. **\[Confirmed v0.8: D-021\]**
+
+### C6.2 Stream-event replay and retention
+
+`generation_stream_chunks` holds every event of a generation, in `seq` order, for two purposes only: delivering the stream, and replaying it after a reconnect or a refresh without creating another generation. It is not the same as saving content: only a Completed generation creates a `contents` row (B4.1). **\[Confirmed v0.8: D-025\]**
+
+- *Retention:* while a generation is active, all its events are available. After it ends, its events stay replayable for **10 minutes from `ended_at`** \[Starting value\]. The stream endpoint enforces the window from `ended_at` itself, so it does not depend on when rows are physically deleted. The scheduled purge (every 10 minutes, in batches) deletes the events of generations whose `ended_at` is more than 10 minutes old. Deleting the content (B4.3) or the account (B1.4) deletes the events at once.
+- *After the window* only replay availability has ended. The generation keeps its real final status; a Completed generation's output stays available in Content History, and Failed or Incomplete partial text no longer exists anywhere. Replay expiry is not a generation status (B2.1). **\[Confirmed v0.8: D-025\]**
+- *What the stream endpoint sends* \[Technical decision v0.8 for the mechanics\]:
+
+| Generation when the stream is requested | Last event id 0 (first open, refresh, navigating back) | Last event id n ≥ 1 (reconnect within the same page view) |
+| --- | --- | --- |
+| Queued | `queued`, then close (page polls status) | Same |
+| Processing or streaming | **Every stored event from seq 1 in order**, then live events | Events with seq > n, then live events |
+| Completed, inside the window | Every stored event from seq 1, ending with `done` | Events with seq > n, ending with `done` |
+| Completed, after the window | Only `done` {content\_id, content\_html}, built from the `generations` and `contents` rows | Same |
+| Failed or Incomplete, inside the window | **Only the final event, no text** (partial text is never restored after a refresh) | Events with seq > n, then the final event (the page already shows the earlier part) |
+| Failed or Incomplete, after the window | Only the final event, built from the `generations` row | Same (the page keeps the text it already has) |
+| Cancelled | Only the final `cancelled` event, no text (cancelled partial text is never restored, D-028) | Same |
+| Expired | Closes at once; the page uses the status endpoint | Same |
+
+Two different things happen after a refresh, and they must not be confused **\[Confirmed v0.8: D-025, D-027 Q6; replaces the v0.8 draft's "about 2 s" browser pacing\]**:
+
+- **Stream replay (server):** retrieving the previously stored events and sending them to the browser.
+- **Typing effect (browser):** showing text that the page has already received progressively in the Output Box.
+
+*Stream replay: immediate, ordered, no artificial delay* **\[Confirmed v0.8: D-027 Q6\]:**
+
+- The endpoint reads the stored events with `seq` greater than the last event id it was given (0 after a refresh) **in one ordered read** (in batches of a few hundred rows for a very long output \[Technical decision v0.8\]) and writes each one at once as its own SSE event with its original `id: seq` and type, flushing as it goes. It **never waits between replayed events**: no sleep, no 2-second gap, no pacing of any kind on the server. This also holds the `sse` process for as short a time as possible.
+- Sequence and order are preserved exactly; no event is merged, split, rewritten or summarised, and no event ever contains the whole earlier text (there is no snapshot event).
+- When the stored backlog has been sent, the same request continues with the normal live loop (C6: poll every 300–500 ms for `seq > last sent`), so events written after the replay started follow without a gap or a duplicate. If the generation ends meanwhile, its final event is sent like any other.
+
+*Typing effect: progressive display in the Output Box* **\[Confirmed v0.8: D-027 Q6; timing values Technical decision v0.8, Starting values\]:**
+
+- *One reveal buffer per Output Box record.* Every applied event (replayed or live) appends its text, in `seq` order and after the duplicate check (`seq` ≤ last applied is ignored), to the record's **received text**. The panel displays only the part up to a **reveal cursor**, which only moves forward. Replayed and live text use the same buffer and the same path, so new events that arrive while the replayed text is still being typed simply wait behind it: nothing is lost, duplicated, reordered or mixed, and the change from replay to live is seamless.
+- *Speed.* Each animation frame (`requestAnimationFrame`) moves the cursor by at least the base speed of about **250 characters per second** (about 4 per frame at 60 fps), and faster when needed so that the current backlog is cleared within a catch-up limit: **3 s for the backlog restored after a refresh or navigation back**, and **0.5 s during live streaming** (live text never lags more than about half a second behind what was received). A short replay therefore types out at the base speed; a long one speeds up and still finishes within about 3 s. Text is revealed whole characters at a time (never splitting a Burmese or emoji code point) and the formatted Markdown is rendered from the revealed part.
+- *No delay of the data.* The animation only affects what is drawn. Status, `lastSeq`, the received text, acknowledgement, credit display and the Generate-button rules always follow the events as they arrive, never the cursor.
+- *Final outcome.* When the final event (`done`, `incomplete` or `error`) has been applied, the panel keeps typing until the cursor reaches the end of the received text, then switches to the final view: Completed loads the editor with the server's `content_html` and shows "Saved to your Content History."; Incomplete, Failed and Cancelled show their notice under the fully revealed partial text, with **Copy** copying the full received text (Cancelled: D-028).
+- *Where it applies.* The live stream of the Output Box generation; the replay of a processing or streaming owner after a refresh or navigation back; and the in-view partial text of a generation that then ends Failed, Incomplete or Cancelled. It does **not** apply to a Completed owner loaded after a refresh (saved content, shown at once in the editor), to Failed, Incomplete or Cancelled owners after a refresh (nothing is restored), or to background generations (no text in the browser).
+- *Reduced motion.* When the user's system asks for reduced motion (`prefers-reduced-motion: reduce`), the typing effect is turned off: each event's text is shown as soon as it is applied, so a restored backlog appears at once. This is an accessibility exception to "progressively", not a different data path.
+- *Hidden tab.* Browsers pause animation frames in a hidden tab; the cursor waits and, when the tab is visible again, the backlog is cleared within the catch-up limit.
+- *Screen readers.* The text region is marked busy while typing and is not announced character by character; the final status line is announced once.
+- *Starting a new generation* (possible only after the previous one has ended, D-028) drops the old record's buffer and cursor (C6.3); an older generation's text is never typed into a newer generation's panel.
+- *Trade-off:* a long restored output takes up to about 3 s to finish typing instead of appearing at once, and the same events are read again from MySQL on every refresh. In return there is one rendering path and one event format, so the sequence and duplicate rules stay unchanged; the server is never slowed down by the animation.
+
+### C6.3 Page data and Output Box ownership
+
+The frontend keeps generation records by id in the app-level tracker (the user's active generation and unacknowledged outcomes), never a single page-local `activeGeneration`. **\[Confirmed v0.8: D-024; simplified by D-028\]** Field names below are **\[Technical decision v0.8\]** prop contracts for Stage D; the A5.3 preview still uses the v0.7 shape (`activeGeneration`, `lastCompleted`, `lastDidNotComplete`) until its rework.
+
+- *Shared prop on every page for a logged-in user* (`generationTracking`, from the Inertia shared data): `active`, the user's active generation (at most one, D-028) as `{id, status, created_at}` or null, and `notices`, final outcomes not yet acknowledged that ended in the last 24 hours \[Starting value\] as `{id, status, ended_at, content_id}`. It contains no prompt and no text. One indexed query per page load.
+- *Generate and Dashboard page props:* `outputOwner`, the user's **newest generation** (`{id, status, created_at, ended_at, replay_available}` or null), and `ownerContent`, its content when the owner is Completed and the content still exists.
+- *Owner rule:* the newest generation owns the Output Box; ownership only moves forward. With one active generation per user (D-028) this means: an active generation is always the owner (also after a lost connection, after the 60-second deadline and after a refresh, when its text is replayed); a new generation can become the owner only after the previous one has ended; an owner that ended Failed, Incomplete or Cancelled leaves the panel empty after a refresh.
+- *In the open page:* the owner is the generation this page started most recently, or the `outputOwner` it loaded with. Each tracker record has its own id, sequence counter and session token, and events are only ever applied to the record they belong to. Starting a new generation (only after the previous one ended) drops the previous record's text buffer in the browser.
+- *Several tabs:* the limit is per user, so a generation started in another tab blocks Generate here too. This tab learns about it from the `generationTracking` prop at its next page visit, or from the HTTP 409 `generation_active` answer (which carries the active generation's id) if the user presses Generate; the tracker then adds it, it becomes this tab's Output Box owner (it is the newest generation) and it is restored as after a refresh. \[Technical decision D-028\]
+- *Leaving the page* (Inertia navigation) closes the Output Box's stream; the tracker keeps following the generation by status. Coming back is handled like a refresh: the owner is restored from the server, a processing owner by full replay. Leaving is not a lost connection and starts no deadline.
+
+### C6.4 Background tracking and notifications
+
+**\[Confirmed v0.8: D-024; mechanism Technical decision v0.8\]**
+
+- *Where:* the app-level tracker (C1) runs at the app root, so it exists on every page a logged-in user sees, survives Inertia navigation and merges the `generationTracking` shared prop on every visit.
+- *How background generations are followed:* by status checks only, every 10 s while the tab is visible and every 30 s while it is hidden \[Starting values\]. They hold no stream and no text.
+- *Acknowledge, then toast:* when a background generation reaches a final status, or when `notices` lists one, the tracker first calls `POST /generations/{id}/acknowledge`. The server sets `outcome_acknowledged_at` with `UPDATE … WHERE outcome_acknowledged_at IS NULL` and answers `{first: true}` only to the request that changed the row. The toast is shown only on `first: true`, so each outcome is announced once across tabs, devices and later visits. If the call fails, it is retried with the C6.1 schedule, so a toast may come late but never twice.
+- *Shown in the panel = acknowledged silently:* when the Output Box shows a final outcome (or a Cancel the user pressed), the page acknowledges it without a toast.
+- *Closed browser or navigation away:* the worker finishes regardless. On the next page load `notices` lists every unacknowledged outcome of the last 24 hours, and the same acknowledge-then-toast step runs. Older unacknowledged outcomes are not announced; completed ones are still in Content History.
+- *Toasts* **\[Confirmed v0.8: D-027 Q3\]:** one per outcome, with the texts of the A6 U2 message table: Completed (success, with an **Open** action to `/content/{id}`), Failed (error), Incomplete (warning) and Expired (warning, Queue Wait Expiry). They replace the shared v0.4 text "Your last generation didn't complete. No credit was used.", so a queue expiry is never reported as a failure and a failure never as a connection problem. Cancelled produces no toast (acknowledged when the cancel is made, B2.1 step 10). The same toasts are used for an owner outcome that ended while the page was closed and was never shown (A6 U2 "Navigating away and back").
+- *No Cancel for background generations* **\[Technical decision v0.8, kept by D-028\]:** a background record (the user's active generation while the user is on a page without an Output Box) has no visible surface apart from toasts, so Cancel is offered only in the Output Box (Generate page or Dashboard Quick Generate). The cancel endpoint accepts any active generation of the owner, so a later UI can add a Cancel action without backend changes.
+- *Isolation:* a background toast never changes the Output Box. A background Completed generation is saved to Content History with its original prompt by the worker, exactly like any other (B4.1). On the Dashboard, a background completion triggers an Inertia partial reload of the stats and Recent Content.
+- *Privacy:* the acknowledge endpoint is owner-only (404 for others, admins included, G-9), and notices carry no prompt or text.
+- *Trade-off:* one extra column, one small write per finished generation and one small query per page load, in exchange for exactly-once notices that also work after the browser was closed. Without the server-side acknowledgement, two tabs or devices would both show the toast, and a closed browser would miss it.
+
+### C6.5 Status checks and load
+
+Status checks are not AI generation requests. They never count against the 6/min generation limit, which stays on `POST /generations` only. **\[Confirmed v0.8: D-026\]**
+
+- *Response:* `{id, status, ended_at, replay_available, content_id, failure_code}`, a few dozen bytes from one primary-key read with the owner check. It never contains output text, so polling is cheap; text travels only through the stream.
+- *Polling plan* \[Starting values\]:
+
+| Situation | Requests |
+| --- | --- |
+| Output Box generation queued | Status every 2 s |
+| Output Box generation processing or streaming | No polling; the stream carries everything |
+| Reconnecting | The C6.1 attempts only (5 in 60 s) |
+| Connection Lost after the deadline | Status every 30 s |
+| Background generation | Status every 10 s (tab visible) or 30 s (tab hidden) |
+
+- *Separate tracking limiter:* `GET /generations/{id}/status`, opening the stream, `POST /generations/{id}/acknowledge` and `POST /generations/{id}/cancel` share one limiter keyed by user id, **120 requests per minute** \[Starting value\] (replaces the v0.7 60/min status limit). A tab with a queued owner makes about 30 status requests a minute and two such tabs about 60 (one active generation per user, D-028), so normal use stays well below it, while a runaway script is still stopped. A 429 is treated as a connection problem: the page waits for `Retry-After` and the C6.1 rules apply, never Failed.
+- *Why this approach:* it reuses the v0.7 status endpoint unchanged, only the visible generation polls fast, and two generations polling every 2 s (the 60/min collision found in the 2026-11-27 audit) no longer happens. *Trade-off:* one request per generation per tick. If measurements show too many requests, a batched `GET /generations/status?ids=` for all tracked ids is the upgrade path with the same response shape.
 
 ## C7. Auth, caching, integrations, security, logging and deployment
 
@@ -1636,7 +1936,7 @@ sequenceDiagram
 ### C7.4 Security architecture
 
 - **Never trust the client** for balance, prices, role, or generation state; all computed on the server. **\[Confirmed\]**
-- **Rate limits \[Starting values\]:** login 5/min per email+IP; register 3/hour per IP; forgot password 3/hour per email; verification resend 1/min; contact form 3/10 min per IP; generation 6/min per user; checkout 5/min per user.
+- **Rate limits \[Starting values\]:** login 5/min per email+IP; register 3/hour per IP; forgot password 3/hour per email; verification resend 1/min; contact form 3/10 min per IP; generation 6/min per user (`POST /generations` only); generation tracking (status, stream opens, acknowledge, cancel) 120/min per user, a separate limiter (C6.5, v0.8); checkout 5/min per user.
 - **Idempotency:** `client_request_id` on generation; unique reservation per generation; unique ledger references; Stripe event table; Stripe idempotency keys on session creation.
 - **XSS:** AI output and edited HTML are sanitised server-side with HTMLPurifier (allow-list) before storage; streamed Markdown is sanitised with DOMPurify in the browser; a Content-Security-Policy header limits scripts to the app's own origin and Stripe.
 - **CSRF:** standard Laravel protection for all Inertia forms; only the Stripe webhook is exempt, and it is verified with the webhook signing secret. **\[Confirmed\]**
@@ -1665,7 +1965,7 @@ flowchart TB
   DNS[Custom domain DNS] --> NG[Nginx :443, 1 worker, Let's Encrypt via Certbot auto-renew]
   NG --> WEB[PHP-FPM 'web' pool, ondemand, max 4]
   NG --> SSE[PHP-FPM 'sse' pool, ondemand, max 3]
-  SUP[Supervisor] --> QW[queue:work generations × 1]
+  SUP[Supervisor] --> QW[queue:work generations × 2]
   SUP --> QD[queue:work default × 1]
   CRON[cron * * * * *] --> SCH[artisan schedule:run]
   WEB --> MY[(MySQL 8, 128 MB buffer pool)]
@@ -1685,10 +1985,26 @@ flowchart TB
 | PHP-FPM `web` pool | `pm = ondemand`, `pm.max_children = 4`, `pm.process_idle_timeout = 10s`, `pm.max_requests = 300`, `memory_limit = 128M` | 0–200 MB (≈ 40–50 MB per active child) |
 | PHP-FPM `sse` pool | `pm = ondemand`, `pm.max_children = 3`, `request_terminate_timeout = 75s` | 0–120 MB |
 | OPcache | `opcache.memory_consumption = 64`, `opcache.validate_timestamps = 0` (reset on deploy) | \~64 MB shared |
-| Queue workers | 1 × generations + 1 × default, `memory_limit = 128M`, recycled by `--max-jobs` / `--max-time` | 100–140 MB |
-| **Peak total** |  | **\~850–1,000 MB** |
+| Queue workers | 2 × generations + 1 × default (v0.8: D-023), `memory_limit = 128M`, recycled by `--max-jobs` / `--max-time` | 150–210 MB (≈ 50–70 MB each) |
+| **Peak total** |  | **\~900–1,070 MB** |
 
-This is close to 1 GB at peak, so a **1 GB swap file** (`vm.swappiness = 10`) is recommended as a safety net against the out-of-memory killer, not as working memory. No Redis, no Inertia SSR Node process and no headless browser run on this server. \[Recommended\]
+This is close to or slightly above 1 GB at peak, so a **1 GB swap file** (`vm.swappiness = 10`) is recommended as a safety net against the out-of-memory killer, not as working memory. No Redis, no Inertia SSR Node process and no headless browser run on this server. \[Recommended\] The second generation worker adds about 50–70 MB; whether the 1 GB droplet is enough with it must be measured under load. If free memory stays below \~150 MB, the first step is lowering the `web` pool to `pm.max_children = 3`; a larger droplet is the owner's decision (D-017).
+
+**Two workers on 1 GB: configured, verified only by measurement** **\[Confirmed v0.8: D-027 Q5\]**
+
+- The owner chose **2 generation workers on the current 1 GB droplet**. The configuration allowing it is not proof that the server can carry it: until RAM, CPU and swap have been measured under load, two workers count as *configured, not verified*.
+- *What to measure* during testing, with two generations streaming at the same time plus normal page views (C9 load test): `free -m` (used, available, swap used), swap activity (`vmstat 5`: `si` / `so`), CPU (`htop`, load average), out-of-memory kills (`dmesg`), MySQL connection count, queue length and generation latency. Pass guide \[Starting values\]: available memory stays above \~150 MB, swap is not used continuously (no sustained `si` / `so`), no OOM kill, CPU below \~90 % except short peaks.
+- *Where:* first against a copy with the fake AI driver (C9), then a short check on the real training droplet when it exists. Anything on a real server is done or approved by the owner (D-017); Claude only prepares the commands and reads results the owner shares.
+- *If the measurements fail:* first the in-app levers (lower the `web` pool, then the `sse` pool, then worker `--max-jobs`), then report to the owner. **No server is upgraded automatically**; a larger droplet, or dropping back to one generation worker, is the owner's decision.
+- The results and their date are recorded in `docs/CURRENT_STATUS.md` and repeated in the D-016 pre-production gate.
+
+**Two generation workers: operational notes \[Confirmed v0.8: D-023; values Technical decision v0.8\]**
+
+- *Supervisor:* one program for the `generations` queue with `numprocs=2` (process names numbered), each process running `php artisan queue:work database --queue=generations --timeout=180 --max-jobs=200 --max-time=3600`, with `stopwaitsecs=200`; the `default` worker stays a separate program with one process and `--sleep=2`. This is the intended configuration only: no Supervisor or deployment file is part of the repository yet, and nothing is changed on any server (D-017).
+- *Timeouts unchanged per worker:* job 170 s, worker 180 s, `retry_after` 240 s (C5). Each worker handles one job at a time, so two workers mean at most two generations processing at once; the per-model `max_concurrency` of 2 enforces the same limit through leases.
+- *CPU (1 vCPU):* a generation worker spends most of its time waiting for Gemini; its own work is parsing deltas and writing a chunk row about every 250 ms. Two of them, plus the SSE polling of two streams, are expected to be light, but this is an estimate: measure CPU with `htop` during a test with two parallel generations (above).
+- *Database connections:* each worker holds one MySQL connection, so peak use is about web 4 + sse 3 + workers 3 + scheduler 1–2 ≈ 12, well under `max_connections = 30`.
+- *Deploys:* `queue:restart` lets both generation workers finish their current job before reloading.
 
 **MySQL 8 settings for 1 GB** (`/etc/mysql/mysql.conf.d/zz-small.cnf`):
 
@@ -1724,7 +2040,7 @@ long_query_time         = 1
 7. `php artisan migrate --force`.
 8. `php artisan optimize` (config, routes, views, events cached).
 9. `php artisan queue:restart` (workers finish their current job, then reload); reload PHP-FPM (also clears OPcache).
-10. `php artisan up`; check the home page, login, a test generation, Admin Dashboard, `supervisorctl status`, `free -m`, and the HTTPS certificate.
+10. `php artisan up`; check the home page, login, a test generation, Admin Dashboard, `supervisorctl status` (two `generations` processes and one `default`), `free -m`, and the HTTPS certificate.
 
 ### C7.7 Environment configuration (Test and Live Mode)
 
@@ -1762,28 +2078,31 @@ Tests concentrate on money, concurrency and streaming, because those are where s
 | Backend unit | Pest / PHPUnit | PromptBuilder; Gemini finish-reason mapping (STOP, MAX\_TOKENS, safety/policy reasons, OTHER, missing); outcome classification; error classification; health state machine; cooldown math; rate-window counting; TxtExporter (incl. Burmese) |
 | Backend feature | Pest + Laravel HTTP tests | Every route's auth, verification, suspension, maintenance and ownership rules; 404 for other users' content and exports |
 | Authentication | Feature tests | Register, login throttling, suspended login, Google new/existing/linking, registration disabled, password reset, Google-only user sets a password, session revocation; a successful password reset marks an unverified email verified (F-13) |
-| Account deletion | Feature tests | Password user with wrong/right password; Google-only user with matching, mismatched, cancelled and expired Google re-auth; the modal shows the balance; one forfeiture ledger row takes the balance to 0 and no earlier ledger row changes (F-Q3); deletion while queued and while streaming stops the worker at the next flush, saves no content and charges nothing (F-04); admin deletion of a user follows the same rules |
+| Account deletion | Feature tests | Password user with wrong/right password; Google-only user with matching, mismatched, cancelled and expired Google re-auth; the modal shows the balance; one forfeiture ledger row takes the balance to 0 and no earlier ledger row changes (F-Q3); deletion while queued and while streaming stops the worker at the next flush, saves no content and charges nothing (F-04), also without deadlock against a parallel finalise or cancel (v0.8, D-028); admin deletion of a user follows the same rules |
 | Email verification | Feature tests | Bonus granted exactly once (double click, parallel requests), expired link, email change keeps old email until verified |
 | **One Gemini call per request (G-30)** | Feature tests with a scripted fake driver that counts calls | Exactly one call for Completed, Incomplete and every Failed case; no second call after an error, 429, timeout, block or MAX\_TOKENS; waiting in the queue for a cooling-down model spends no call |
 | **Incomplete outcome (G-32)** | Feature + SSE tests | MAX\_TOKENS with text → status `incomplete`, all streamed text delivered, `incomplete` event, no `contents` row, reservation released, no ledger row, no retry; MAX\_TOKENS with empty text → Failed; `maxOutputTokens` taken from developer config and absent from admin/user forms |
-| Credit reservation and ledger | Feature + concurrency tests | Two parallel requests with 1 credit → only one succeeds; finalise only on Completed; release on Incomplete, Failed, cancel, expiry, watchdog; idempotent; ledger sum = balance |
+| Credit reservation and ledger | Feature + concurrency tests | Two parallel requests with 1 credit → only one succeeds; two parallel requests with enough credit → exactly one accepted, the second rejected with 409 `generation_active` before any reservation (also while the first generation's browser is disconnected, and also when the unique `active_user_id` index is the only guard); finalise only on Completed and on a confirmed cancel after output; release on Incomplete, Failed, cancel before output, expiry, watchdog, each exactly once; cancel versus claim, cancel versus Queue Wait Expiry and **cancel versus the first-chunk accept** at the same moment leave one final status and move the credit at most once (cancel granted the generation lock first → released and no chunk stored; accept first or simultaneous, including a cancel still taking its user and wallet locks → the accept wins: 409 `output_started` without the flag, charged only with `accept_charge`; D-028 final); a cancel without `accept_charge` never charges; a repeated cancel is idempotent; at most one of `generation` / `generation_cancelled` per generation; a browser connection loss alone releases nothing; a generation completed while its browser is disconnected is charged once; ledger sum = balance and `reserved` = sum of open reservations (v0.8: D-026, D-028) |
 | **Stripe Test/Live configuration (G-31)** | Feature tests with signed fixture payloads; Stripe CLI in test mode | Signature check with the configured secret; `livemode` mismatch ignored; duplicate and out-of-order events; expired sessions; refund events ignored with no changes; success redirect adds no credits; boot check rejects mismatched key prefix and mode; webhook during maintenance |
 | Gemini integration | Fake HTTP streams (`Http::fake` with streamed bodies) + manual live smoke tests against the free API | Parsing, usage metadata, retry hints, error mapping, blocked responses, thinking/output budget behaviour |
-| Streaming | Feature tests on the SSE endpoint + E2E | Ordering, Last-Event-ID resume, duplicate suppression, navigate away and back (Completed and Incomplete), `incomplete` and `error` events; replay only on a reconnect with Last-Event-ID inside the 10-minute window, and a request without it for an ended Incomplete or Failed generation returns no text (F-09) |
-| Queue fairness and concurrency | Feature tests with several fake users and one slot | Oldest first across users, one active job per user, no starvation, queue expiry |
-| Frontend components | Vitest + Vue Test Utils | useGeneration state machine (Completed / Incomplete / Failed), Incomplete notice, filters, editor toolbar, polling pause, Contact Messages widget |
+| Streaming and replay (v0.8: D-025) | Feature tests on the SSE endpoint + E2E | Ordering; resume after both the `Last-Event-ID` header and `?last_event_id=` (larger wins); duplicate suppression; a processing generation with last id 0 replays every stored event from seq 1 in order, immediately (no delay between replayed events: the whole backlog is written before the first live poll), then live events with no gap or duplicate, with no snapshot event; Failed or Incomplete with last id 0 returns only the final event and no text; with last id n ≥ 1 inside the window returns seq > n then the final event; the window is measured from `ended_at` for every final status; after the window a Completed generation returns only `done` with its content and Failed/Incomplete only the final event; content deletion removes its stream events; `done` carries `content_html`; `incomplete` and `error` events |
+| Queue fairness and concurrency (v0.8: D-023, D-028) | Feature tests with several fake users, two workers and one or two slots | At most one active generation per user (lock plus the unique `active_user_id` index; cleared by every final transition, cancel included); oldest `queued_at` first; two users' generations run in parallel on two workers; with three users the third user's job waits for a free worker (the per-user limit is not a global one); queue expiry after 5 minutes unclaimed gives `expired` with the credit released once, never a silent drop |
+| **Cancellation and provider abort (D-028)** | Feature + concurrency tests with a scripted fake streaming driver that records aborts, and a test worker | Cancel while queued: the job never calls Gemini; cancel while processing before the first token: credit released, the fake stream aborted within the detection bound, no chunk stored; cancel while streaming without the flag: 409 `output_started`, nothing changes; with the flag: charged once, no further chunk stored or sent, no `contents` row, final `cancelled` event; the worker process survives and runs the next job (never killed or restarted); never a second Gemini call; status endpoint and stream report the cancelled credit outcome; cancels of other users' generations return 404 |
+| Frontend components | Vitest + Vue Test Utils | useGeneration state machine (Completed / Incomplete / Failed / Cancelled / Expired), Incomplete notice, filters, editor toolbar, polling pause, Contact Messages widget; Generate disabled from the click until a final status (also in Connection Lost); Cancel available while queued, processing and streaming and disabled while reconnecting, in Connection Lost and while a cancel is in flight; no dialog before output, the dialog after output and after a 409 `output_started`; Keep generating changes nothing; confirm sends `accept_charge`; partial text kept after a cancel (D-028); the message table texts per state (A6 U2) |
+| **Typing effect and replay display (v0.8: D-027 Q6)** | Vitest with fake timers and a fake animation-frame clock + Playwright | A replayed backlog is not shown as one block: it types out at the base speed and a long one finishes within the 3 s catch-up limit; live events arriving during the replay animation appear after it in `seq` order, with no loss, duplicate or mix; live text never lags more than about 0.5 s; the final view (editor, notice) appears only after the cursor reaches the end; Copy copies the full received text; reduced motion shows text without animation; a hidden tab catches up on return; starting a new generation drops the previous buffer; a Completed owner after refresh is shown at once in the editor |
+| **Browser connection loss and background tracking (v0.8: D-021, D-024)** | Vitest with fake timers + Playwright (offline mode) | A drop shows "Reconnecting…", keeps the text and keeps Generate disabled; attempts at +2, 6, 14, 30, 60 s; reconnect inside 60 s resumes with no gap or duplicate; at 60 s Connection Lost, text kept, Generate and Cancel still disabled, no Failed, no credit change, no POST; a later successful status check (timer, `online` or visibility) shows the final outcome and only then enables Generate (D-028); a refresh keeps the original loss time; poll and stream errors follow the same rules; only a server `failed` is Failed; a completion or failure while the user is on another page gives one toast on that page; acknowledge-then-toast shows one toast across two tabs; an outcome that ended while the browser was closed is announced once on the next page load; "Waiting…" while queued and never "Reconnecting…" without a loss |
 | End-to-end | Playwright | Guest → register → verify → generate → edit → copy → TXT export → buy a seeded package with a Stripe test card; a forced Incomplete run shows partial text and leaves the balance unchanged |
 | Browser compatibility | Playwright (Chromium, Firefox, WebKit) + a real Safari check | Clipboard rich copy, EventSource reconnect, TipTap |
-| Load and resource | k6 or Artillery against a copy of the $6 droplet with a fake AI driver | Memory under concurrent page views and streams, FPM pool limits, swap use, DB load from chunk polling |
+| Load and resource | k6 or Artillery against a copy of the $6 droplet with a fake AI driver; a short repeat on the real training droplet by or with the owner (D-017) | Memory under concurrent page views and streams, FPM pool limits, swap use, DB load from chunk polling; **two generation workers streaming at the same time**: available RAM, swap activity, CPU, OOM kills, MySQL connections, queue length, against the C7.6 pass guide (v0.8: D-027 Q5). Results recorded; no automatic server change |
 | Admin content privacy (G-9) | Feature tests + an automated response scan | Every admin route and Inertia prop (User Detail tabs, Dashboard, Monitoring, Activity Logs, Transactions, errors) contains no prompt, title or generated text; admin requests to /content/{id}, exports and SSE streams of other users return 404; logs and error records contain no prompts or outputs |
 | Admin 2FA (G-22) | Feature tests | Unenrolled admin forced into setup; enrolled admin gets no page (admin or user) before a valid code; Google sign-in still challenged; recovery codes single-use; challenge rate limit; 2FA can't be disabled for admins; Artisan reset; users never challenged; no remember-me cookie is issued to or accepted for an admin account (F-07) |
 | Admins as users and last-admin safeguard (G-21) | Feature + concurrency tests | Admin can generate, buy, manage own tones and content with own wallet; deleting, suspending or demoting the last active admin is refused, including two admins acting at the same time |
 | One signup bonus per email (F-Q1) | Feature tests | The bonus writes the keyed hash in the same transaction; register with A, verify, change email to B, delete, register again with A (by email and by Google, different letter case) gets no bonus; a never-used email gets the bonus; two parallel verifications grant once; a rolled-back grant leaves no hash; the hash table has no user link and isn't shown to admins |
-| Incomplete / Failed UI (G-33) | Vitest + Playwright | Incomplete: text kept, Copy works, no Save/Export; leaving and returning shows nothing restored; Failed mid-stream: text cleared and failure message shown |
+| Incomplete / Failed / Cancelled UI (G-33, v0.8: D-025, D-028) | Vitest + Playwright | Incomplete: text kept, Copy works, no Save/Export; Failed mid-stream: text kept under the failure message, nothing saved; Cancelled after output: text kept under the cancelled-after-output message, nothing saved; for all three, leaving or refreshing shows an empty panel (and the matching notice toast if never shown); a refresh during processing replays the text with the typing effect and continues |
 | Tones and settings (G-11, G-3) | Feature tests | System tone validation (Name and Style Instructions required); custom tone rules unchanged; empty social links not rendered; settings changes appear without rebuild |
 | Duplicate-payment prevention and revenue (v0.6) | Feature + concurrency tests with signed fixtures | Double-clicking Buy creates one payment and one session; repeated checkout requests with the same purchase\_request\_id reuse the payment and return the same Checkout URL; a network retry (same id, also after a Stripe API timeout) creates no second session; duplicate delivery of the same webhook event grants credits once; two concurrent deliveries of the same event grant once; completed + async\_succeeded for one payment grant once; a successful payment grants its credits exactly once; two intentional purchases of the same package (different ids) both succeed and are each credited; pending, failed and amount-mismatch events grant nothing; Total Revenue and Credits Purchased count only Paid payments |
 | **Queue waiting and duplicate execution (F-01, F-02)** | Feature + concurrency tests with the call-counting fake driver and a test worker that can be killed | A job released 100 times while waiting still runs when a slot frees and makes exactly one call; the queue-wait deadline while still queued gives Expired with the credit released; a duplicate delivery of the same job makes no second call; two workers claiming at once make one call; a delivery after retry\_after while the first run is active exits; a worker killed before the call marker gives Failed with 0 calls, killed after it gives Failed with 1 call and the call is never resent; a job timeout ends Failed through the watchdog with no re-run; a stale worker can't write chunks or finalise after the watchdog failed its run (claim token); the Gemini HTTP client has no retries; a config test asserts 150 s < 170 s < 180 s < 240 s |
-| **Queued status instead of SSE (F-03)** | Feature tests + Playwright + the load test | No SSE request while queued, only status polling; the stream opens when the status becomes processing; an SSE request for a queued generation closes at once; with 5 users queued and 1 worker, at most one stream plus reconnects is open in the sse pool; reload or navigation resumes polling or streaming without a new POST; EventSource is closed after the final event; status endpoint returns 404 to other users and is rate limited |
+| **Queued status instead of SSE (F-03)** | Feature tests + Playwright + the load test | No SSE request while queued, only status polling; the stream opens when the status becomes processing; an SSE request for a queued generation closes at once; with 5 users queued and 2 workers, at most two streams plus reconnects are open in the sse pool; reload or navigation resumes polling or streaming without a new POST; EventSource is closed after the final event; status and acknowledge endpoints return 404 to other users and admins; status checks never consume the 6/min generation limit and use the separate tracking limiter; a 429 from it never ends as Failed |
 | **Payments and account deletion; missing webhooks (F-Q2, F-06)** | Feature + concurrency tests with signed fixtures and a faked Stripe client | Deletion with an open session commits the tombstone, then requests expiry; a successful expire leaves the payment Pending until Stripe reports expired; an expire refused because the session is complete leaves it to the webhook; a webhook for a deleted user marks Paid, writes no ledger row, adds no credits, sends no email and raises a Critical alert; webhook and deletion at the same moment, in both orders, leave the deleted account with 0 credits; duplicate and late webhooks for that payment change nothing; reconciliation marks expired sessions Failed, leaves a paid-but-unconfirmed payment Pending with an alert and no credits, and expires sessions still open past expiry; reconciliation never calls creditForPurchase(); every grant path locks user, then wallet, then payment |
 | Maintenance and admin rules (G-35, G-20, G-23) | Feature tests | During maintenance: users read-only; admins can generate, edit and save their own content but not buy; registrations (email and new Google) refused; running and queued generations finish. Admin UI can't suspend or delete admins; Artisan commands refuse to remove the last active admin; email verification, password reset, set-password, email-change confirmation and logout still work during maintenance (F-10) |
 | Dashboard metrics (G-14) and alerts (G-27) | Unit + feature tests | Active and Suspended counts from status only; one Critical alert per fingerprint per cooldown; no email for Info, Warning or Error; System Errors tab shows no content or secrets |
@@ -1825,9 +2144,9 @@ As a training and portfolio project on a 1 GB droplet, v0.2 targets correctness 
 | Area | Requirement / target \[Recommended unless marked\] |
 | --- | --- |
 | Security | Everything in C7.4; HTTPS only (HSTS); OWASP Top 10 review before going public; `composer audit` and `npm audit` at each deploy |
-| Performance | Inertia page responses under \~300 ms server time when idle; Landing Page served from cache; SSE poll interval 300–500 ms. With one generation worker, generations run one at a time; extra users wait in the fair queue |
-| Scalability | Deliberately small: 1 generation worker, 4 web + 3 stream PHP processes. Upgrade path, in order: second generation worker → larger droplet → managed MySQL → separate worker droplet → Redis for queue, cache and stream pub/sub → second AI provider. Interfaces stay the same |
-| Reliability | No credit lost or double-charged under crashes: reservations, watchdog, idempotent finalise and webhooks; generations recoverable after browser disconnect. AI availability depends on one provider (Gemini) and one call per request; a Gemini outage, exhausted quota or call error fails or expires the request without charging anyone |
+| Performance | Inertia page responses under \~300 ms server time when idle; Landing Page served from cache; SSE poll interval 300–500 ms. With two generation workers, two generations (of different users, one per user) run at a time; extra ones wait in the fair queue (v0.8: D-023, D-028) |
+| Scalability | Deliberately small: 2 generation workers (v0.8), 4 web + 3 stream PHP processes. Upgrade path, in order: larger droplet → managed MySQL → separate worker droplet → Redis for queue, cache and stream pub/sub → second AI provider. Interfaces stay the same |
+| Reliability | No credit lost or double-charged under crashes: reservations, watchdog, idempotent finalise and webhooks; generations continue and are charged or released correctly after a browser disconnect, which never changes the server outcome (v0.8: D-021). AI availability depends on one provider (Gemini) and one call per request; a Gemini outage, exhausted quota or call error fails or expires the request without charging anyone |
 | Maintainability | Domain modules, thin controllers, Actions for rules, typed config for limits, provider drivers behind one interface, tests per module |
 | Availability | Best effort, no SLA (training project). Single server: an outage or out-of-memory event takes the site down. Monitoring alerts (C7.6) catch memory and disk problems early |
 | Data privacy | Collect only name, email, password hash, content, payment references. Content private to its owner; no sharing. Privacy Policy must state that prompts are processed by the Gemini API free tier, where Google may use them to improve its products. Account deletion removes personal data (B1.4). Admins cannot access generated content or prompts (G-9). A keyed hash of the email of each account that received the signup bonus is kept, including after deletion, only to block a repeat bonus for the same email, and the Privacy Policy must say so (F-Q1). The Terms state the service is not intended for EU, Swiss or UK users (G-8); this is not a legal exemption, and legal compliance review is a launch task (G.6) |
@@ -1859,11 +2178,12 @@ Each limit is listed once, under the category that controls it. "Starting value"
 | Roles | User, Admin (one admin level) | Confirmed business rule | Code |
 | Outputs per generation | Exactly 1 | Confirmed business rule | Code |
 | Gemini API calls per generation request | **Exactly 1** in MVP/v1; no backup call, no evaluation call, no retry | Confirmed business rule (G-30) | `config/ai.php` (`max_model_calls_per_request = 1`) + job logic |
-| Generation outcomes | Completed, Incomplete, Failed (+ Cancelled, Expired) | Confirmed business rule (G-32) | Code |
-| Credit per outcome | Reserve 1; charge 1 only when Completed; release on Incomplete, Failed, Cancelled, Expired | Confirmed business rule | Code |
+| Generation outcomes | Completed, Incomplete, Failed (+ Cancelled = cancelled by the user while active, D-028; Expired = Queue Wait Expiry only). Browser connection states and Stream Replay Retention are not outcomes (D-021, D-025, D-027 Q1) | Confirmed business rule (G-32; v0.8: D-027) | Code |
+| Credit per outcome | Reserve 1 per generation; charge 1 when Completed (also in the background) or when the user confirms a cancel after Laravel accepted output; release exactly once on Incomplete, Failed, Expired and a cancel before any output was accepted; a browser connection loss alone changes nothing | Confirmed business rule (v0.8: D-026, D-027, D-028) | Code |
+| Cancel | While `queued`, `processing` or `streaming`. No output accepted by Laravel → no dialog, cancelled, credit released. Output accepted → confirmation dialog; on confirm (`accept_charge`) cancelled, credit charged; without it 409 `output_started`. Cancel and first-chunk acceptance simultaneous → the acceptance wins (output-started, confirmation required; D-028 final, replaces "cancel wins"). Disabled while the browser connection is lost. Partial output never saved. Output Box only, no background Cancel UI | Confirmed business rule (v0.8: D-028, replaces D-027 Q4); API contract and UI placement Technical decision D-028 | Code |
 | Output length | No admin or user setting; only technical `maxOutputTokens` | Confirmed business rule (G-32) | — |
 | Max custom tones per user | 20 | Confirmed business rule | Code constant |
-| Active generation jobs per user | 1 (queued + running) | Confirmed business rule | Code + DB unique index |
+| Active generation jobs per user | **1** (queued + running), per user, not a global limit | Confirmed business rule (v0.8: D-028; was 2 under D-022) | User/wallet lock + unique `generations.active_user_id` (no config value) |
 | Credit cost of edit, save, view, copy, TXT export | 0 | Confirmed business rule | Code |
 | Export formats | TXT only (no PDF, no sharing) | Confirmed business rule | Code |
 | Output languages / UI language | English, Burmese / English only | Confirmed business rule | Code |
@@ -1883,7 +2203,7 @@ Each limit is listed once, under the category that controls it. "Starting value"
 | Gemini API key | From AI Studio | Admin-configurable | AI Providers → Configuration |
 | Active generation model | Exactly one model | Admin-configurable (one at a time) | AI Providers → Configuration |
 | Per-model RPM / TPM / RPD | Copied from AI Studio for the project | Provider-specific limit (admin enters) | AI Providers → model |
-| Per-model max concurrency | 1 (= generation workers) | Admin-configurable, Starting value | AI Providers → model |
+| Per-model max concurrency | 2 (= generation workers, v0.8) | Admin-configurable, Starting value | AI Providers → model |
 | Per-model first-token timeout | 15–20 s | Admin-configurable, Starting value | AI Providers → model |
 | `maxOutputTokens` per model | From the model's documented limit, set so normal outputs finish | Developer-controlled only (shown read-only to admins) | `config/ai.php` / env |
 | Thinking configuration per model | Model-appropriate | Developer-controlled | `config/ai.php` |
@@ -1891,11 +2211,18 @@ Each limit is listed once, under the category that controls it. "Starting value"
 | Generation requests per user per minute | 6 | Developer-controlled, Starting value | config / env |
 | Prompt max length | 2,000 chars | Developer-controlled, Starting value | config |
 | Custom tone sample length | 50–3,000 chars | Developer-controlled, Starting value | config |
-| Queue wait expiry | 5 min | Developer-controlled, Starting value \[G-16\] | config |
+| Queue wait expiry | 5 min from `queued_at` until a worker claims the generation; then `expired`, credit released once. Not the Stream Replay Retention | Confirmed to keep (v0.8: D-027 Q1, Q7); value Starting value \[G-16\] | config |
 | Generation job timeout ($timeout, failOnTimeout) | 170 s | Developer-controlled, Technical decision v0.7 (F-01, F-02); must stay above the 150 s total generation timeout | ProcessGeneration job |
 | Database queue retry\_after | 240 s | Technical decision v0.7 (F-02); must stay above the job (170 s) and worker (180 s) timeouts | config/queue.php |
 | Generation watchdog | Runs every 30 s; fails a run after 60 s without heartbeat | Starting value | config |
-| Queued status polling | Every 2 s; status endpoint limited to 60 requests per minute per user | Starting value, Technical decision v0.7 (F-03) | config |
+| Worker cancel detection | About 1 s while waiting for the first token; while streaming, combined with each chunk-flush transaction (about 250 ms; no separate status query per chunk, D-028 final) | Starting value, Technical decision D-028 (mechanism verified in Stage C, G.3) | ProcessGeneration job |
+| Queued status polling | Every 2 s for the Output Box generation while queued | Starting value, Technical decision v0.7 (F-03) | config |
+| Generation tracking limiter | 120 requests per minute per user for status, stream opens, acknowledge and cancel; separate from the 6/min generation limit (replaces the v0.7 60/min status limit) | Starting value, Technical decision v0.8 (D-026) | `RateLimiter` |
+| Background status checks | Every 10 s (tab visible) / 30 s (tab hidden); no stream, no text | Starting value, Technical decision v0.8 (D-024) | Frontend constant |
+| Browser reconnection | Attempts at 2, 4, 8, 16, 30 s waits inside one 60 s deadline from the original loss time (survives refresh); then Connection Lost and status checks every 30 s; a request counts as failed after 10 s | Deadline and waits Confirmed (D-021); 30 s and 10 s Starting values | Frontend constants |
+| Background notice window | Unacknowledged outcomes that ended in the last 24 h are announced once | Starting value, Technical decision v0.8 (D-024) | config |
+| Stream replay delivery | All stored events sent at once in `seq` order, no artificial delay between them, then live events | Confirmed business rule (v0.8: D-027 Q6) | SSE endpoint |
+| Typing effect | Base about 250 characters/s; catch-up limit 3 s for a restored backlog, 0.5 s for live text; off with reduced motion; not used for a Completed owner after refresh | Starting values, Technical decision v0.8 (D-027 Q6) | Frontend constants |
 | Stripe Checkout Session expiry | 30 min | Starting value (Stripe's minimum), Technical decision v0.7 (F-06) | config |
 | Payment reconciliation | Every 10 min, for Pending payments 5 min past session expiry | Starting value, Technical decision v0.7 (F-06); never grants credits | scheduler + config |
 | Checkout expiry retries after account deletion | 3 attempts with backoff | Starting value, Technical decision v0.7 (F-Q2) | ExpireCheckoutSessions job |
@@ -1903,10 +2230,10 @@ Each limit is listed once, under the category that controls it. "Starting value"
 | Unhealthy threshold | 3 consecutive or ≥ 50% of last 10 in 5 min | Developer-controlled, Starting value | config |
 | Cooldown steps | 1, 2, 5, 15 min; 429 uses retry hint or 60 s | Developer-controlled, Starting value | config |
 | "No recent traffic" label after | 30 min | Developer-controlled, Starting value | config |
-| Chunk flush / chunk retention | \~250 ms or \~200 chars / 10 min after the generation ends | Developer-controlled, Starting value | config |
-| Incomplete partial text on the server | None: browser memory only; stream chunks deleted 10 min after the generation ends | Confirmed business rule (G-33.2) | Scheduler |
+| Chunk flush / Stream Replay Retention | \~250 ms or \~200 chars / 10 min from `ended_at` (enforced at read time; purge every 10 min). Not a status and never shown to the user; not the Queue Wait Expiry | Window Confirmed (D-025); flush Developer-controlled, Starting value | config |
+| Incomplete and Failed partial text on the server | No persistent copy and never in Content History; only the temporary stream events, never restored after a refresh and purged 10 min after `ended_at` | Confirmed business rule (G-33.2; v0.8: D-025) | Scheduler |
 | SSE poll interval / max connection | 300–500 ms / 60 s | Developer-controlled, Starting value | config |
-| Queue workers | generations × 1, default × 1 | Developer-controlled, Starting value | Supervisor |
+| Queue workers | generations × 2 (global, all users), default × 1; verified only after RAM / CPU / swap measurement under load (C7.6); no automatic server upgrade | Confirmed (v0.8: D-023, D-027 Q5) | Supervisor (`numprocs=2`) |
 | PHP-FPM pools | web: ondemand, max 4; sse: ondemand, max 3; memory\_limit 128M | Developer-controlled, Starting value | PHP-FPM config |
 | MySQL memory | buffer pool 128M, max\_connections 30, performance\_schema off, binary log off | Developer-controlled, Starting value | MySQL config |
 | Swap | 1 GB, swappiness 10 | Developer-controlled, Starting value | OS |
@@ -1946,11 +2273,11 @@ The biggest risks in v0.3 come from depending on one free AI provider with one c
 | R8 | Test and live Stripe data or secrets mixed when moving to production | Payment | Low / High | `STRIPE_MODE` + key-prefix boot check, `livemode` stored and checked, fresh production database (C7.7) |
 | R9 | Out-of-memory on the 1 GB droplet | Resources | Medium / High | Memory budget, ondemand FPM pools, worker recycling, swap safety net, assets built off-server, monitoring alerts |
 | R10 | Disk fills (MySQL binary logs, logs, chunk rows) | Resources | Medium / High | Binary logs off, log rotation, journald cap, pruning, disk alert at 80% |
-| R11 | One generation worker means users wait while another generation runs | Performance | High / Low | Fair queue, logo animation, queue expiry; second worker if memory allows |
+| R11 | Two generation workers still mean users wait when both are busy | Performance | Medium / Low | Fair queue (oldest first; one active generation per user), "Waiting…", queue expiry (v0.8: D-023, D-028) |
 | R12 | Double credits from duplicate webhooks or verification clicks | Credit consistency | Medium / High | Purchase-request idempotency and Stripe idempotency keys for checkout; unique event ids, unique ledger reference per payment, locked transactions, daily reconciliation (B3.3) |
-| R13 | Credits overspent through parallel requests | Credit consistency | Medium / High | Wallet row lock, reservation table, unique active-job index |
+| R13 | Credits overspent, or more than one active generation, through parallel requests | Credit consistency | Medium / High | User → wallet lock, reservation table, active-generation check under the lock plus the unique `active_user_id` index (D-028) |
 | R14 | Worker crash leaves credit reserved or slot held | Queue / concurrency | Medium / Medium | Heartbeats, lease expiry, watchdog releases cleanly |
-| R15 | Long SSE connections exhaust the small PHP-FPM pools | Streaming | Medium / High | Separate `sse` pool, 60 s connection cap + resume, one active stream per user, keep-alives; no SSE while queued, status polling instead (v0.7, F-03) |
+| R15 | Long SSE connections exhaust the small PHP-FPM pools | Streaming | Medium / High | Separate `sse` pool, 60 s connection cap + resume, at most one stream per open Output Box, keep-alives; no SSE while queued or for background generations, status polling instead (v0.7: F-03; v0.8: D-024) |
 | R16 | Proxy or Nginx buffering makes the stream arrive all at once | Streaming | Medium / Medium | `X-Accel-Buffering: no`, `fastcgi_buffering off`, no gzip on the route |
 | R17 | A manual refund in the Stripe Dashboard isn't reflected in the app (credits kept, payment still Paid, revenue overstated) | Payment | Low / Medium | Documented limitation (B3.4); avoid manual refunds in the portfolio project; refund workflow deferred (P-10) |
 | R18 | Stripe success page reached but webhook delayed | Payment | Medium / Medium | "Confirming payment" state, polling, Stripe automatic webhook retries; credits only from the webhook |
@@ -1969,10 +2296,21 @@ The biggest risks in v0.3 come from depending on one free AI provider with one c
 | R31 | A webhook never arrives, so a user pays but gets no credits | Payments | Low / High | 30-minute session expiry; reconciliation raises a Critical alert and the operator resends the event; credits still come only from a verified webhook (B3.3 D) |
 | R32 | A payment completes for an account deleted during checkout | Payments | Low / Medium | Recorded as Paid with no credits and a Critical alert; handled by hand in Stripe, with no in-app refund (B3.5) |
 | R33 | A crash after the call marker turns a finished Gemini response into Failed | Reliability | Low / Low | Credit released and the user can generate again; accepted cost of at-most-once execution (C5.1) |
+| R34 | The second generation worker pushes the 1 GB droplet into swap or out-of-memory kills | Resources | Medium / High | Two workers count as verified only after RAM, CPU and swap are measured under two parallel generations (C7.6, C9); lower the `web` pool first; no automatic upgrade, a larger droplet is the owner's decision (D-017, D-027 Q5) |
+| R40 | The typing effect makes restored or live text look late, or mixes replayed and live text | UX / streaming | Low / Medium | One ordered reveal buffer per record with duplicate check; catch-up limits 3 s (restore) and 0.5 s (live); data, status and credits never wait for the animation; reduced-motion bypass (C6.2, D-027 Q6) |
+| R41 | A cancel races the worker's claim, the first output chunk or the Queue Wait Expiry and moves the credit twice, charges a user who did not confirm, or stores output after the cancel | Credit consistency | Low / High | Every transition is a conditional update under the generation row lock (cancel takes user → wallet first); the reservation is finalised or released exactly once; a charge needs accepted output and `accept_charge`; a simultaneous cancel and first-chunk accept resolve to the accept (output-started, confirmation required; D-028 final, replaces "cancel wins"); every flush requires `status = 'streaming'` (B2.1, C5.1, D-028) |
+| R42 | Gemini keeps generating, and counting tokens, after a cancel, because closing the HTTP stream is only best-effort | Free API limits / cost | Medium / Low | Accepted: the website bears the cost; nothing is stored, forwarded or charged after the cancel; attempts recorded as `cancelled` in Monitoring (C5.1, D-028) |
+| R43 | A blocking stream read delays cancel detection while waiting for the first token | Reliability / UX | Medium / Low | Short read timeout or progress callback with a status check about every 1 s; verified with a fake stream in Stage C; the accept is conditional, so late detection never stores output or charges (G.3, D-028) |
+| R44 | A user can't start a new generation while a generation with a lost browser connection is still running | UX | Medium / Low | Accepted by the owner (D-028); status checks every 30 s and at once on `online` / visibility re-enable Generate as soon as the end is known; at worst until the generation ends on its own (150 s total timeout once running, the 5-minute Queue Wait Expiry while queued, or the watchdog) |
+| R35 | Two parallel Gemini calls use the free-tier quota twice as fast and hit 429 | Free API limits | Medium / Medium | RPM / TPM / RPD windows checked per call, cooldown on 429, queue waits instead of calling (C4.5) |
+| R36 | Status checks from several tabs and generations load the web pool and MySQL | Load | Low / Medium | Only the queued Output Box polls fast; background every 10–30 s; tiny responses without text; separate 120/min limiter; batch endpoint as upgrade path (C6.5) |
+| R37 | A background outcome is announced twice (two tabs or devices) or never (browser closed) | UX | Medium / Low | Server-side acknowledge-then-toast with a conditional update; unacknowledged outcomes listed on the next page load (C6.4) |
+| R38 | A lost browser connection is mistaken for a failed generation, releasing credit or starting a duplicate | Credit consistency / UX | Medium / High | Connection state kept only in the page; only server statuses end a generation; reconnects and status checks never POST (C6.1, D-021) |
+| R39 | A new `EventSource` cannot send `Last-Event-ID`, so a page-controlled reconnect would restart the stream | Streaming | High / Medium | `?last_event_id=` query parameter, larger of header and query wins; client-side duplicate suppression (C6) |
 
 ## Part G — Open Decisions
 
-All MVP business decisions are now confirmed. No MVP decisions remain open. Decision IDs are kept for traceability.
+All MVP business decisions are confirmed. The v0.8 generation points first listed in G.2 were answered by the owner on 27 Nov 2026 (D-027); nothing in G.2 remains open. On 28 Nov 2026 the owner replaced the cancellation rule and the per-user limit (D-028); its remaining technical questions are listed in G.3. Decision IDs are kept for traceability; v0.8 decisions use the IDs of `docs/DECISIONS.md`.
 
 ### G.1 Resolved or withdrawn
 
@@ -1996,7 +2334,7 @@ All MVP business decisions are now confirmed. No MVP decisions remain open. Deci
 | G-11 | System tone fields | A: Name, Description, Style Instructions, Sample Content, Active, Sort Order | v0.4 |
 | G-3 | Support email and social links | A: Admin Settings → General | v0.4 |
 | G-13a | Signup bonus for a deleted email | A: never again; keyed hash kept (mechanism replaced by F-Q1 in v0.7: hash written at bonus grant) | v0.4 |
-| G-33.1–3 | Incomplete and Failed partial output | Copy allowed; not restored; Failed text cleared | v0.4 |
+| G-33.1–3 | Incomplete and Failed partial output | Copy allowed; not restored; Failed text cleared (G-33.3 superseded in v0.8 by D-025: Failed text kept in the current view) | v0.4 |
 | **G-35** | Admins during maintenance | **Own user features allowed except purchases**; full admin access | **v0.5** |
 | **G-23** | Admin-to-admin suspension/deletion | **Not in the UI; Artisan commands only**; last-admin safeguard kept | **v0.5** |
 | **G-12** | Stripe refunds | **Superseded in v0.6: no refund workflow in the MVP (see below)** | **v0.5** |
@@ -2016,14 +2354,41 @@ All MVP business decisions are now confirmed. No MVP decisions remain open. Deci
 | F-Q1 | Can the same email get a second signup bonus after an email change and deletion? | No: one bonus per verified email, recorded atomically when the bonus is granted; a different email is not blocked | v0.7 |
 | F-Q2 | Can a user delete the account with an open Stripe Checkout? | Yes: cancel attempted after the tombstone commits; Stripe's state decides; a deleted account never gets credits; a payment for it is Paid with no credits and an alert | v0.7 |
 | F-Q3 | What happens to remaining credits on deletion? | All forfeited (bonus, purchased, admin-adjusted), with the balance shown and a clear no-refund warning; ledger history kept | v0.7 |
+| **D-021** (revised) | Browser connection loss, reconnection and UI messages | **Connection loss is a browser state, never Failed and never a credit change; 2/4/8/16/30 s attempts inside one 60 s deadline that survives refresh; then Connection Lost (Generate enabled there: withdrawn by D-028); "Waiting…" while queued, "Reconnecting…" only for connection loss; approved Cancelled / Expired / Connection Lost texts** | **v0.8** |
+| **D-022** | Concurrent generations per user | ~~Up to 2, enforced under the user → wallet lock with a unique active-slot index; fair scheduling prefers users with fewer running generations~~ **Superseded 28 Nov 2026 by D-028: 1 per user** | **v0.8** |
+| **D-023** | Generation queue workers | **2** (was 1); operational notes in C7.6 | **v0.8** |
+| **D-024** | Background generations and the Output Box | **Tracked in the background on every page; one toast per outcome, also after the browser was closed; the newest generation owns the Output Box and an older one never writes into it** (simplified by D-028: no older active generation can exist beside a newer one) | **v0.8** |
+| **D-025** | Partial output, replay and retention | **Failed keeps its partial text in the current view (replaces G-33.3); Failed and Incomplete text never saved and never restored after refresh; a processing generation is restored by replaying its original events (no snapshot); replay window 10 min from `ended_at`; replay expiry is not a status** | **v0.8** |
+| **D-026** | Credits and rate limits | **One reservation and outcome per generation; browser state never moves credits; 6/min stays on `POST /generations` only; status checks use a separate limiter and light polling** | **v0.8** |
+| **D-027** | Answers to G.2 Q1–Q7 (v0.8 finalized) | **Queue Wait Expiry 5 min kept (`expired` ≠ replay retention); 2 active per user (superseded by D-028: 1), 2 global workers, backend authoritative; one message table; cancel only while queued, credit released once (superseded by D-028); 2 workers on 1 GB measured, no automatic upgrade; replay sent immediately, typing effect in the browser, no 2 s pacing; fairness unchanged** | **v0.8** |
+| **D-028** | Cancellation policy and concurrent limit | **One active generation per user, enforced by the server (lock + unique `active_user_id`); Generate disabled from the click until a final status, also in Connection Lost; Cancel while queued, processing or streaming: no output accepted by Laravel → cancelled at once, credit released, no dialog; output accepted → confirmation dialog, credit charged on confirm; a cancel simultaneous with the first-chunk acceptance resolves to the acceptance (D-028 final; the earlier "cancel wins" race rule is superseded); partial output never saved; Cancel disabled while the browser connection is lost; a cancel stops only that generation's work, provider abort best-effort, provider cost borne by the website. Unchanged: 2 workers, 5-min Queue Wait Expiry, 10-min Stream Replay Retention, 6/min, fairness policy** | **v0.8 (amended 28 Nov 2026)** |
 
 ### G.2 Must decide before implementation
 
-None remain.
+**None remain.** The seven v0.8 points below were answered by the owner on 27 Nov 2026 (D-027) and are resolved; they are kept for traceability with the question that was asked and the answer that now applies. **\[Confirmed v0.8: D-027\]**
+
+| # | Question asked in the v0.8 draft | Owner's answer (27 Nov 2026) and what the HLD now says | Where |
+| --- | --- | --- | --- |
+| Q1 | Do `cancelled` and `expired` (queue wait expiry) stay as statuses next to D-025's "Completed, Failed, Incomplete"? | **Resolved: kept.** A generation not claimed by any worker within 5 minutes becomes `expired`, with an alert in the UI and its credit released exactly once. Queue Wait Expiry is a different thing from the 10-minute Stream Replay Retention, which is never a status | B2.1, B3.1, C5, A6 U2, E |
+| Q2 | On one page, may a second generation be started while the Output Box generation is still connected and running? | **Superseded 28 Nov 2026 by D-028:** one active generation per user; Generate stays disabled until it ends, also after Connection Lost. *Answer of 27 Nov, no longer valid:* at most 2 active generations per user, enforced by the backend with locking and the `active_slot` index, also against direct or simultaneous API requests; 2 workers serve all users. The frontend follows the agreed U2 rule: Generate is enabled after the panel's generation ends or after Connection Lost, and disabled at 2 active; the server stays authoritative. The per-user limit is not a global limit | A6 U1, U2, B2.1, C5 |
+| Q3 | Wording for "Generating…", "Reconnecting…", background toasts, the limit reason and the completed message | **Resolved:** the owner let Claude choose clear, consistent wording. Final rules and texts are in the A6 U2 message table; background toasts are now outcome-specific | A6 U2, C6.4 |
+| Q4 | Can a background generation that is still queued be cancelled? | **Superseded 28 Nov 2026 by D-028:** cancel while queued, processing or streaming, with the output-accepted credit rule (B2.1 step 10); still no Cancel control for background generations. *Answer of 27 Nov, no longer valid:* a generation can be cancelled only while it is still queued (not claimed by a worker); cancelling releases its credit exactly once; once processing starts there is no cancel. UI: Cancel in the Output Box while queued; background generations have no Cancel control in the MVP (Technical decision; the endpoint accepts any queued generation of the owner) | A3, A6 U2, B2.1, C5.1, C6.4 |
+| Q5 | Accept the second worker on the 1 GB droplet and measure, or plan a larger server? | **Resolved:** 2 workers on the current 1 GB droplet; RAM, CPU and swap must be measured during testing; configuration alone is not proof; no automatic server upgrade (the owner decides, D-017) | C7.6, C9, F R34 |
+| Q6 | Replay within about 2 s paced in the browser, or keep the original timing? | **Resolved, neither:** the server sends all stored events immediately, in order, with no artificial delay, then live events; the browser shows the text progressively with a typing effect and buffers new events behind it. The "about 2 s" pacing is withdrawn | C6.2, A6 U2, E |
+| Q7 | A user's second generation may reach the 5-minute expiry under load from others. Accept? | **Resolved: accepted; fairness policy unchanged** (with D-028 a user has no second generation; any waiting generation may still reach the expiry under load). An unclaimed job is never silently discarded: it becomes `expired`, the UI shows an alert and the credit is released exactly once | C5 |
+| Note | Only `MAX_TOKENS` with text counts as Incomplete | **Kept as documented**; checked against the Gemini docs in Phase 6, and any other "normal but cut-off" finish reason is agreed with the owner then | B2.2 |
 
 ### G.3 Can decide during implementation
 
-None remain. G-37 was confirmed in v0.6. The launch-content items in G.6 are owner tasks before public launch, not open decisions.
+None remain apart from the starting values marked in Part E. G-37 was confirmed in v0.6. The launch-content items in G.6 are owner tasks before public launch, not open decisions.
+
+**Implementation questions from D-028** (technical, to investigate in Stage C; they become owner questions only if an answer would change behaviour):
+
+1. *Aborting Gemini's streaming request from PHP:* which HTTP client `GeminiDriver` uses (Laravel HTTP client / Guzzle with a streamed body, or an SDK) and how it aborts a running stream (closing the body stream, a `progress` callback that throws, or a curl abort). Verify with a fake streaming server that the socket is closed and the worker process keeps running and takes the next job.
+2. *Cancel detection while waiting for the first token:* a blocking read waits up to the first-token timeout (15–20 s). Confirm that a short read timeout or a progress callback allows a status check about every 1 s without breaking the first-token, idle and total timeouts or the heartbeat; measure the extra MySQL reads (one primary-key read per second per running generation, at most two at once).
+3. *Token usage after an abort:* whether Gemini reports usage for an aborted stream. If not, Monitoring shows unknown tokens for cancelled attempts and the TPM window keeps the pre-call estimate.
+4. *Race window (resolved by D-028 final):* the cancel transaction takes the user and wallet locks before the generation lock, so a worker accept that asks for the generation lock in those milliseconds wins. Under the final rule (first-chunk acceptance wins a simultaneous race) this is the intended behaviour, not a gap: the user is then asked and never charged without confirming. ~~If tests show this matters, the cancel can lock the generation row earlier~~ (withdrawn: locking earlier would favour the cancel, against the final rule). The C9 race tests verify both orders.
+5. *Wording:* the Cancel dialog copy is now fixed by the owner (D-028 final, A6 U2 table). The cancelled-after-output panel text is still Claude's wording; the owner may adjust it.
 
 ### G.4 Technical decisions Claude makes
 
@@ -2039,6 +2404,7 @@ These follow the confirmed rules and don't need your approval. \[Recommended\]
 - Signup-bonus email hash (HMAC with `EMAIL_HASH_KEY`, written at bonus grant), forfeiture ledger row on deletion, separate tone tables, stream chunk retention 10 min.
 - Generation execution guarantees (v0.7): job deadline and exception settings, `retry_after` and timeout values, atomic claim, claim token, call marker, watchdog (C5.1); queued status polling and the SSE opening rule (C6); payment reconciliation and checkout expiry after deletion (B3.3 D, B3.5); single lock order (C3); admin remember-me handling (A5); key indexes (C2).
 - Google account linking flow (G-10), queue wait expiry 5 min (G-16), 6 generations per user per minute (G-17), timeouts, health thresholds, SSE intervals.
+- Generation architecture mechanics (v0.8, amended by D-028): the `active_user_id` column and unique index (replacing `active_slot`); fairness by oldest `queued_at` (the running-count policy is kept but no longer changes the order); the cancel API contract (`accept_charge`, HTTP 409 `output_started` / `already_ended`, idempotent repeat), the conditional first-chunk accept (`processing → streaming`, `first_token_at`), the `generation_cancelled` ledger type and the `cancelled` stream event, cancelled partial text kept in the current view, worker cancel detection (a status read about every 1 s before the first chunk; afterwards combined with each chunk-flush transaction, no separate query, D-028 final) without killing the worker, immediate status checks on `online` and visibility, adopting another tab's active generation after a 409; `ended_at` and `outcome_acknowledged_at`; the `?last_event_id=` parameter; the stream endpoint's replay table; the typing-effect reveal buffer and its timing values; race handling with the generation row lock as linearization point (first-chunk acceptance wins a simultaneous cancel, D-028 final) and Cancel placement; the app-level tracker and its prop contracts; `sessionStorage` for the loss time and the anchored attempt schedule; acknowledge-then-toast; the 120/min tracking limiter and polling intervals; Supervisor `numprocs=2` (C2, C5, C6, C7.6).
 - Server settings for the $6 droplet; schema, indexes, module structure, routes, caching; libraries (stripe-php, HTMLPurifier, DOMPurify, markdown-it, Lucide, Pest, Vitest, Playwright).
 
 ### G.5 Future production decisions

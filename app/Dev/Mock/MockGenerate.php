@@ -4,13 +4,65 @@ namespace App\Dev\Mock;
 
 /**
  * Props for the Generate preview (shape: GeneratePageProps in
- * resources/js/types/pages/generate.ts). Server-side states only; the
- * client-side outcomes (streaming, cut off, failed) come from the preview
- * transport in A5.3. Design: User_Application_Page PDF 1, p6–p15. Preview-only.
+ * resources/js/types/pages/generate.ts). Server-side states only: the Output
+ * Box owner (HLD C6.3) and the shared `generationTracking` prop; everything
+ * after that comes from the preview transport (resources/js/dev/actions/
+ * generation.ts). Design: User_Application_Page PDF 1, p6–p15. Preview-only.
  */
 final class MockGenerate
 {
-    public const array STATES = ['default', 'queued', 'streaming', 'completed', 'did-not-complete'];
+    public const array STATES = ['default', 'queued', 'processing', 'streaming', 'connection-lost', 'completed', 'owner-failed'];
+
+    /** Owner ids the preview transport knows how to resume. */
+    private const array ACTIVE_OWNERS = [
+        'queued' => ['01JDGEN0000000000000000098', 'queued'],
+        'processing' => ['01JDGEN0000000000000000097', 'processing'],
+        'streaming' => ['01JDGEN0000000000000000099', 'streaming'],
+        'connection-lost' => ['01JDGEN0000000000000000096', 'streaming'],
+    ];
+
+    private const string CREATED_AT = '2026-11-28T09:00:00Z';
+
+    /**
+     * The user's newest generation for a state, or null.
+     *
+     * @return array{id: string, status: string, created_at: string, ended_at: string|null, replay_available: bool}|null
+     */
+    public static function owner(string $state): ?array
+    {
+        if (isset(self::ACTIVE_OWNERS[$state])) {
+            [$id, $status] = self::ACTIVE_OWNERS[$state];
+
+            return ['id' => $id, 'status' => $status, 'created_at' => self::CREATED_AT, 'ended_at' => null, 'replay_available' => true];
+        }
+
+        return match ($state) {
+            'completed' => ['id' => '01JDGEN0000000000000000090', 'status' => 'completed', 'created_at' => self::CREATED_AT, 'ended_at' => '2026-11-28T09:00:40Z', 'replay_available' => false],
+            'owner-failed' => ['id' => '01JDGEN0000000000000000091', 'status' => 'failed', 'created_at' => self::CREATED_AT, 'ended_at' => '2026-11-28T09:00:30Z', 'replay_available' => false],
+            default => null,
+        };
+    }
+
+    /**
+     * Shared `generationTracking` (HLD C6.3): the active generation and the
+     * outcomes not yet acknowledged (an unseen failure toasts once).
+     *
+     * @return array{active: array{id: string, status: string, created_at: string}|null, notices: list<array<string, mixed>>}
+     */
+    public static function tracking(string $state): array
+    {
+        $owner = self::owner($state);
+        $active = $owner !== null && in_array($owner['status'], ['queued', 'processing', 'streaming'], true)
+            ? ['id' => $owner['id'], 'status' => $owner['status'], 'created_at' => $owner['created_at']]
+            : null;
+
+        return [
+            'active' => $active,
+            'notices' => $state === 'owner-failed'
+                ? [['id' => $owner['id'], 'status' => 'failed', 'ended_at' => $owner['ended_at'], 'content_id' => null]]
+                : [],
+        ];
+    }
 
     /**
      * @return array<string, mixed>
@@ -27,7 +79,7 @@ final class MockGenerate
             }
         }
 
-        $lastCompleted = $state === 'completed' ? MockContent::find(MockContent::items()[0]['id']) : null;
+        $owner = self::owner($state);
 
         return [
             'categories' => array_map(
@@ -45,13 +97,9 @@ final class MockGenerate
                 'promptMaxLength' => 2000,
             ],
             'selectedTemplateId' => $selected,
-            'activeGeneration' => match ($state) {
-                'queued' => ['id' => '01JDGEN0000000000000000098', 'status' => 'queued'],
-                'streaming' => ['id' => '01JDGEN0000000000000000099', 'status' => 'streaming'],
-                default => null,
-            },
-            'lastCompleted' => $lastCompleted,
-            'lastDidNotComplete' => $state === 'did-not-complete',
+            'outputOwner' => $owner,
+            // Completed owner: shown from Content History at once (no typing).
+            'ownerContent' => $state === 'completed' ? MockContent::find(MockContent::items()[0]['id']) : null,
         ];
     }
 }

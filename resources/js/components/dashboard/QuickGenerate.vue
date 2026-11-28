@@ -1,30 +1,48 @@
 <script setup lang="ts">
 import { ArrowRight, WandSparkles, Zap } from '@lucide/vue';
+import { computed } from 'vue';
 import FieldError from '@/components/FieldError.vue';
 import LanguageToggle from '@/components/generate/LanguageToggle.vue';
+import GenerationOutput from '@/components/generate/GenerationOutput.vue';
 import TemplatePicker from '@/components/generate/TemplatePicker.vue';
 import TonePicker from '@/components/generate/TonePicker.vue';
 import NavButton from '@/components/NavButton.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useGeneration } from '@/composables/useGeneration';
 import { useGenerationForm } from '@/composables/useGenerationForm';
 import type {
-    ActiveGeneration,
+    ContentDetail,
     DashboardStats,
+    OutputOwner,
     QuickGenerateOptions,
 } from '@/types';
 
 /**
  * Quick Generate (HLD U1, row 2 left). A3.3 builds the form, its rules and the
- * disabled reasons; A5 adds streaming the result into a card below the form,
- * sharing one generation engine with the Generate page.
+ * disabled reasons. A5.3: the shared generation engine (same rules as the
+ * Generate page, one per-user limit, D-028) resumes the dashboard's Output Box
+ * owner and streams into a temporary minimal output below the form; A5.4
+ * builds the real output.
  */
 const props = defineProps<{
     options: QuickGenerateOptions;
     stats: DashboardStats;
-    activeGeneration: ActiveGeneration | null;
+    outputOwner: OutputOwner | null;
+    ownerContent: ContentDetail | null;
 }>();
+
+/**
+ * Stopped when the dashboard unmounts (the tracker then follows a running
+ * generation in the background); Incomplete, Failed and Cancelled text is
+ * cleared when leaving the Dashboard (HLD U2).
+ */
+const generation = useGeneration({ owner: () => props.outputOwner });
+
+const ownerContent = computed(() =>
+    props.outputOwner?.status === 'completed' ? props.ownerContent : null,
+);
 
 /** Form logic shared with the Generate page (`useGenerationForm`). */
 const {
@@ -41,7 +59,7 @@ const {
 } = useGenerationForm({
     options: () => props.options,
     available: () => props.stats.available_credits,
-    running: () => props.activeGeneration !== null,
+    generation,
     initialTemplateId: props.options.templates[0]?.id ?? null,
 });
 </script>
@@ -169,5 +187,18 @@ const {
                 </div>
             </div>
         </form>
+
+        <!-- TEMPORARY A5.3 output until A5.4; nothing shows while idle. -->
+        <div
+            v-if="generation.state.value.phase !== 'idle' || ownerContent"
+            class="border-t border-border p-5"
+            aria-label="Output"
+            role="region"
+        >
+            <GenerationOutput
+                :generation="generation"
+                :owner-content="ownerContent"
+            />
+        </div>
     </section>
 </template>

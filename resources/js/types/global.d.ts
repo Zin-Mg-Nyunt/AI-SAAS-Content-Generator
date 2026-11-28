@@ -1,5 +1,6 @@
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
+import type { GenerationTracking } from '@/types/generation';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -22,6 +23,11 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             /** Shared from Phase 3 (wallets); undefined until then. */
             credits?: { available: number };
+            /**
+             * The user's active generation and unacknowledged outcomes (HLD C6.3).
+             * Shared from Stage D; in the preview only on some mock states.
+             */
+            generationTracking?: GenerationTracking;
             /** Shared from Phase 9 (Stripe); undefined until then. */
             stripeTestMode?: boolean;
             /** Maintenance mode (HLD B5.7): shared on every page from Stage C. */

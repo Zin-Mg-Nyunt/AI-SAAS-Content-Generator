@@ -3,6 +3,7 @@ import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
+import GenerationTracker from '@/components/generate/GenerationTracker.vue';
 import MaintenanceBanner from '@/components/MaintenanceBanner.vue';
 import { Toaster } from '@/components/ui/sonner';
 import VerifyEmailBanner from '@/components/VerifyEmailBanner.vue';
@@ -47,5 +48,7 @@ withDefaults(defineProps<Props>(), {
             </div>
         </AppContent>
         <Toaster />
+        <!-- App-level generation tracker (HLD C6.3, C6.4): background checks and notices. -->
+        <GenerationTracker v-if="user" />
     </AppShell>
 </template>

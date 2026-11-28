@@ -1,11 +1,13 @@
 import { registerAuthActions } from '@/composables/actions/auth';
 import { registerContactActions } from '@/composables/actions/contact';
+import { registerGenerationTransport } from '@/composables/actions/generation';
 import { registerSettingsActions } from '@/composables/actions/settings';
 import { registerToneActions } from '@/composables/actions/tones';
 import { registerTwoFactorActions } from '@/composables/actions/twoFactor';
 import { registerVerificationActions } from '@/composables/actions/verification';
 import { mockAuthActions } from './actions/auth';
 import { mockContactActions } from './actions/contact';
+import { mockGenerationTransport } from './actions/generation';
 import { mockSettingsActions } from './actions/settings';
 import { mockToneActions } from './actions/tones';
 import { mockTwoFactorActions } from './actions/twoFactor';
@@ -16,14 +18,23 @@ import { mountPreviewToolbar } from './toolbar/mountPreviewToolbar';
  * Preview-only entry point (D-012, D-014, D-015). Loaded by app.ts through
  * `import.meta.glob` behind `import.meta.env.DEV`, so production builds never
  * include it and a production artifact without resources/js/dev still builds.
- * Each UI phase registers its mock actions here.
+ * Each UI phase registers its mock actions here. app.ts calls this before any
+ * page mounts, so pages that call an action on mount already get the mock.
  */
 export function bootstrapPreview(): void {
     registerAuthActions(mockAuthActions);
     registerContactActions(mockContactActions);
+    registerGenerationTransport(mockGenerationTransport);
     registerSettingsActions(mockSettingsActions);
     registerToneActions(mockToneActions);
     registerTwoFactorActions(mockTwoFactorActions);
     registerVerificationActions(mockVerificationActions);
+}
+
+/**
+ * Mounts the preview toolbar. app.ts calls this only after the Inertia app has
+ * mounted its first page, because the toolbar reads that page through usePage().
+ */
+export function mountPreview(): void {
     mountPreviewToolbar();
 }

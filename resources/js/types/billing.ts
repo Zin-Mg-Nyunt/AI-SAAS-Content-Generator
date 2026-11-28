@@ -6,6 +6,8 @@
 export type LedgerType =
     | 'signup_bonus'
     | 'generation'
+    /** A cancel the user confirmed after output had started: charged, no content (D-028). */
+    | 'generation_cancelled'
     | 'purchase'
     | 'admin_adjustment'
     | 'account_deletion_forfeit';

@@ -23,9 +23,10 @@ it('renders the template browser data and options', function () {
             ->where('options.generationCost', 1)
             ->where('options.promptMaxLength', 2000)
             ->where('selectedTemplateId', null)
-            ->where('activeGeneration', null)
-            ->where('lastCompleted', null)
-            ->where('lastDidNotComplete', false));
+            ->where('outputOwner', null)
+            ->where('ownerContent', null)
+            ->where('generationTracking.active', null)
+            ->where('generationTracking.notices', []));
 });
 
 it('never sends template system prompts', function () {
@@ -39,23 +40,36 @@ it('preselects a template from its slug', function () {
         ->assertInertia(fn (Assert $page) => $page->whereNot('selectedTemplateId', null));
 });
 
-it('hands an active generation to the page to resume', function (string $state, string $status) {
+it('hands the active owner to the page to resume and tracks it', function (string $state, string $status) {
     $this->get("/dev/ui/generate?state={$state}")
         ->assertInertia(fn (Assert $page) => $page
-            ->where('activeGeneration.status', $status)
+            ->where('outputOwner.status', $status)
+            ->where('outputOwner.ended_at', null)
+            ->where('generationTracking.active.status', $status)
+            ->where('ownerContent', null)
             ->where('credits.available', 36));
-})->with([['queued', 'queued'], ['streaming', 'streaming']]);
+})->with([
+    ['queued', 'queued'],
+    ['processing', 'processing'],
+    ['streaming', 'streaming'],
+    ['connection-lost', 'streaming'],
+]);
 
-it('shows the latest completed result but never an incomplete or failed one', function () {
+it('shows a completed owner from Content History but never failed text', function () {
     $this->get('/dev/ui/generate?state=completed')
         ->assertInertia(fn (Assert $page) => $page
-            ->has('lastCompleted.content_html')
-            ->where('lastDidNotComplete', false));
+            ->where('outputOwner.status', 'completed')
+            ->has('ownerContent.content_html')
+            ->where('generationTracking.active', null));
 
-    $this->get('/dev/ui/generate?state=did-not-complete')
+    // A failed owner leaves the panel empty; its unseen outcome is a notice (toast once).
+    $this->get('/dev/ui/generate?state=owner-failed')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('lastCompleted', null)
-            ->where('lastDidNotComplete', true));
+            ->where('outputOwner.status', 'failed')
+            ->where('ownerContent', null)
+            ->has('generationTracking.notices', 1)
+            ->where('generationTracking.notices.0.status', 'failed')
+            ->where('generationTracking.notices.0.content_id', null));
 });
 
 it('maps the generate preview to the real /generate path', function () {

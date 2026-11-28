@@ -89,9 +89,11 @@ export const previewScreens: PreviewScreen[] = [
         states: [
             'default',
             'queued',
+            'processing',
             'streaming',
+            'connection-lost',
             'completed',
-            'did-not-complete',
+            'owner-failed',
         ],
     },
     {

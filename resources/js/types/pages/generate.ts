@@ -1,5 +1,5 @@
 import type { TemplateCategory } from '../catalog';
-import type { ActiveGeneration, ContentDetail } from '../generation';
+import type { ContentDetail, OutputOwner } from '../generation';
 import type { QuickGenerateOptions } from './dashboard';
 
 /** Category chips in the template browser (active categories with active templates). */
@@ -12,10 +12,13 @@ export type GeneratePageProps = {
     options: QuickGenerateOptions;
     /** Template chosen from a link (`?template=` slug), if any. */
     selectedTemplateId: number | null;
-    /** A queued or running generation the page resumes; never a new request (HLD U2). */
-    activeGeneration: ActiveGeneration | null;
-    /** The latest Completed generation, shown when the user comes back to it. */
-    lastCompleted: ContentDetail | null;
-    /** The last generation ended Incomplete or Failed while the user was away: info toast only (G-33.2). */
-    lastDidNotComplete: boolean;
+    /**
+     * The user's newest generation (HLD C6.3, D-024/D-028): an active one is
+     * resumed (never a new request); a Completed one is shown from
+     * `ownerContent`; Failed, Incomplete, Cancelled or Expired leave the panel
+     * empty (D-025).
+     */
+    outputOwner: OutputOwner | null;
+    /** The owner's saved content when it is Completed and still exists. */
+    ownerContent: ContentDetail | null;
 };

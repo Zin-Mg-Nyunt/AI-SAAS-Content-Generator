@@ -47,10 +47,61 @@ export type ContentDetail = ContentSummary & {
     content_html: string;
 };
 
-/** Active generation handed to Generate/Dashboard so the page can resume it. */
+export type ActiveGenerationStatus = Extract<
+    GenerationStatus,
+    'queued' | 'processing' | 'streaming'
+>;
+
+export type FinalGenerationStatus = Exclude<
+    GenerationStatus,
+    ActiveGenerationStatus
+>;
+
+/**
+ * The user's active generation (at most one per user, D-028), as the server
+ * reports it: in `generationTracking.active`, in the 202 of `POST /generations`
+ * and in a 409 `generation_active` (HLD C6.3).
+ */
 export type ActiveGeneration = {
     id: string;
-    status: Extract<GenerationStatus, 'queued' | 'processing' | 'streaming'>;
+    status: ActiveGenerationStatus;
+    created_at: string;
+};
+
+/** An ended generation whose outcome was never shown (last 24 h, HLD C6.4). No prompt, no text. */
+export type GenerationNotice = {
+    id: string;
+    status: Exclude<FinalGenerationStatus, 'cancelled'>;
+    ended_at: string;
+    content_id: string | null;
+};
+
+/** Shared prop on every page for a logged-in user (HLD C6.3). */
+export type GenerationTracking = {
+    active: ActiveGeneration | null;
+    notices: GenerationNotice[];
+};
+
+/** The Output Box owner on Generate and Dashboard: the user's newest generation (HLD C6.3). */
+export type OutputOwner = {
+    id: string;
+    status: GenerationStatus;
+    created_at: string;
+    ended_at: string | null;
+    replay_available: boolean;
+};
+
+/** Credit result of a cancel, decided by the server (B2.1 step 10, D-028). */
+export type GenerationCancelCredit = 'released' | 'charged';
+
+/** `GET /generations/{id}/status` (HLD C6.5): a few bytes, never any text. */
+export type GenerationStatusInfo = {
+    id: string;
+    status: GenerationStatus;
+    ended_at: string | null;
+    replay_available: boolean;
+    content_id: string | null;
+    failure_code: GenerationFailureCode | null;
 };
 
 /** Request body for POST /generations (HLD B2.1). */
@@ -73,7 +124,8 @@ export type GenerationStreamEvent =
           seq: number;
           code: GenerationFailureCode;
           message: string;
-      };
+      }
+    | { type: 'cancelled'; seq: number; credit: GenerationCancelCredit };
 
 export type GenerationFailureCode =
     | 'provider_error'

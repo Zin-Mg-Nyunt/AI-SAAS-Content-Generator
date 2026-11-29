@@ -28,6 +28,12 @@ export type GenerationFormSource = {
      */
     generation: PageGeneration;
     initialTemplateId: number | null;
+    /**
+     * Asked after validation, right before starting: false keeps the current
+     * output (the Generate page asks first when the completed output has
+     * unsaved edits, G-28).
+     */
+    beforeStart?: () => Promise<boolean>;
 };
 
 /**
@@ -114,6 +120,10 @@ export function useGenerationForm(source: GenerationFormSource): {
             !tone ||
             form.templateId === null
         ) {
+            return;
+        }
+
+        if (source.beforeStart && !(await source.beforeStart())) {
             return;
         }
 

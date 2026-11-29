@@ -1,25 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { toast } from 'vue-sonner';
+import GenerationCancelDialog from '@/components/generate/GenerationCancelDialog.vue';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import type { PageGeneration } from '@/composables/useGeneration';
+import { useGenerationCancel } from '@/composables/useGenerationCancel';
 import { useTypingReveal } from '@/composables/useTypingReveal';
-import { ERROR_TOAST_DURATION_MS } from '@/lib/flashToast';
-import { CANCEL_DIALOG, outputMessage } from '@/lib/generationState';
+import { outputMessage } from '@/lib/generationState';
 import type { ContentDetail } from '@/types';
 
 /**
- * TEMPORARY minimal output for the A5.3 engine, shared by the Generate page
- * and Quick Generate. A5.4 replaces it with the real output panel (animated
+ * TEMPORARY minimal output for the A5.3 engine, now used only by Dashboard
+ * Quick Generate (the Generate page uses `GenerationPanel` since A5.4).
+ * A5.5 moves Quick Generate onto the real output panel (animated
  * logo, formatted Markdown, auto-scroll, TipTap editor, Copy / Export /
  * Save). It already carries the A5.3 behaviour: the status lines of the HLD
  * A6 U2 message table, the typing effect (C6.2), Cancel in queued /
@@ -60,27 +53,7 @@ const savedContent = computed(() =>
     state.value.phase === 'idle' ? (props.ownerContent ?? null) : null,
 );
 
-async function cancel(): Promise<void> {
-    const result = await props.generation.cancel();
-
-    if (!result.ok && !result.confirm) {
-        toast.error(result.message, { duration: ERROR_TOAST_DURATION_MS });
-    }
-}
-
-async function confirmCancel(): Promise<void> {
-    const result = await props.generation.confirmCancel();
-
-    if (!result.ok && !result.confirm) {
-        toast.error(result.message, { duration: ERROR_TOAST_DURATION_MS });
-    }
-}
-
-function onDialogOpen(open: boolean): void {
-    if (!open) {
-        props.generation.keepGenerating();
-    }
-}
+const { cancel } = useGenerationCancel(props.generation);
 </script>
 
 <template>
@@ -162,32 +135,5 @@ function onDialogOpen(open: boolean): void {
     </div>
 
     <!-- D-028 final: shown only after the server answered 409 output_started. -->
-    <Dialog :open="generation.confirmOpen.value" @update:open="onDialogOpen">
-        <DialogContent class="sm:max-w-md" :show-close-button="false">
-            <DialogHeader class="text-left">
-                <DialogTitle>{{ CANCEL_DIALOG.title }}</DialogTitle>
-                <DialogDescription>{{ CANCEL_DIALOG.body }}</DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-                <Button
-                    variant="outline"
-                    :disabled="generation.cancelling.value"
-                    @click="generation.keepGenerating()"
-                >
-                    {{ CANCEL_DIALOG.keep }}
-                </Button>
-                <Button
-                    variant="destructive"
-                    :disabled="!generation.canConfirmCancel.value"
-                    @click="confirmCancel"
-                >
-                    <Spinner
-                        v-if="generation.cancelling.value"
-                        class="size-4"
-                    />
-                    {{ CANCEL_DIALOG.confirm }}
-                </Button>
-            </DialogFooter>
-        </DialogContent>
-    </Dialog>
+    <GenerationCancelDialog :generation="generation" />
 </template>

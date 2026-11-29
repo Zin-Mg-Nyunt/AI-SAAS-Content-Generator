@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Head, usePage } from '@inertiajs/vue3';
-import { ChevronsUpDown, LayoutGrid, Sparkles } from '@lucide/vue';
+import { ChevronsUpDown, LayoutGrid } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
-import GenerationOutput from '@/components/generate/GenerationOutput.vue';
+import GenerationPanel from '@/components/generate/GenerationPanel.vue';
 import TemplateBrowser from '@/components/generate/TemplateBrowser.vue';
 import WorkspaceForm from '@/components/generate/WorkspaceForm.vue';
 import { Button } from '@/components/ui/button';
@@ -21,8 +21,8 @@ import type { GeneratePageProps, TemplateSummary } from '@/types';
  * Generate Content (HLD A6 U2). Desktop: template browser pane + workspace.
  * Below lg: a "Choose template" field opens the browser in a sheet.
  * A5.2: workspace form. A5.3: the shared generation engine resumes the
- * Output Box owner (`outputOwner`, HLD C6.3) and feeds a temporary minimal
- * output; A5.4 builds the real output panel.
+ * Output Box owner (`outputOwner`, HLD C6.3). A5.4: the output panel
+ * (`GenerationPanel`).
  */
 defineOptions({
     layout: { title: 'Generate Content' },
@@ -38,6 +38,13 @@ const page = usePage();
  * Incomplete, Failed and Cancelled text is never restored (D-025, D-028).
  */
 const generation = useGeneration({ owner: () => props.outputOwner });
+
+/** Generate asks the panel first while its output has unsaved edits (G-28). */
+const panel = ref<InstanceType<typeof GenerationPanel> | null>(null);
+
+function confirmStart(): Promise<boolean> {
+    return panel.value?.confirmDiscard() ?? Promise.resolve(true);
+}
 
 /** A Completed owner after a refresh is shown from Content History at once. */
 const ownerContent = computed(() =>
@@ -179,42 +186,16 @@ onMounted(() => {
                     :template-id="selectedId"
                     :available="available"
                     :generation="generation"
+                    :before-start="confirmStart"
                 />
             </div>
 
-            <!-- Output panel (design p6 empty state). TEMPORARY A5.3 output until A5.4. -->
-            <section
-                aria-label="Output"
-                class="flex min-h-64 flex-col rounded-lg border border-border bg-card p-4 shadow-xs sm:p-5"
-            >
-                <GenerationOutput
-                    :generation="generation"
-                    :owner-content="ownerContent"
-                >
-                    <template #empty>
-                        <div
-                            class="flex flex-1 flex-col items-center justify-center gap-2 px-2 py-8 text-center"
-                        >
-                            <span
-                                class="mb-1 flex size-11 items-center justify-center rounded-lg bg-accent text-accent-foreground"
-                                aria-hidden="true"
-                            >
-                                <Sparkles class="size-5" />
-                            </span>
-                            <h2 class="text-[15px] font-semibold">
-                                Your content will appear here
-                            </h2>
-                            <p
-                                class="max-w-sm text-[13px] text-muted-foreground"
-                            >
-                                Enter a topic, pick a tone and language, then
-                                press Generate. You're charged only when it
-                                completes.
-                            </p>
-                        </div>
-                    </template>
-                </GenerationOutput>
-            </section>
+            <!-- Output panel (HLD U2, design p6–p11). -->
+            <GenerationPanel
+                ref="panel"
+                :generation="generation"
+                :owner-content="ownerContent"
+            />
         </div>
     </div>
 

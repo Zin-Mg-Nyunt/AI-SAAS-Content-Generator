@@ -628,3 +628,17 @@ export const mockGenerationTransport: GenerationTransport = {
         };
     },
 };
+
+/**
+ * Preview-only: the Markdown of a mock generation by its content id, so the
+ * mock Export TXT can download real preview text (null when unknown).
+ */
+export function mockContentText(contentId: string): string | null {
+    for (const job of jobs.values()) {
+        if (job.contentId === contentId) {
+            return job.pieces.join('');
+        }
+    }
+
+    return null;
+}

@@ -21,6 +21,8 @@ const props = defineProps<{
     templateId: number | null;
     available: number;
     generation: PageGeneration;
+    /** Asked right before starting (unsaved edits in the output, G-28). */
+    beforeStart?: () => Promise<boolean>;
 }>();
 
 const {
@@ -39,6 +41,7 @@ const {
     available: () => props.available,
     generation: props.generation,
     initialTemplateId: props.templateId,
+    beforeStart: () => props.beforeStart?.() ?? Promise.resolve(true),
 });
 
 /** Follow the template chosen in the browser. */

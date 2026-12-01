@@ -30,7 +30,8 @@ export function resolveNavTarget(
 
     const url = toUrl(href);
     const [path, query] = splitQuery(url);
-    const previewPath = previewRoutes[path];
+    const previewPath =
+        previewRoutes[path] ?? matchPattern(path, previewRoutes);
 
     return previewPath
         ? {
@@ -38,6 +39,49 @@ export function resolveNavTarget(
               available: true,
           }
         : { href, available: false };
+}
+
+/**
+ * Pages with a parameter ("/content/{id}" => "/dev/ui/content/{id}"): fills
+ * the preview path with the real path's values, e.g. "/content/01JD…" =>
+ * "/dev/ui/content/01JD…". Returns undefined when no pattern matches.
+ */
+function matchPattern(
+    path: string,
+    previewRoutes: Record<string, string>,
+): string | undefined {
+    for (const [realPattern, previewPattern] of Object.entries(previewRoutes)) {
+        if (!realPattern.includes('{')) {
+            continue;
+        }
+
+        const names: string[] = [];
+        const source = realPattern
+            .split('/')
+            .map((segment) => {
+                const param = /^\{(\w+)\}$/.exec(segment);
+
+                if (param) {
+                    names.push(param[1]);
+
+                    return '([^/]+)';
+                }
+
+                return segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            })
+            .join('/');
+        const match = new RegExp(`^${source}$`).exec(path);
+
+        if (match) {
+            return names.reduce(
+                (preview, name, index) =>
+                    preview.replace(`{${name}}`, match[index + 1]),
+                previewPattern,
+            );
+        }
+    }
+
+    return undefined;
 }
 
 /** Splits "/auth?mode=login" into ["/auth", "mode=login"]; the hash is dropped. */

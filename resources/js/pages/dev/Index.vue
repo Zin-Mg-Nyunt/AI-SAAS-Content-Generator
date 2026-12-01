@@ -51,7 +51,9 @@ function screenHref(screen: PreviewScreen, state?: string): string {
 
     const query = params.toString();
 
-    return query ? `${screen.previewPath}?${query}` : screen.previewPath;
+    const path = screen.examplePath ?? screen.previewPath;
+
+    return query ? `${path}?${query}` : path;
 }
 
 const personas = ['guest', 'unverified', 'user', 'admin'] as const;

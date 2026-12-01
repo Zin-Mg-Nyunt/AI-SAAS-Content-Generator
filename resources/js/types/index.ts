@@ -6,6 +6,7 @@ export * from './generation';
 export * from './navigation';
 export * from './pagination';
 export * from './pages/auth';
+export * from './pages/content';
 export * from './pages/dashboard';
 export * from './pages/generate';
 export * from './pages/settings';

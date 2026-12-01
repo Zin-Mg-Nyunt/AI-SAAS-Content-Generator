@@ -43,6 +43,8 @@ final class MockContent
                 language: $row[6],
                 snippet: $row[7],
                 createdAt: $row[8],
+                // The React article was edited after it was generated (design p20: "Last edited").
+                updatedAt: $index === 1 ? '2026-11-22T09:31:00Z' : null,
             );
         }
 
@@ -84,11 +86,38 @@ final class MockContent
     }
 
     /**
+     * A History list row: the summary plus the full text, so row Copy works
+     * without another request (user decision 2026-12-01; owner-only page).
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    public static function listItem(array $item): array
+    {
+        $html = self::html($item);
+
+        return [...$item, 'content_html' => $html, 'content_text' => self::plainText($html)];
+    }
+
+    /**
+     * Plain text of the stored HTML with blocks on their own lines (B4.1 stores
+     * it next to the HTML; Stage D keeps the saved `content_text`).
+     */
+    public static function plainText(string $html): string
+    {
+        $text = preg_replace('/<li>/i', '- ', $html) ?? $html;
+        $text = preg_replace('#</(p|h1|h2|h3|li|ul|ol)>#i', "\n", $text) ?? $text;
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5);
+
+        return trim(preg_replace("/\n{2,}/", "\n", $text) ?? $text);
+    }
+
+    /**
      * @param  array{name: string, icon: string, category: string, available: bool}  $template
      * @param  array{name: string, type: string, available: bool}  $tone
      * @return array<string, mixed>
      */
-    private static function summary(string $id, string $title, array $template, array $tone, string $language, string $snippet, string $createdAt): array
+    private static function summary(string $id, string $title, array $template, array $tone, string $language, string $snippet, string $createdAt, ?string $updatedAt = null): array
     {
         return [
             'id' => $id,
@@ -98,7 +127,7 @@ final class MockContent
             'language' => $language,
             'snippet' => $snippet,
             'created_at' => $createdAt,
-            'updated_at' => $createdAt,
+            'updated_at' => $updatedAt ?? $createdAt,
         ];
     }
 

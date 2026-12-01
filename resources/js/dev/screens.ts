@@ -23,6 +23,8 @@ export type PreviewScreen = {
     uiPhase: string;
     /** Values for `?state=` that the preview route understands. */
     states?: string[];
+    /** A concrete preview URL for a screen with a parameter (e.g. one content item). */
+    examplePath?: string;
     /** Persona to open the screen with. */
     persona?: 'guest' | 'unverified' | 'user' | 'admin';
 };
@@ -110,6 +112,7 @@ export const previewScreens: PreviewScreen[] = [
         title: 'Content detail / editor',
         realPath: '/content/{id}',
         previewPath: '/dev/ui/content/{id}',
+        examplePath: '/dev/ui/content/01JD000000000000000000MKGV',
         hld: 'A6 U3a',
         uiPhase: 'A6',
     },

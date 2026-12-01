@@ -302,3 +302,17 @@ Applies over the original D-028 text that follows; where they differ, this block
 - **Supersedes:** D-022 (whole); D-027 Q2 per-user part, Q4 and its cancel / Generate-button technical choices; D-021 "Generate enabled" after the deadline; D-024 "start another one after the deadline" and the A/B ownership cases. Extends D-026 (Cancelled credit outcomes).
 - **Status:** documented in HLD v0.8 (amended 2026-11-28: header and change log, A3, A6 U1, U2 and the message table, B1.4, B2.1 steps 3 and 8–10 and the lifecycle table, B2.2, B3.1, B5.4, C1, C2, C3, C4.5, C5, C5.1, C6, C6.1–C6.5, D, C9, E, F R11/R13/R41–R44, G.1–G.4). **Not implemented:** no backend generation code exists, and the uncommitted A5.3 engine follows neither v0.8 nor D-028.
 - **Affects:** A5.3 rework (`composables/useGeneration.ts`, `lib/generationState.ts`, `composables/actions/generation.ts` cancel contract, `components/generate/GenerationOutput.vue` / the A5.4 panel and dialog, `useGenerationForm.ts`, `lib/quickGenerate.ts` block reasons, `dev/actions/generation.ts` mock, tests); Stage C (migration: `active_user_id`, ledger type `generation_cancelled`, stream event type `cancelled`, attempt outcome `cancelled`; `GenerationController` cancel endpoint; `ProcessGeneration` accept transition, conditional flushes, cancel detection and stream abort; `ReservationService` / `CreditLedger`; C9 race tests).
+
+## D-029 · 2026-11-29 · Output Box UI details (A5.4 review, A5.5)
+
+- **Context:** the user's review of the A5.4 output panel and the A5.5 Dashboard choice.
+- **Decision (user):** streaming shows the pulsing dot only (no "Writing…" badge, HLD U2 message table kept); a blinking typing caret at the end of the streamed text while it is revealed or arriving (design p9); **no "New generation" button inside the Output Box**: the Generate form is the only place to start one; starting a generation while the Completed editor has unsaved edits asks first ("Discard unsaved changes?": Keep editing / Discard changes); Dashboard Quick Generate shows a Completed result read-only with Copy and "Open in editor" (no TipTap on the Dashboard, HLD U1); the Dashboard Quick Actions card keeps its own height.
+- **Status:** built in A5.4.7 (`84adf1f`) and A5.5 (`2fa131f`).
+- **Affects:** `GenerationPanel.vue`, `useUnsavedChanges.ts`, `useGenerationForm.ts`, `QuickGenerate.vue`, `Dashboard.vue`.
+
+## D-030 · 2026-12-01 · Content History date filter and list rows
+
+- **Context:** HLD U3 names a "Date range" filter and a row Copy action but gives no date filter details, and a list row has only a snippet while the HLD has no JSON endpoint for one item.
+- **Decision (user):** the date filter offers **Any date, Today, Last 7 days, Last 30 days, This month and a Custom range** (From/To, both inclusive, local calendar days, URL `?from=YYYY-MM-DD&to=YYYY-MM-DD`); **each History row carries the item's sanitised HTML and plain text** (`content_html`, `content_text`) so row Copy is instant without a new endpoint (owner-only page, 20 rows per page).
+- **Status:** built in A6 (preview); Stage D: `ContentController@index` returns these fields and validates `from`/`to` as dates.
+- **Affects:** `lib/contentHistory.ts`, `components/content/*`, `types/pages/content.ts`, HLD U3 (no text change needed; implementation detail).

@@ -14,6 +14,8 @@
 
 use App\Dev\Http\PreviewPersona;
 use App\Dev\Mock\MockAuth;
+use App\Dev\Mock\MockContent;
+use App\Dev\Mock\MockContentHistory;
 use App\Dev\Mock\MockDashboard;
 use App\Dev\Mock\MockGenerate;
 use App\Dev\Mock\MockLanding;
@@ -110,6 +112,22 @@ Route::middleware(PreviewPersona::class)
 
             return Inertia::render('user/Generate', $props);
         })->name('screen.generate');
+
+        // A6 · Content History (HLD A6 U3) → real path "/content".
+        Route::get('content', fn (Request $request) => Inertia::render(
+            'user/ContentHistory',
+            MockContentHistory::props($request),
+        ))->name('screen.content');
+
+        // A6 · Content Detail / Editor (HLD A6 U3a) → real path "/content/{id}".
+        // Unknown ids give 404, like a non-owner in Stage D (B4.1).
+        Route::get('content/{id}', function (string $id) {
+            $content = MockContent::find($id);
+
+            abort_if($content === null, 404);
+
+            return Inertia::render('user/ContentDetail', ['content' => $content]);
+        })->name('screen.content.show');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

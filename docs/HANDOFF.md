@@ -4,7 +4,15 @@ _Last updated: 2026-11-28_
 
 ## Where work stopped
 
-Stage A (D-010). **A0–A4 are approved.** A5 Generate workspace is approved (A5.1–A5.6; A5.3 engine on Opus 5.5); **A5.1–A5.3 are committed (A5.3 = engine reworked to HLD v0.8 / D-028 final, frontend + preview mock only). A5.1–A5.5 committed (last `2fa131f`). A5.6 checks done 2026-12-01 (see CURRENT_STATUS log). Next: the user's A5 phase review, then A6 after approval.**
+Stage A (D-010). **A0–A5 are approved** (A5 on 2026-12-01, last commit `ac43351`). **A6 Content History + Content Detail built 2026-12-01 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A7 Billing.**
+
+**2026-12-01 A6 Content History + Content Detail (Sonnet 5.5, uncommitted, NOT approved).** What exists now:
+
+- Preview: `app/Dev/Mock/MockContentHistory.php` (filters on the mock list like the Stage D query; `?state=empty|no-results`), `MockContent::listItem()` / `plainText()`, routes `screen.content` and `screen.content.show` in `routes/dev.php`; `PreviewRoutes` maps `/content/{id}`; `lib/navigation.ts` fills `{param}` segments (tests in `tests/js/lib/navigation.test.ts`); `dev/screens.ts` `examplePath` for the detail screen.
+- Pages: `pages/user/ContentHistory.vue`, `pages/user/ContentDetail.vue`; components `components/content/` (`ContentFilters`, `DateFilter`, `ContentRow`, `ContentPagination`, `DeleteContentDialog`), `components/UnsavedChangesDialog.vue`; `lib/contentHistory.ts` (presets, query, labels, dates); types `types/pages/content.ts`.
+- Decisions: D-030 (date presets + custom range; rows carry `content_html` + `content_text`).
+- Stage D for A6: `ContentController@index` (owner-scoped `LIKE` search on prompt + `content_text`, template id / tone filters with snapshot names, `from`/`to` validated dates, 20 per page, `filters`, `options`, `hasContent`; partial reloads of `contents`, `filters`, `hasContent`), `@show` (ContentPolicy, 404 for non-owners), `PATCH /content/{id}`, `DELETE /content/{id}` (clears the generation prompt and stream events, B4.3), `GET /content/{id}/export/txt`; filter option values become ids.
+- Open points: the mock's Export TXT for History items downloads a placeholder text (the real file is built by the server); deleting in the preview is not persisted (a reload brings the item back); a reversed custom range is blocked by the browser's own date check before the form's message shows.
 
 **2026-11-28 A5.4 output panel (Sonnet 5.5, committed `84adf1f`; part of the A5 phase review).** What exists now:
 

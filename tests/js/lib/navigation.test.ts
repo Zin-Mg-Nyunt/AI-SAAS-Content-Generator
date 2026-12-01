@@ -58,4 +58,28 @@ describe('resolveNavTarget', () => {
             }),
         ).toEqual({ href: '/auth?mode=login', available: false });
     });
+
+    it('fills a preview path with a parameter from the real path', () => {
+        const routes = {
+            '/content': '/dev/ui/content',
+            '/content/{id}': '/dev/ui/content/{id}',
+        };
+
+        expect(resolveNavTarget('/content/01JDABC', false, routes)).toEqual({
+            href: '/dev/ui/content/01JDABC',
+            available: true,
+        });
+        expect(resolveNavTarget('/content?page=2', false, routes)).toEqual({
+            href: '/dev/ui/content?page=2',
+            available: true,
+        });
+    });
+
+    it('does not let a parameter match more than one path segment', () => {
+        expect(
+            resolveNavTarget('/content/01JDABC/export/txt', false, {
+                '/content/{id}': '/dev/ui/content/{id}',
+            }),
+        ).toEqual({ href: '/content/01JDABC/export/txt', available: false });
+    });
 });

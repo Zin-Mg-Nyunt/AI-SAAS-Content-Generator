@@ -116,6 +116,42 @@ describe('generation tracker (HLD C6.3, C6.4)', () => {
         expect(notify).toHaveBeenCalledOnce();
     });
 
+    it('tells listeners once when a background generation ends, also for a cancel', async () => {
+        const { tracker, setStatus } = setup();
+        const listener = vi.fn();
+        const unsubscribe = tracker.onBackgroundEnd(listener);
+
+        tracker.claim('gen-1', 'streaming');
+        tracker.release('gen-1');
+        tracker.connect();
+        await vi.advanceTimersByTimeAsync(BACKGROUND_VISIBLE_INTERVAL_MS);
+        expect(listener).not.toHaveBeenCalled();
+
+        setStatus(status('gen-1', 'cancelled'));
+        await vi.advanceTimersByTimeAsync(BACKGROUND_VISIBLE_INTERVAL_MS * 3);
+        expect(listener).toHaveBeenCalledOnce();
+        expect(listener).toHaveBeenCalledWith('cancelled');
+
+        unsubscribe();
+        tracker.sync({
+            active: { id: 'gen-2', status: 'queued', created_at: 'x' },
+            notices: [],
+        });
+        setStatus(status('gen-2', 'completed'));
+        await vi.advanceTimersByTimeAsync(BACKGROUND_VISIBLE_INTERVAL_MS);
+        expect(listener).toHaveBeenCalledOnce();
+    });
+
+    it('does not tell listeners about an Output Box generation ending', () => {
+        const { tracker } = setup();
+        const listener = vi.fn();
+
+        tracker.onBackgroundEnd(listener);
+        tracker.claim('gen-1', 'streaming');
+        tracker.ended('gen-1');
+        expect(listener).not.toHaveBeenCalled();
+    });
+
     it('checks every 30 s while the tab is hidden', async () => {
         const { tracker, transport } = setup({ hidden: true });
 

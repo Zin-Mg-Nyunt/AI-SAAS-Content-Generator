@@ -47,6 +47,13 @@ export type GenerationTracker = GenerationTrackerLink & {
     active: ComputedRef<{ id: string; status: ActiveGenerationStatus } | null>;
     /** True once this tab has seen the generation end (stale props never revive it). */
     hasEnded(id: string): boolean;
+    /**
+     * Calls `listener` when the background loop learns that a generation it
+     * followed (not one an Output Box showed) reached a final status; the
+     * Dashboard refreshes its stats and Recent Content (HLD C6.3). Returns
+     * the unsubscribe function.
+     */
+    onBackgroundEnd(listener: (status: GenerationStatus) => void): () => void;
     /** Merges the shared `generationTracking` prop of the current page visit. */
     sync(tracking: GenerationTracking | null | undefined): void;
     /** Starts the background loop (the shell component, reference counted). */
@@ -80,6 +87,7 @@ export function createGenerationTracker(
         string,
         Pick<GenerationNotice, 'id' | 'status' | 'content_id'>
     >();
+    const endListeners = new Set<(status: GenerationStatus) => void>();
     let connections = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let ticking = false;
@@ -200,6 +208,10 @@ export function createGenerationTracker(
 
                 forget(record.id);
 
+                for (const listener of endListeners) {
+                    listener(status);
+                }
+
                 if (status !== 'cancelled') {
                     await acknowledgeThenToast({
                         id: record.id,
@@ -254,6 +266,13 @@ export function createGenerationTracker(
             pendingNotices.delete(id);
             forget(id);
         },
+        onBackgroundEnd(listener) {
+            endListeners.add(listener);
+
+            return () => {
+                endListeners.delete(listener);
+            };
+        },
         sync(tracking) {
             if (!tracking) {
                 return;
@@ -289,6 +308,7 @@ export function createGenerationTracker(
             endedIds.clear();
             acknowledged.clear();
             pendingNotices.clear();
+            endListeners.clear();
         },
     };
 }

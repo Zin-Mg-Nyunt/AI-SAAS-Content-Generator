@@ -2,8 +2,8 @@
 import { ArrowRight, WandSparkles, Zap } from '@lucide/vue';
 import { computed } from 'vue';
 import FieldError from '@/components/FieldError.vue';
+import GenerationPanel from '@/components/generate/GenerationPanel.vue';
 import LanguageToggle from '@/components/generate/LanguageToggle.vue';
-import GenerationOutput from '@/components/generate/GenerationOutput.vue';
 import TemplatePicker from '@/components/generate/TemplatePicker.vue';
 import TonePicker from '@/components/generate/TonePicker.vue';
 import NavButton from '@/components/NavButton.vue';
@@ -15,6 +15,7 @@ import { useGenerationForm } from '@/composables/useGenerationForm';
 import type {
     ContentDetail,
     DashboardStats,
+    GenerationStatus,
     OutputOwner,
     QuickGenerateOptions,
 } from '@/types';
@@ -23,8 +24,9 @@ import type {
  * Quick Generate (HLD U1, row 2 left). A3.3 builds the form, its rules and the
  * disabled reasons. A5.3: the shared generation engine (same rules as the
  * Generate page, one per-user limit, D-028) resumes the dashboard's Output Box
- * owner and streams into a temporary minimal output below the form; A5.4
- * builds the real output.
+ * owner. A5.5: the output is the shared `GenerationPanel` (quick variant)
+ * below the form; nothing shows while idle. A final status tells the page
+ * (`finished`) so it refreshes the stats and Recent Content.
  */
 const props = defineProps<{
     options: QuickGenerateOptions;
@@ -33,12 +35,19 @@ const props = defineProps<{
     ownerContent: ContentDetail | null;
 }>();
 
+const emit = defineEmits<{
+    finished: [status: GenerationStatus];
+}>();
+
 /**
  * Stopped when the dashboard unmounts (the tracker then follows a running
  * generation in the background); Incomplete, Failed and Cancelled text is
  * cleared when leaving the Dashboard (HLD U2).
  */
-const generation = useGeneration({ owner: () => props.outputOwner });
+const generation = useGeneration({
+    owner: () => props.outputOwner,
+    hooks: { onFinished: (status) => emit('finished', status) },
+});
 
 const ownerContent = computed(() =>
     props.outputOwner?.status === 'completed' ? props.ownerContent : null,
@@ -188,17 +197,12 @@ const {
             </div>
         </form>
 
-        <!-- TEMPORARY A5.3 output until A5.4; nothing shows while idle. -->
-        <div
+        <!-- Output Box (HLD U1): the shared panel; nothing shows while idle. -->
+        <GenerationPanel
             v-if="generation.state.value.phase !== 'idle' || ownerContent"
-            class="border-t border-border p-5"
-            aria-label="Output"
-            role="region"
-        >
-            <GenerationOutput
-                :generation="generation"
-                :owner-content="ownerContent"
-            />
-        </div>
+            variant="quick"
+            :generation="generation"
+            :owner-content="ownerContent"
+        />
     </section>
 </template>

@@ -8,6 +8,7 @@ import {
     Hourglass,
     Save,
     Scissors,
+    SquarePen,
     Sparkles,
     TriangleAlert,
     WifiOff,
@@ -46,7 +47,7 @@ import {
     panelView,
 } from '@/lib/generationPanel';
 import { GENERATION_MESSAGES, outputMessage } from '@/lib/generationState';
-import { renderMarkdown, withTypingCaret } from '@/lib/markdown';
+import { renderMarkdown, sanitizeHtml, withTypingCaret } from '@/lib/markdown';
 import { RICH_TEXT_CLASSES } from '@/lib/richText';
 import type { ContentDetail } from '@/types';
 
@@ -64,6 +65,9 @@ import type { ContentDetail } from '@/types';
  *   editor with Copy, Export TXT, Open in History and an explicit Save;
  *   leaving, or starting a new generation from the form, with unsaved edits
  *   asks first (p10, G-28). The form is the only place to start one.
+ * - `variant="quick"` (Dashboard Quick Generate, HLD U1): the same states,
+ *   Cancel and outcome bars inside the Quick Generate card; Completed shows
+ *   the saved content read-only with Copy and "Open in editor" (no TipTap).
  * - Incomplete / Failed / Cancelled / Expired: the outcome bar (p11) above
  *   the read-only text, which is never saved (D-025, D-028).
  * - Cancel follows D-028 final: disabled while the connection is lost or a
@@ -78,7 +82,11 @@ const props = defineProps<{
     generation: PageGeneration;
     /** A Completed owner after a refresh, shown at once from Content History. */
     ownerContent?: ContentDetail | null;
+    /** `quick`: the compact Dashboard Output Box (HLD U1). */
+    variant?: 'workspace' | 'quick';
 }>();
+
+const quick = computed(() => props.variant === 'quick');
 
 const state = computed(() => props.generation.state.value);
 const { cancel } = useGenerationCancel(props.generation);
@@ -147,6 +155,12 @@ const showCaret = computed(() =>
         caughtUp: caughtUp.value,
         notice: notice.value !== null,
     }),
+);
+
+/** Quick Generate's Completed view: the saved HTML, read-only (HLD U1). */
+const readOnly = ref<HTMLElement | null>(null);
+const completedHtml = computed(() =>
+    completed.value ? sanitizeHtml(completed.value.html) : '',
 );
 
 /** Live / read-only text, rendered from the revealed part only. */
@@ -219,13 +233,24 @@ async function exportTxt(): Promise<void> {
 }
 
 async function copy(): Promise<void> {
-    const copied =
-        completed.value && editor.value
-            ? await copyRichText(editor.value.getHTML(), editor.value.getText())
-            : await copyRichText(
-                  renderMarkdown(state.value.text),
-                  state.value.text,
-              );
+    let copied: boolean;
+
+    if (completed.value && editor.value) {
+        copied = await copyRichText(
+            editor.value.getHTML(),
+            editor.value.getText(),
+        );
+    } else if (completed.value && readOnly.value) {
+        copied = await copyRichText(
+            completedHtml.value,
+            readOnly.value.innerText.trim(),
+        );
+    } else {
+        copied = await copyRichText(
+            renderMarkdown(state.value.text),
+            state.value.text,
+        );
+    }
 
     if (copied) {
         toast.success(COPY_MESSAGES.copied);
@@ -251,7 +276,12 @@ defineExpose({ confirmDiscard });
 <template>
     <section
         aria-label="Output"
-        class="flex min-h-64 min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card shadow-xs"
+        class="flex min-w-0 flex-col overflow-hidden"
+        :class="
+            quick
+                ? 'border-t border-border'
+                : 'min-h-64 rounded-lg border border-border bg-card shadow-xs'
+        "
     >
         <!-- Empty state (design p6). -->
         <div
@@ -276,7 +306,8 @@ defineExpose({ confirmDiscard });
         <!-- Active, before the first text: animated logo (design p7–p8). -->
         <div
             v-else-if="view === 'logo'"
-            class="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center"
+            class="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center"
+            :class="quick ? 'py-8' : 'py-12'"
         >
             <GenerationLogo :animated="connection === 'connected'" />
             <p
@@ -332,7 +363,24 @@ defineExpose({ confirmDiscard });
                         Unsaved changes
                     </span>
                 </div>
-                <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+                <div
+                    v-if="quick"
+                    class="flex min-w-0 flex-wrap items-center gap-1.5"
+                >
+                    <Button variant="ghost" size="sm" @click="copy">
+                        <Copy class="size-4" />
+                        Copy
+                    </Button>
+                    <NavButton
+                        :href="`/content/${completed.id}`"
+                        variant="outline"
+                        size="sm"
+                    >
+                        <SquarePen class="size-4" />
+                        Open in editor
+                    </NavButton>
+                </div>
+                <div v-else class="flex min-w-0 flex-wrap items-center gap-1.5">
                     <Button variant="ghost" size="sm" @click="copy">
                         <Copy class="size-4" />
                         Copy
@@ -366,7 +414,19 @@ defineExpose({ confirmDiscard });
                     </Button>
                 </div>
             </div>
+            <div
+                v-if="quick"
+                class="max-h-[min(70vh,40rem)] min-w-0 overflow-y-auto px-4 py-4 sm:px-5"
+            >
+                <!-- eslint-disable-next-line vue/no-v-html -- saved content HTML, sanitised on save (C7.4) and again by DOMPurify (lib/markdown.ts) -->
+                <div
+                    ref="readOnly"
+                    :class="RICH_TEXT_CLASSES"
+                    v-html="completedHtml"
+                />
+            </div>
             <RichEditor
+                v-else
                 ref="editor"
                 :key="completed.id"
                 :content="completed.html"

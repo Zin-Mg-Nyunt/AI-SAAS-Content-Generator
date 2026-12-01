@@ -22,6 +22,14 @@ export function renderMarkdown(source: string): string {
     return DOMPurify.isSupported ? DOMPurify.sanitize(html) : html;
 }
 
+/**
+ * Saved content HTML shown read-only (Dashboard Quick Generate, HLD U1). The
+ * server already sanitised it on save (C7.4); DOMPurify is a second guard.
+ */
+export function sanitizeHtml(html: string): string {
+    return DOMPurify.isSupported ? DOMPurify.sanitize(html) : html;
+}
+
 /** The typing caret's class (styled by the Output Box, design p9). */
 export const TYPING_CARET_CLASS = 'typing-caret';
 

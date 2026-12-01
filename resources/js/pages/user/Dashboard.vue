@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { WandSparkles } from '@lucide/vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import BonusUnavailableCard from '@/components/dashboard/BonusUnavailableCard.vue';
 import DashboardStats from '@/components/dashboard/DashboardStats.vue';
 import QuickActions from '@/components/dashboard/QuickActions.vue';
@@ -9,6 +9,7 @@ import QuickGenerate from '@/components/dashboard/QuickGenerate.vue';
 import RecentContent from '@/components/dashboard/RecentContent.vue';
 import NavButton from '@/components/NavButton.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import { generationTracker } from '@/composables/useGenerationTracker';
 import { firstName, greetingFor } from '@/lib/dashboard';
 import type { DashboardPageProps, VerificationFlash } from '@/types';
 
@@ -30,9 +31,22 @@ const page = usePage();
  */
 const hour = ref<number | null>(null);
 
+/**
+ * A generation that ended (in Quick Generate or in the background) changes
+ * the stats and Recent Content: a partial reload of just those (HLD U1, C6.3).
+ */
+function refreshOverview(): void {
+    router.reload({ only: ['stats', 'recentContent'] });
+}
+
+let stopListening: (() => void) | null = null;
+
 onMounted(() => {
     hour.value = new Date().getHours();
+    stopListening = generationTracker().onBackgroundEnd(refreshOverview);
 });
+
+onBeforeUnmount(() => stopListening?.());
 
 /** One-time verification result (flash data, not kept in history). */
 const verification = computed(
@@ -77,8 +91,10 @@ const greeting = computed(() => {
             :stats="props.stats"
             :output-owner="props.outputOwner"
             :owner-content="props.ownerContent"
+            @finished="refreshOverview"
         />
-        <QuickActions />
+        <!-- Keeps its own height when the Quick Generate output makes the row taller. -->
+        <QuickActions class="lg:self-start" />
     </div>
 
     <RecentContent :items="props.recentContent" />

@@ -351,3 +351,9 @@ Applies over the original D-028 text that follows; where they differ, this block
 - **Decision (user):** Templates, Categories, Tones and Credit Packages are all created and edited in a **side panel like Credit Packages**, templates in a wider one. The two template form pages are **dropped**. This changes the HLD page list (HLD text itself not edited).
 - **Behaviour:** below the xl breakpoint the panel sits under the list; unsaved edits are asked about before closing, switching records or leaving.
 - **Affects:** `components/admin/EditPanel.vue` and the four panels, `composables/useEditPanel.ts`, preview routes; Stage D routing (no template form routes).
+
+## D-036 · 2026-12-03 · AI provider and model editing in a side panel
+
+- **Context:** HLD A7a defines a Provider detail page (`/admin/providers/{id}`) with credentials, models, limits, recent attempts and Test Connection.
+- **Decision (user):** providers and models are added and edited in the same **side panel** as the catalog pages (D-035). There is **no provider detail page**; Test Connection is on the provider row and Recent attempts is on the Configuration tab. HLD text not edited.
+- **Affects:** `pages/admin/Providers.vue`, `components/admin/Provider*`, `ModelPanel.vue`; Stage D routes.

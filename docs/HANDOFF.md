@@ -4,13 +4,19 @@ _Last updated: 2026-11-28_
 
 ## Where work stopped
 
-Stage A (D-010). **A0–A5 are approved**; A6 (`00bebcd`) and A7 (`a42b45a`) are committed. A8 committed (`baf372f`). A9 committed (`b7caec9`). **A10 Admin templates, categories, tones, packages built 2026-12-03 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A11 Admin transactions, AI providers, activity logs.**
+Stage A (D-010). **A0–A5 are approved**; A6 (`00bebcd`) and A7 (`a42b45a`) are committed. A8 committed (`baf372f`). A9 committed (`b7caec9`). **A10 committed (`7cdd6c6`). A11 built 2026-12-03 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A12.**
+
+**2026-12-03 A11 Admin Transactions, Activity Logs, AI Providers (uncommitted, NOT approved).**
+
+- Preview: `/dev/ui/admin/transactions`, `/activity-logs` (state `empty`), `/providers` (state `idle`), tabs via `?tab=`.
+- Stage D: read-only record controllers; provider/model endpoints in `composables/actions/adminProviders.ts` (key write-only, audited without secrets, real Test Connection); monitoring from attempts and rollups; Overview polls `health` and `queue` every 15 s.
+- Open: first-token timeout range 5–30 s comes from the design; 1 h chart uses 5-minute bars (HLD names none); date filters default to Any date; disabling the active model only warns.
 
 **2026-12-03 Side panel editing (D-035, uncommitted with A10, NOT approved):** all four admin catalog lists edit in a side panel; `/admin/templates/create` and `/{id}/edit` no longer exist (Stage D: no routes for them).
 
 **2026-12-03 Card view (D-034, uncommitted with A10, NOT approved):** List / Card toggle on the admin Templates, Categories, Tones and Credit Packages pages; choice kept in the browser.
 
-**2026-12-03 A10 Admin templates, tones, packages (Sonnet 5.5, uncommitted, NOT approved).**
+**2026-12-03 A10 Admin templates, tones, packages (committed `7cdd6c6`).**
 
 - Preview: `/dev/ui/admin/templates`, `/tones`, `/packages` (state `empty` on lists). Ordering per D-033.
 - Stage D: resource controllers and reorder endpoints (see `composables/actions/adminCatalog.ts`); audit logs, cache clearing, server validation, soft delete for packages, one highlighted package.

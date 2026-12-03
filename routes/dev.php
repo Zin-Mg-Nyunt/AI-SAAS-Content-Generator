@@ -16,6 +16,8 @@ use App\Dev\Http\PreviewPersona;
 use App\Dev\Mock\MockAdminCatalog;
 use App\Dev\Mock\MockAdminDashboard;
 use App\Dev\Mock\MockAdminMessages;
+use App\Dev\Mock\MockAdminProviders;
+use App\Dev\Mock\MockAdminRecords;
 use App\Dev\Mock\MockAdminUsers;
 use App\Dev\Mock\MockAuth;
 use App\Dev\Mock\MockBillingPage;
@@ -195,6 +197,25 @@ Route::middleware(PreviewPersona::class)
 
             return Inertia::render('admin/Packages', MockAdminCatalog::packagesProps($request));
         })->name('screen.admin.packages');
+
+        // A11 · Admin Transactions, AI Providers and Activity Logs (HLD A7, B5.5).
+        Route::get('admin/transactions', function (Request $request) {
+            Inertia::share('auth', ['user' => MockPersonas::user('admin')]);
+
+            return Inertia::render('admin/Transactions', MockAdminRecords::transactionsProps($request));
+        })->name('screen.admin.transactions');
+
+        Route::get('admin/providers', function (Request $request) {
+            Inertia::share('auth', ['user' => MockPersonas::user('admin')]);
+
+            return Inertia::render('admin/Providers', MockAdminProviders::props($request));
+        })->name('screen.admin.providers');
+
+        Route::get('admin/activity-logs', function (Request $request) {
+            Inertia::share('auth', ['user' => MockPersonas::user('admin')]);
+
+            return Inertia::render('admin/ActivityLogs', MockAdminRecords::logsProps($request));
+        })->name('screen.admin.activity-logs');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

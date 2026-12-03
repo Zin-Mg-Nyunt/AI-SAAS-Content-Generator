@@ -41,6 +41,8 @@ const props = defineProps<{
     now: Date | null;
     /** Text for no date filter: "Any date" (History) or "All time" (Billing). */
     anyLabel?: string;
+    /** Text of the custom range dialog. */
+    customDescription?: string;
 }>();
 
 const emit = defineEmits<{
@@ -150,7 +152,10 @@ function applyCustom(): void {
                 <DialogHeader class="text-left">
                     <DialogTitle>Custom date range</DialogTitle>
                     <DialogDescription>
-                        Show content created between these days (both included).
+                        {{
+                            customDescription ??
+                            'Show content created between these days (both included).'
+                        }}
                     </DialogDescription>
                 </DialogHeader>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

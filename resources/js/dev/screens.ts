@@ -230,6 +230,7 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/transactions',
         hld: 'A7',
         uiPhase: 'A11',
+        states: ['default', 'empty'],
         persona: 'admin',
     },
     {
@@ -239,15 +240,7 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/providers',
         hld: 'A7, B5.5',
         uiPhase: 'A11',
-        persona: 'admin',
-    },
-    {
-        group: 'Admin',
-        title: 'Provider detail',
-        realPath: '/admin/providers/{id}',
-        previewPath: '/dev/ui/admin/providers/{id}',
-        hld: 'A7',
-        uiPhase: 'A11',
+        states: ['default', 'idle'],
         persona: 'admin',
     },
     {
@@ -257,6 +250,7 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/activity-logs',
         hld: 'A7, C7.5',
         uiPhase: 'A11',
+        states: ['default', 'empty'],
         persona: 'admin',
     },
     {

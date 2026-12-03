@@ -89,6 +89,8 @@ export type AdminPayment = {
     stripe_payment_intent_id: string | null;
     livemode: boolean;
     credit_outcome: 'granted' | 'not_granted_account_deleted' | null;
+    /** Pending, but Stripe reports it paid: the webhook is missing (B3.4). */
+    stripe_paid_detected_at: string | null;
     paid_at: string | null;
     created_at: string;
 };

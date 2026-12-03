@@ -186,7 +186,7 @@ final class MockBilling
     public static function adminPayments(): array
     {
         $rows = [
-            [101, 'Thiri Aung (#101)', 'Business', 400, 1999, 'pending', 'granted', '2026-11-24T08:02:00Z'],
+            [101, 'Thiri Aung (#101)', 'Business', 400, 1999, 'pending', null, '2026-11-24T08:02:00Z'],
             [102, 'Htet Naing (#102)', 'Standard', 150, 999, 'paid', 'granted', '2026-11-23T14:40:00Z'],
             [104, 'Nandar Win (#104)', 'Starter', 50, 499, 'paid', 'granted', '2026-11-22T09:12:00Z'],
             [108, 'Deleted user (#108)', 'Standard', 150, 999, 'paid', 'not_granted_account_deleted', '2026-11-21T05:30:00Z'],
@@ -214,6 +214,7 @@ final class MockBilling
             'livemode' => false,
             'credit_outcome' => $row[5] === 'paid' ? $row[6] : null,
             'paid_at' => $row[5] === 'paid' ? $row[7] : null,
+            'stripe_paid_detected_at' => $index === 11 ? '2026-10-14T03:00:00Z' : null,
             'created_at' => $row[7],
         ], $rows, array_keys($rows));
     }

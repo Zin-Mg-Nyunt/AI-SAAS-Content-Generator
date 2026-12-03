@@ -161,6 +161,7 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin',
         hld: 'A7',
         uiPhase: 'A8',
+        states: ['default', 'idle', 'empty'],
         persona: 'admin',
     },
     {
@@ -170,6 +171,7 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/messages',
         hld: 'A7',
         uiPhase: 'A8',
+        states: ['default', 'empty'],
         persona: 'admin',
     },
     {

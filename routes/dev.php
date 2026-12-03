@@ -13,6 +13,8 @@
 */
 
 use App\Dev\Http\PreviewPersona;
+use App\Dev\Mock\MockAdminDashboard;
+use App\Dev\Mock\MockAdminMessages;
 use App\Dev\Mock\MockAuth;
 use App\Dev\Mock\MockBillingPage;
 use App\Dev\Mock\MockContent;
@@ -141,6 +143,20 @@ Route::middleware(PreviewPersona::class)
 
             return Inertia::render('user/Billing', $page['props']);
         })->name('screen.billing');
+
+        // A8 · Admin Dashboard and Contact Messages (HLD A7) → real paths "/admin", "/admin/messages".
+        // Admin screens are shown as the admin persona without changing the stored one.
+        Route::get('admin', function (Request $request) {
+            Inertia::share('auth', ['user' => MockPersonas::user('admin')]);
+
+            return Inertia::render('admin/Dashboard', MockAdminDashboard::props($request));
+        })->name('screen.admin');
+
+        Route::get('admin/messages', function (Request $request) {
+            Inertia::share('auth', ['user' => MockPersonas::user('admin')]);
+
+            return Inertia::render('admin/Messages', MockAdminMessages::props($request));
+        })->name('screen.admin.messages');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

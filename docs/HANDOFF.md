@@ -4,7 +4,14 @@ _Last updated: 2026-11-28_
 
 ## Where work stopped
 
-Stage A (D-010). **A0–A5 are approved**; A6 is committed (`00bebcd`) and the user moved on to A7. **A7 Credit & Billing built 2026-12-01 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A8 (see the phase plan in CURRENT_STATUS).**
+Stage A (D-010). **A0–A5 are approved**; A6 (`00bebcd`) and A7 (`a42b45a`) are committed. **A8 Admin Dashboard + Contact Messages built 2026-12-03 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A9 Admin users + user detail.**
+
+**2026-12-03 A8 Admin Dashboard + Contact Messages (Sonnet 5.5, uncommitted, NOT approved).**
+
+- Preview: `app/Dev/Mock/MockAdminDashboard.php`, `MockAdminMessages.php`, `MockClock.php` (shifts mock times to now); routes `screen.admin`, `screen.admin.messages` (shared `auth` = admin persona, stored persona unchanged).
+- Frontend: `pages/admin/{Dashboard,Messages}.vue`, `components/admin/*`, `lib/adminDashboard.ts`, `composables/useAdminPolling.ts`, `composables/actions/messages.ts` + `dev/actions/messages.ts`, types `types/pages/admin.ts`.
+- Stage D for A8: admin controllers behind admin + 2FA middleware; `filters`, `stats`, `usage` (UTC buckets; decide the display time zone), `payments`, `ops` (partial reload every 15 s, database only, no provider call), messages list/search/status `PATCH`; `openMessage` from `?message=`.
+- Open points: links to Users, Transactions, AI Providers and Activity Logs show "Coming soon" until A9–A11; chart and bucket labels use UTC. Fixed 2026-12-03 (Sonnet 5.5): closing the message drawer now removes `?message=` (`withoutMessageParam`, client-side replace), so a reload no longer reopens it.
 
 **2026-12-01 A7 Credit & Billing (Sonnet 5.5, uncommitted, NOT approved).** What exists now:
 

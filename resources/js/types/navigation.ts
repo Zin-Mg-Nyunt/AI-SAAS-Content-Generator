@@ -13,4 +13,6 @@ export type NavItem = {
     isActive?: boolean;
     /** Page not built yet: shown in the nav but not clickable. */
     comingSoon?: boolean;
+    /** Sub-pages without their own item that keep this one highlighted. */
+    activeFor?: NonNullable<InertiaLinkProps['href']>[];
 };

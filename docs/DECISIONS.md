@@ -324,3 +324,10 @@ Applies over the original D-028 text that follows; where they differ, this block
 - **Technical choices (Claude, adjustable):** the success return re-reads the payment by Inertia partial reloads (`checkout`, `balance`, `totalPurchased`, `transactions`, `credits`) every **3 s** [Starting value] while Pending, every 15 s after **3 minutes**, when the banner switches to "Still waiting for Stripe" [Starting value]; the "Generation" type filter includes `generation_cancelled` charges (D-028); buying is blocked for every account during maintenance (G-35) and for unverified emails; one `purchase_request_id` per purchase attempt, reused for a retry of the same package (B3.3).
 - **Status:** built in A7 (preview, no Stripe). Stage D: `BillingController`, `POST /billing/checkout`, webhook (B3.2–B3.3).
 - **Affects:** `pages/user/Billing.vue`, `components/billing/*`, `lib/billing.ts`, `types/pages/billing.ts`.
+
+## D-032 · 2026-12-03 · Admin Dashboard chart and health tiles
+
+- **Context:** HLD A7 names a Generation usage chart without a library, and says provider health has "one tile per configured Gemini model (MVP/v1: one active generation model)" while the design shows one tile.
+- **Decision (user):** the chart is a **hand-made SVG component** (no chart dependency); health shows a tile for **every configured model**, the active one first and labelled "Active model". Contact Messages: 20 per page (design).
+- **Status:** built in A8 (preview). The A11 monitoring charts can build on `components/admin/UsageChart.vue`.
+- **Affects:** `components/admin/UsageChart.vue`, `components/admin/ProviderHealth.vue`, `pages/admin/*`.

@@ -45,7 +45,12 @@ const resolvedItems = computed(() =>
                 <SidebarMenuButton
                     v-else
                     as-child
-                    :is-active="isCurrentUrl(target.href)"
+                    :is-active="
+                        isCurrentUrl(target.href) ||
+                        (item.activeFor ?? []).some((href) =>
+                            isCurrentUrl(navTarget(href).href),
+                        )
+                    "
                     :tooltip="item.title"
                     class="h-9 gap-2.5"
                 >

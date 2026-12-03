@@ -4,7 +4,7 @@ import type { Ref } from 'vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 /** What the open dialog is asking about: leaving the page, or a new generation. */
-export type UnsavedReason = 'leave' | 'generate';
+export type UnsavedReason = 'leave' | 'generate' | 'edit';
 
 /**
  * "Leave without saving?" (HLD G-28, B4.2): while `dirty`, leaving the page
@@ -18,7 +18,7 @@ export type UnsavedReason = 'leave' | 'generate';
 export function useUnsavedChanges(dirty: Ref<boolean>): {
     confirmOpen: Ref<boolean>;
     reason: Ref<UnsavedReason>;
-    confirm: () => Promise<boolean>;
+    confirm: (reason?: 'generate' | 'edit') => Promise<boolean>;
     stay: () => void;
     leave: () => void;
 } {
@@ -74,14 +74,14 @@ export function useUnsavedChanges(dirty: Ref<boolean>): {
         window.removeEventListener('beforeunload', onBeforeUnload);
     });
 
-    function confirm(): Promise<boolean> {
+    function confirm(why: 'generate' | 'edit' = 'generate'): Promise<boolean> {
         if (!dirty.value) {
             return Promise.resolve(true);
         }
 
         settle(false);
         pendingVisit = null;
-        reason.value = 'generate';
+        reason.value = why;
         confirmOpen.value = true;
 
         return new Promise((resolve) => {

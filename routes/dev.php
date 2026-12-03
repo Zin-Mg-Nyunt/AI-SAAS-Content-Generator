@@ -13,6 +13,7 @@
 */
 
 use App\Dev\Http\PreviewPersona;
+use App\Dev\Mock\MockAdminCatalog;
 use App\Dev\Mock\MockAdminDashboard;
 use App\Dev\Mock\MockAdminMessages;
 use App\Dev\Mock\MockAdminUsers;
@@ -175,6 +176,25 @@ Route::middleware(PreviewPersona::class)
 
             return Inertia::render('admin/UserDetail', $props);
         })->name('screen.admin.users.show');
+
+        // A10 · Admin Templates, Tones and Credit Packages (HLD A7, B5.1–B5.2).
+        Route::get('admin/templates', function (Request $request) {
+            Inertia::share('auth', ['user' => MockPersonas::user('admin')]);
+
+            return Inertia::render('admin/Templates', MockAdminCatalog::templatesProps($request));
+        })->name('screen.admin.templates');
+
+        Route::get('admin/tones', function (Request $request) {
+            Inertia::share('auth', ['user' => MockPersonas::user('admin')]);
+
+            return Inertia::render('admin/Tones', MockAdminCatalog::tonesProps($request));
+        })->name('screen.admin.tones');
+
+        Route::get('admin/packages', function (Request $request) {
+            Inertia::share('auth', ['user' => MockPersonas::user('admin')]);
+
+            return Inertia::render('admin/Packages', MockAdminCatalog::packagesProps($request));
+        })->name('screen.admin.packages');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

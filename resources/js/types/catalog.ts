@@ -34,6 +34,9 @@ export type AdminTemplate = TemplateSummary & {
     is_active: boolean;
     sort_order: number;
     updated_at: string;
+    updated_by: string;
+    /** Generations in the last 30 days. */
+    used_30d: number;
 };
 
 /** What users see in tone pickers and the My Tones page. */

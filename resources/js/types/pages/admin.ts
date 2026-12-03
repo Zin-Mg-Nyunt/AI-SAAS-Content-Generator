@@ -7,7 +7,12 @@ import type {
     SignInMethod,
     Suspension,
 } from '../admin';
-import type { LedgerType } from '../billing';
+import type { AdminCreditPackage, LedgerType } from '../billing';
+import type {
+    AdminSystemTone,
+    AdminTemplate,
+    TemplateCategory,
+} from '../catalog';
 import type { AdminGenerationMeta, GenerationStatus } from '../generation';
 import type { PaymentStatus } from '../billing';
 import type { Paginated } from '../pagination';
@@ -191,4 +196,23 @@ export type AdminUserDetailPageProps = {
     transactions: Paginated<AdminUserTransaction>;
     activity: AccountEvent[];
     actions: ActivityLog[];
+};
+
+export type CategoryRow = TemplateCategory & { templates_count: number };
+
+export type AdminTemplatesPageProps = {
+    tab: 'templates' | 'categories';
+    templates: AdminTemplate[];
+    categories: CategoryRow[];
+    limits: { descriptionMax: number; promptMax: number };
+};
+
+export type AdminTonesPageProps = {
+    tones: AdminSystemTone[];
+    limits: { styleMax: number };
+};
+
+export type AdminPackagesPageProps = {
+    /** Soft-deleted packages are not listed. */
+    packages: AdminCreditPackage[];
 };

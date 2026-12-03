@@ -33,6 +33,13 @@ defineProps<{
                         a new generation will discard them.
                     </DialogDescription>
                 </template>
+                <template v-else-if="unsaved.reason.value === 'edit'">
+                    <DialogTitle>Discard unsaved changes?</DialogTitle>
+                    <DialogDescription>
+                        Your changes in this panel haven't been saved. If you
+                        continue, they'll be discarded.
+                    </DialogDescription>
+                </template>
                 <template v-else>
                     <DialogTitle>Leave without saving?</DialogTitle>
                     <DialogDescription>

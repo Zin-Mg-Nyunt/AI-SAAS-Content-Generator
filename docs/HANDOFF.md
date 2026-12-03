@@ -4,7 +4,17 @@ _Last updated: 2026-11-28_
 
 ## Where work stopped
 
-Stage A (D-010). **A0–A5 are approved**; A6 (`00bebcd`) and A7 (`a42b45a`) are committed. A8 committed (`baf372f`). **A9 Admin Users + User Detail built 2026-12-03 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A10 Admin templates, categories, tones.**
+Stage A (D-010). **A0–A5 are approved**; A6 (`00bebcd`) and A7 (`a42b45a`) are committed. A8 committed (`baf372f`). A9 committed (`b7caec9`). **A10 Admin templates, categories, tones, packages built 2026-12-03 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A11 Admin transactions, AI providers, activity logs.**
+
+**2026-12-03 Side panel editing (D-035, uncommitted with A10, NOT approved):** all four admin catalog lists edit in a side panel; `/admin/templates/create` and `/{id}/edit` no longer exist (Stage D: no routes for them).
+
+**2026-12-03 Card view (D-034, uncommitted with A10, NOT approved):** List / Card toggle on the admin Templates, Categories, Tones and Credit Packages pages; choice kept in the browser.
+
+**2026-12-03 A10 Admin templates, tones, packages (Sonnet 5.5, uncommitted, NOT approved).**
+
+- Preview: `/dev/ui/admin/templates`, `/tones`, `/packages` (state `empty` on lists). Ordering per D-033.
+- Stage D: resource controllers and reorder endpoints (see `composables/actions/adminCatalog.ts`); audit logs, cache clearing, server validation, soft delete for packages, one highlighted package.
+- Open: limits taken from the design, not the HLD (description 200, style instructions 5,000; names and sample content unlimited here); packages have a Delete button the design does not show.
 
 **2026-12-03 A9 Admin Users + User Detail (Sonnet 5.5, uncommitted, NOT approved).**
 

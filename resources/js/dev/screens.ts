@@ -200,15 +200,7 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/templates',
         hld: 'A7, B5.1',
         uiPhase: 'A10',
-        persona: 'admin',
-    },
-    {
-        group: 'Admin',
-        title: 'Template form',
-        realPath: '/admin/templates/create',
-        previewPath: '/dev/ui/admin/templates/create',
-        hld: 'A7, B5.1',
-        uiPhase: 'A10',
+        states: ['default', 'empty'],
         persona: 'admin',
     },
     {
@@ -218,6 +210,7 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/tones',
         hld: 'A7, B5.2',
         uiPhase: 'A10',
+        states: ['default', 'empty'],
         persona: 'admin',
     },
     {
@@ -227,6 +220,7 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/packages',
         hld: 'A7',
         uiPhase: 'A10',
+        states: ['default', 'empty'],
         persona: 'admin',
     },
     {

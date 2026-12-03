@@ -331,3 +331,23 @@ Applies over the original D-028 text that follows; where they differ, this block
 - **Decision (user):** the chart is a **hand-made SVG component** (no chart dependency); health shows a tile for **every configured model**, the active one first and labelled "Active model". Contact Messages: 20 per page (design).
 - **Status:** built in A8 (preview). The A11 monitoring charts can build on `components/admin/UsageChart.vue`.
 - **Affects:** `components/admin/UsageChart.vue`, `components/admin/ProviderHealth.vue`, `pages/admin/*`.
+
+## D-033 · 2026-12-03 · Admin list ordering and the templates list
+
+- **Context:** HLD B5.1 asks for drag-and-drop ordering saved in one request; the admin design also paginates Templates, which does not combine with dragging one whole order.
+- **Decision (user):** build ordering ourselves with browser drag-and-drop plus up/down buttons (keyboard and touch); no new package.
+- **Implementation choice (open to review):** the admin Templates list is shown whole (no pagination), and reordering is off while a search or filter is set.
+- **Affects:** A10 Templates, Categories, Tones and Credit Packages; Stage D reorder endpoints.
+
+## D-034 · 2026-12-03 · Admin catalog pages: list or card view
+
+- **Context:** HLD A7 and the admin design show these pages as lists only.
+- **Decision (user):** Templates, Categories, Tones and Credit Packages offer **list or card view**; the admin's choice is remembered **in the browser** (`localStorage`, one per page, default list). Nothing is stored on the account.
+- **Affects:** `composables/useViewMode.ts`, `components/admin/ViewToggle.vue`, `components/admin/CatalogCard.vue`, the three admin catalog pages.
+
+## D-035 · 2026-12-03 · Admin catalog editing uses one side panel
+
+- **Context:** HLD A3a lists the template form as a separate page (`/admin/templates/create`, `/{id}/edit`); the design edits categories and tones in dialogs and packages in a side panel.
+- **Decision (user):** Templates, Categories, Tones and Credit Packages are all created and edited in a **side panel like Credit Packages**, templates in a wider one. The two template form pages are **dropped**. This changes the HLD page list (HLD text itself not edited).
+- **Behaviour:** below the xl breakpoint the panel sits under the list; unsaved edits are asked about before closing, switching records or leaving.
+- **Affects:** `components/admin/EditPanel.vue` and the four panels, `composables/useEditPanel.ts`, preview routes; Stage D routing (no template form routes).

@@ -24,6 +24,9 @@ final class PreviewPersona
     /** Request attribute preview routes read to build maintenance-aware mock props. */
     public const string ATTRIBUTE_MAINTENANCE = 'dev_preview.maintenance';
 
+    /** Request attribute with the active persona, for routes with persona-aware props. */
+    public const string ATTRIBUTE_PERSONA = 'dev_preview.persona';
+
     private const string SESSION_PERSONA = 'dev_preview.persona';
 
     private const string SESSION_MAINTENANCE = 'dev_preview.maintenance';
@@ -34,6 +37,7 @@ final class PreviewPersona
         $maintenance = $this->resolveMaintenance($request);
 
         $request->attributes->set(self::ATTRIBUTE_MAINTENANCE, $maintenance);
+        $request->attributes->set(self::ATTRIBUTE_PERSONA, $persona);
 
         Inertia::share([
             'auth' => ['user' => MockPersonas::user($persona)],

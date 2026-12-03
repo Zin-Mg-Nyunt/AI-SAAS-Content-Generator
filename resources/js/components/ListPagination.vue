@@ -6,8 +6,8 @@ import { showingLabel } from '@/lib/contentHistory';
 import type { Paginated } from '@/types';
 
 /**
- * "Showing 1–20 of 26" and the page buttons (design p16). Page links come
- * from Laravel's paginator, which keeps the search and filters.
+ * "Showing 1–20 of 26" and the page buttons (Content History p16, Billing
+ * p1). Page links come from Laravel's paginator, which keeps the filters.
  */
 const props = defineProps<{
     page: Omit<Paginated<unknown>, 'data'>;

@@ -9,13 +9,14 @@ namespace App\Dev\Mock;
 final class MockBilling
 {
     /**
-     * Balance for the "user" persona: 38 balance, 1 reserved, 37 available (CreditBalance).
+     * Balance for the "user" persona: 37 balance, nothing reserved, 37 available
+     * (CreditBalance; matches the shell chip and the transaction history).
      *
      * @return array{balance: int, reserved: int, available: int}
      */
     public static function balance(): array
     {
-        return ['balance' => 38, 'reserved' => 1, 'available' => 37];
+        return ['balance' => 37, 'reserved' => 0, 'available' => 37];
     }
 
     /**
@@ -57,7 +58,7 @@ final class MockBilling
 
     /**
      * Unified history for the "user" persona, newest first (UserTransactionRow[]).
-     * Balances run from the signup bonus up to the current 38-credit balance.
+     * Balances run from the signup bonus up to the current 37-credit balance.
      *
      * @return list<array<string, mixed>>
      */
@@ -81,6 +82,7 @@ final class MockBilling
         }
 
         $events[] = ['admin_adjustment', 3, 'Compensation: generations failed during an outage', null, null];
+        $events[] = ['generation_cancelled', -1, 'Cancelled generation (output had started)', null, null];
 
         for ($i = 0; $i < 8; $i++) {
             $events[] = ['generation', -1, null, null, null];

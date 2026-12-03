@@ -316,3 +316,11 @@ Applies over the original D-028 text that follows; where they differ, this block
 - **Decision (user):** the date filter offers **Any date, Today, Last 7 days, Last 30 days, This month and a Custom range** (From/To, both inclusive, local calendar days, URL `?from=YYYY-MM-DD&to=YYYY-MM-DD`); **each History row carries the item's sanitised HTML and plain text** (`content_html`, `content_text`) so row Copy is instant without a new endpoint (owner-only page, 20 rows per page).
 - **Status:** built in A6 (preview); Stage D: `ContentController@index` returns these fields and validates `from`/`to` as dates.
 - **Affects:** `lib/contentHistory.ts`, `components/content/*`, `types/pages/content.ts`, HLD U3 (no text change needed; implementation detail).
+
+## D-031 · 2026-12-01 · Credit & Billing history and payment return
+
+- **Context:** HLD U5 / U5a give no page size or date filter details for the transaction history and no timings for the payment return.
+- **Decision (user):** transaction history **20 per page**; its date filter is the **same as Content History (D-030)**, with "All time" as the no-filter label.
+- **Technical choices (Claude, adjustable):** the success return re-reads the payment by Inertia partial reloads (`checkout`, `balance`, `totalPurchased`, `transactions`, `credits`) every **3 s** [Starting value] while Pending, every 15 s after **3 minutes**, when the banner switches to "Still waiting for Stripe" [Starting value]; the "Generation" type filter includes `generation_cancelled` charges (D-028); buying is blocked for every account during maintenance (G-35) and for unverified emails; one `purchase_request_id` per purchase attempt, reused for a retry of the same package (B3.3).
+- **Status:** built in A7 (preview, no Stripe). Stage D: `BillingController`, `POST /billing/checkout`, webhook (B3.2–B3.3).
+- **Affects:** `pages/user/Billing.vue`, `components/billing/*`, `lib/billing.ts`, `types/pages/billing.ts`.

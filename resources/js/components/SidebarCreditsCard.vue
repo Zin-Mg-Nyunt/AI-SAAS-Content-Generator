@@ -2,7 +2,7 @@
 import { usePage } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed } from 'vue';
-import { Button } from '@/components/ui/button';
+import NavButton from '@/components/NavButton.vue';
 
 const page = usePage();
 
@@ -21,10 +21,9 @@ const credits = computed(() => page.props.credits);
                 credits.available.toLocaleString()
             }}</span>
         </div>
-        <!-- Becomes a link to /billing in Phase 9. -->
-        <Button variant="outline" size="sm" class="w-full" disabled>
+        <NavButton href="/billing" variant="outline" size="sm" class="w-full">
             <Plus class="size-4" />
             Buy credits
-        </Button>
+        </NavButton>
     </div>
 </template>

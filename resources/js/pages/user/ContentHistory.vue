@@ -4,10 +4,10 @@ import { FileText, SearchX, WandSparkles } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import ContentFilters from '@/components/content/ContentFilters.vue';
-import ContentPagination from '@/components/content/ContentPagination.vue';
 import ContentRow from '@/components/content/ContentRow.vue';
 import DeleteContentDialog from '@/components/content/DeleteContentDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import ListPagination from '@/components/ListPagination.vue';
 import NavButton from '@/components/NavButton.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
@@ -227,7 +227,7 @@ async function confirmDelete(): Promise<void> {
                 />
             </ul>
             <div class="border-t border-border">
-                <ContentPagination :page="contents" />
+                <ListPagination :page="contents" />
             </div>
         </template>
     </section>

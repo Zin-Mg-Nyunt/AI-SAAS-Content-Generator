@@ -14,6 +14,7 @@
 
 use App\Dev\Http\PreviewPersona;
 use App\Dev\Mock\MockAuth;
+use App\Dev\Mock\MockBillingPage;
 use App\Dev\Mock\MockContent;
 use App\Dev\Mock\MockContentHistory;
 use App\Dev\Mock\MockDashboard;
@@ -128,6 +129,18 @@ Route::middleware(PreviewPersona::class)
 
             return Inertia::render('user/ContentDetail', ['content' => $content]);
         })->name('screen.content.show');
+
+        // A7 · Credit & Billing (HLD A6 U5, U5a) → real path "/billing" (?package=, ?checkout=).
+        Route::get('billing', function (Request $request) {
+            $page = MockBillingPage::page($request, MockPersonas::credits((string) $request->attributes->get(PreviewPersona::ATTRIBUTE_PERSONA, MockPersonas::DEFAULT)));
+
+            // The shell chip shows the same number as the Available Credits card.
+            if ($page['credits'] !== null) {
+                Inertia::share('credits', $page['credits']);
+            }
+
+            return Inertia::render('user/Billing', $page['props']);
+        })->name('screen.billing');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

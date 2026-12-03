@@ -99,9 +99,10 @@ function dayLabel(day: string): string {
 export function dateFilterLabel(
     filters: Pick<ContentHistoryFilters, 'from' | 'to'>,
     now: Date | null,
+    anyLabel: string = 'Any date',
 ): string {
     if (filters.from === null && filters.to === null) {
-        return 'Any date';
+        return anyLabel;
     }
 
     const preset = now ? activePreset(filters, now) : null;

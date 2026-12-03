@@ -4,7 +4,16 @@ _Last updated: 2026-11-28_
 
 ## Where work stopped
 
-Stage A (D-010). **A0–A5 are approved** (A5 on 2026-12-01, last commit `ac43351`). **A6 Content History + Content Detail built 2026-12-01 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A7 Billing.**
+Stage A (D-010). **A0–A5 are approved**; A6 is committed (`00bebcd`) and the user moved on to A7. **A7 Credit & Billing built 2026-12-01 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A8 (see the phase plan in CURRENT_STATUS).**
+
+**2026-12-01 A7 Credit & Billing (Sonnet 5.5, uncommitted, NOT approved).** What exists now:
+
+- Preview: `app/Dev/Mock/MockBillingPage.php` (route `screen.billing`; session-based mock payment return, Pending 6 s then Paid; `?state=checkout-success|checkout-slow|checkout-cancel`), `MockBilling` balance 37 / history with a `generation_cancelled` row; `PreviewPersona::ATTRIBUTE_PERSONA`.
+- Page `pages/user/Billing.vue`; components `components/billing/` (`BillingSummary`, `PackageCards`, `CheckoutBanner`, `TransactionHistory`); `lib/billing.ts` (block reason, banners, starting values: poll 3 s, "still waiting" after 3 min); types `types/pages/billing.ts`; action contract `composables/actions/billing.ts` + mock `dev/actions/billing.ts`; shared `components/ListPagination.vue` (moved from `components/content/ContentPagination.vue`).
+- 2026-12-03 A7.6: the two credit cards count up after a confirmed payment (`lib/countUp.ts`, `composables/useCountUp.ts`, `BillingSummary.vue`); UI only.
+- Decisions: D-031 (20 per page, D-030 date filter with "All time", polling by partial reloads, starting values).
+- Stage D for A7: `BillingController@index` (balance, `totalPurchased` from Paid purchases, active packages, `?package=`, unified history from ledger + payments without a ledger row, `type`/`from`/`to` filters, 20 per page, `checkout` read from the user's returned payment: put `{CHECKOUT_SESSION_ID}` in the Stripe success URL), partial reloads of `checkout`, `balance`, `totalPurchased`, `transactions`, `credits`; `POST /billing/checkout` (`Inertia::location`), webhook, receipt email (B3.2–B3.3).
+- Open points: the preview's paid return comes 6 s after the return (no real webhook); a reload during a paid return shows the banner without the toast.
 
 **2026-12-01 A6 Content History + Content Detail (Sonnet 5.5, uncommitted, NOT approved).** What exists now:
 
@@ -67,7 +76,7 @@ Stage A (D-010). **A0–A5 are approved** (A5 on 2026-12-01, last commit `ac4335
 - A3.2: `components/dashboard/` `DashboardStats` (Available Credits links to `/billing` via nav target; reserved note), `QuickActions` (HLD U1 targets; "Browse Templates" uses `/generate?browse=templates`, to be honoured by the Generate page in A5), `RecentContent` (template icon, language badge, relative time computed after mount; SSR shows a UTC short date), `BonusUnavailableCard` (from `page.flash.verification`). `lib/dashboard.ts` gained `relativeTime`, `shortDate`, `LANGUAGE_LABELS`. Quick Generate is a placeholder card in the 2/3 column for A3.3. The preview route shares `credits.available` from the state's stats.
 - A3.3: `components/dashboard/QuickGenerate.vue` with shared pickers in `components/generate/` (`TemplatePicker` = reka-ui Combobox with search and category groups; `TonePicker` = Select with System / My tones, values `system:3` / `custom:12`; `LanguageToggle` = reka-ui ToggleGroup). Rules in `lib/quickGenerate.ts` (`generateBlockReason` order: maintenance for non-admins → unverified → running → credits < cost; `validateQuickGenerate`; `toneValue`/`parseToneValue`; `characterCount`). D-014 `composables/actions/generation.ts` (`start(GenerationRequest)`, default notConnected, no dev mock). Defaults: first template, first system tone, English. Fields stay editable when blocked; only Generate is disabled with the reason beside it. A5 adds the streamed result card below the form.
 - A3.4 fixes: `CreditsChip.vue` (nowrap, number-only below 400 px, singular), `AppSidebarHeader.vue` (title `min-w-0`, right group `shrink-0`), `QuickGenerate.vue` / `QuickActions.vue` `min-w-0`, `grid-cols-1` on the dashboard row and field grids, `TemplatePicker` input `w-0 flex-1`. **Lesson:** grid/flex children need `min-w-0` (or `grid-cols-1`) or they overflow and `overflow-x-clip` on the shell hides it — measure element widths, not only `scrollWidth`.
-- **Open gap (HLD A6):** the top-bar credits chip should link to Billing; it is a plain span. Propose making it a link when Billing (A7) has a preview.
+- ~~Open gap (HLD A6): the top-bar credits chip should link to Billing~~ closed in A7: `CreditsChip.vue` and the sidebar Buy credits link to `/billing`.
 - In the preview, links to pages without a preview yet (Generate, Billing, Tones, Content) render disabled with "Soon" / "Coming soon"; they light up as those screens are added.
 - Review technique when Chrome cannot resize: on a same-origin page (`/up`), `document.write` several `<iframe>`s of the wanted width (390 / 740 px) pointing at `/dev/ui/...?...&state=...`; collapse each frame's toolbar. **Restore the user's `appearance` localStorage/cookie afterwards** if you change the theme.
 

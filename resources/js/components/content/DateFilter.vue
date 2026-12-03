@@ -30,21 +30,26 @@ import {
 } from '@/lib/contentHistory';
 
 /**
- * Date filter of Content History (HLD U3; user decision 2026-12-01): Any
- * date, presets ending today, or a custom From/To range (inclusive).
+ * Date filter of Content History (HLD U3) and Billing history (U5); user
+ * decision 2026-12-01 (D-030): any date, presets ending today, or a custom
+ * From/To range (inclusive).
  */
 const props = defineProps<{
     from: string | null;
     to: string | null;
     /** The visitor's clock after mount (presets need it). */
     now: Date | null;
+    /** Text for no date filter: "Any date" (History) or "All time" (Billing). */
+    anyLabel?: string;
 }>();
 
 const emit = defineEmits<{
     change: [range: { from: string | null; to: string | null }];
 }>();
 
-const label = computed(() => dateFilterLabel(props, props.now));
+const label = computed(() =>
+    dateFilterLabel(props, props.now, props.anyLabel ?? 'Any date'),
+);
 const selected = computed<DatePreset | 'any' | 'custom'>(() => {
     if (props.from === null && props.to === null) {
         return 'any';
@@ -112,7 +117,7 @@ function applyCustom(): void {
                     class="size-4"
                     :class="selected === 'any' ? 'opacity-100' : 'opacity-0'"
                 />
-                Any date
+                {{ anyLabel ?? 'Any date' }}
             </DropdownMenuItem>
             <DropdownMenuItem
                 v-for="preset in DATE_PRESETS"

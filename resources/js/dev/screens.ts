@@ -132,7 +132,12 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/billing',
         hld: 'A6 U5',
         uiPhase: 'A7',
-        states: ['default', 'checkout-success', 'checkout-cancel'],
+        states: [
+            'default',
+            'checkout-success',
+            'checkout-slow',
+            'checkout-cancel',
+        ],
     },
     {
         group: 'User',

@@ -4,7 +4,13 @@ _Last updated: 2026-11-28_
 
 ## Where work stopped
 
-Stage A (D-010). **A0–A5 are approved**; A6 (`00bebcd`) and A7 (`a42b45a`) are committed. **A8 Admin Dashboard + Contact Messages built 2026-12-03 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A9 Admin users + user detail.**
+Stage A (D-010). **A0–A5 are approved**; A6 (`00bebcd`) and A7 (`a42b45a`) are committed. A8 committed (`baf372f`). **A9 Admin Users + User Detail built 2026-12-03 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A10 Admin templates, categories, tones.**
+
+**2026-12-03 A9 Admin Users + User Detail (Sonnet 5.5, uncommitted, NOT approved).**
+
+- Preview: `/dev/ui/admin/users` (state `empty`), `/dev/ui/admin/users/102` (suspended), `/101`, `/1` (admin). Details in CURRENT_STATUS.
+- Stage D: admin + 2FA controllers; the endpoints listed in `composables/actions/adminUsers.ts`; server enforces required reason, no overdraw (B5.3), G-23, G-21 and the deletion pipeline (B1.4); real pages replace the local row patch.
+- Open: User Detail uses `?tab=` in the preview (production URL scheme not decided, as D-020); Content History date filter defaults to Any date (design shows Last 30 days); custom suspension takes a date and time.
 
 **2026-12-03 A8 Admin Dashboard + Contact Messages (Sonnet 5.5, uncommitted, NOT approved).**
 

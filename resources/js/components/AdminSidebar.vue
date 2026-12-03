@@ -42,7 +42,13 @@ const adminNavItems: NavItem[] = [
         // Contact Messages is a Dashboard sub-page, not a sidebar section.
         activeFor: ['/admin/messages'],
     },
-    { title: 'Users', href: '/admin/users', icon: Users, comingSoon: true },
+    {
+        title: 'Users',
+        href: '/admin/users',
+        icon: Users,
+        comingSoon: true,
+        activeOnChildren: true,
+    },
     {
         title: 'Templates',
         href: '/admin/templates',

@@ -15,6 +15,7 @@
 use App\Dev\Http\PreviewPersona;
 use App\Dev\Mock\MockAdminDashboard;
 use App\Dev\Mock\MockAdminMessages;
+use App\Dev\Mock\MockAdminUsers;
 use App\Dev\Mock\MockAuth;
 use App\Dev\Mock\MockBillingPage;
 use App\Dev\Mock\MockContent;
@@ -157,6 +158,23 @@ Route::middleware(PreviewPersona::class)
 
             return Inertia::render('admin/Messages', MockAdminMessages::props($request));
         })->name('screen.admin.messages');
+
+        // A9 · Admin Users and User Detail (HLD A7, B5.3–B5.4) → real paths "/admin/users", "/admin/users/{id}".
+        Route::get('admin/users', function (Request $request) {
+            Inertia::share('auth', ['user' => MockPersonas::user('admin')]);
+
+            return Inertia::render('admin/Users', MockAdminUsers::listProps($request));
+        })->name('screen.admin.users');
+
+        Route::get('admin/users/{id}', function (Request $request, string $id) {
+            Inertia::share('auth', ['user' => MockPersonas::user('admin')]);
+
+            $props = MockAdminUsers::detailProps($request, (int) $id);
+
+            abort_if($props === null, 404);
+
+            return Inertia::render('admin/UserDetail', $props);
+        })->name('screen.admin.users.show');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

@@ -9,13 +9,14 @@ import {
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { useNavTarget } from '@/lib/navigation';
+import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
 const props = defineProps<{
     items: NavItem[];
 }>();
 
-const { isCurrentUrl } = useCurrentUrl();
+const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 const navTarget = useNavTarget();
 
 const resolvedItems = computed(() =>
@@ -47,6 +48,8 @@ const resolvedItems = computed(() =>
                     as-child
                     :is-active="
                         isCurrentUrl(target.href) ||
+                        (item.activeOnChildren &&
+                            isCurrentOrParentUrl(`${toUrl(target.href)}/`)) ||
                         (item.activeFor ?? []).some((href) =>
                             isCurrentUrl(navTarget(href).href),
                         )

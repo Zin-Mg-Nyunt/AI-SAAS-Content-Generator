@@ -7,6 +7,8 @@ export type UserRole = 'user' | 'admin';
 
 export type AccountStatus = 'active' | 'unverified' | 'suspended';
 
+export type SignInMethod = 'password' | 'google';
+
 /** User Management table row. */
 export type AdminUserRow = {
     id: number;
@@ -14,9 +16,12 @@ export type AdminUserRow = {
     email: string;
     role: UserRole;
     status: AccountStatus;
-    /** e.g. "7 days" or "Permanent"; null when not suspended. */
-    suspension_label: string | null;
+    /** End of a temporary suspension; null when permanent or not suspended. */
+    suspended_until: string | null;
+    sign_in_methods: SignInMethod[];
+    two_factor_enabled: boolean;
     available_credits: number;
+    generations_count: number;
     created_at: string;
 };
 

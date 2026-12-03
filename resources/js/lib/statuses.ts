@@ -58,6 +58,13 @@ export const statusCatalog = {
         cooling_down: { label: 'Cooling Down', tone: 'warning' },
         disabled: { label: 'Disabled', tone: 'neutral' },
     },
+    accountEvent: {
+        login: { label: 'Login', tone: 'success' },
+        failed: { label: 'Failed login', tone: 'warning' },
+        logout: { label: 'Logout', tone: 'neutral' },
+        suspended: { label: 'Suspended', tone: 'danger' },
+        suspension_ended: { label: 'Suspension ended', tone: 'neutral' },
+    },
     message: {
         new: { label: 'New', tone: 'info' },
         read: { label: 'Read', tone: 'neutral' },

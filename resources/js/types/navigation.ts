@@ -14,5 +14,7 @@ export type NavItem = {
     /** Page not built yet: shown in the nav but not clickable. */
     comingSoon?: boolean;
     /** Sub-pages without their own item that keep this one highlighted. */
+    /** Also active on pages below this item's URL (e.g. User Detail). */
+    activeOnChildren?: boolean;
     activeFor?: NonNullable<InertiaLinkProps['href']>[];
 };

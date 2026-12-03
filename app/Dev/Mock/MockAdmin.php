@@ -19,19 +19,27 @@ final class MockAdmin
             [1, 'Kyaw Min', 'kyaw.min@example.com', 'admin', 'active', null, 112, '2026-09-01T03:00:00Z'],
             [2, 'Su Su Hlaing', 'susu.hlaing@example.com', 'admin', 'active', null, 40, '2026-09-03T05:20:00Z'],
             [101, 'Thiri Aung', 'thiri.aung@example.com', 'user', 'active', null, 37, '2026-10-12T09:30:00Z'],
-            [102, 'Htet Naing', 'htet@shwecafe.com', 'user', 'suspended', '7 days', 112, '2026-09-03T11:00:00Z'],
+            [102, 'Htet Naing', 'htet@shwecafe.com', 'user', 'suspended', gmdate('Y-m-d\TH:i:s\Z', now()->getTimestamp() + 5 * 86_400), 112, '2026-09-03T11:00:00Z'],
             [103, 'May Su', 'maysu.writes@example.com', 'user', 'unverified', null, 0, '2026-11-21T08:12:00Z'],
             [104, 'Nandar Win', 'nandar.win@example.com', 'user', 'active', null, 268, '2026-10-02T04:45:00Z'],
             [105, 'Aung Ko Ko', 'aungkoko@goldenland.co', 'user', 'active', null, 391, '2026-10-05T07:10:00Z'],
             [106, 'Ei Mon', 'eimon.design@example.com', 'user', 'active', null, 54, '2026-10-09T12:30:00Z'],
-            [107, 'Zaw Lin Htut', 'zawlin@example.com', 'user', 'suspended', 'Permanent', 0, '2026-10-11T02:05:00Z'],
+            [107, 'Zaw Lin Htut', 'zawlin@example.com', 'user', 'suspended', null, 0, '2026-10-11T02:05:00Z'],
             [109, 'Hnin Wai', 'hninwai@example.com', 'user', 'unverified', null, 0, '2026-11-23T16:40:00Z'],
         ];
 
         $firstNames = ['Aye', 'Myo', 'Phyo', 'Khin', 'Win', 'Thandar', 'Soe', 'Yadanar', 'Min', 'Chaw'];
         $lastNames = ['Chan', 'Thu', 'Zin', 'Lwin', 'Oo', 'Kyaw', 'Moe', 'Htay'];
 
-        $rows = array_map(fn (array $row): array => self::userRow(...$row), $named);
+        /** Per named user: sign-in methods, 2FA, generations. */
+        $extra = [
+            1 => [['password'], true, 31], 2 => [['google'], true, 6], 101 => [['password', 'google'], false, 48],
+            102 => [['password'], false, 203], 103 => [['password'], false, 0], 104 => [['password'], false, 77],
+            105 => [['google'], false, 89], 106 => [['password'], false, 22], 107 => [['password'], false, 17],
+            109 => [['google'], false, 0],
+        ];
+
+        $rows = array_map(fn (array $row): array => self::userRow(...$row, ...$extra[$row[0]]), $named);
 
         for ($i = 0; $i < 20; $i++) {
             $name = $firstNames[$i % 10].' '.$lastNames[$i % 8];
@@ -41,9 +49,12 @@ final class MockAdmin
                 email: strtolower(str_replace(' ', '.', $name)).($i + 1).'@example.com',
                 role: 'user',
                 status: $i % 7 === 3 ? 'unverified' : 'active',
-                suspensionLabel: null,
+                suspendedUntil: null,
                 availableCredits: $i % 7 === 3 ? 0 : (($i * 13) % 90) + 3,
                 createdAt: sprintf('2026-11-%02dT%02d:15:00Z', 1 + ($i % 20), 6 + ($i % 12)),
+                signInMethods: $i % 3 === 0 ? ['google'] : ['password'],
+                twoFactor: false,
+                generations: $i % 7 === 3 ? 0 : ($i * 7) % 60,
             );
         }
 
@@ -215,9 +226,10 @@ final class MockAdmin
     }
 
     /**
+     * @param  list<string>  $signInMethods
      * @return array<string, mixed>
      */
-    private static function userRow(int $id, string $name, string $email, string $role, string $status, ?string $suspensionLabel, int $availableCredits, string $createdAt): array
+    private static function userRow(int $id, string $name, string $email, string $role, string $status, ?string $suspendedUntil, int $availableCredits, string $createdAt, array $signInMethods, bool $twoFactor, int $generations): array
     {
         return [
             'id' => $id,
@@ -225,8 +237,11 @@ final class MockAdmin
             'email' => $email,
             'role' => $role,
             'status' => $status,
-            'suspension_label' => $suspensionLabel,
+            'suspended_until' => $suspendedUntil,
+            'sign_in_methods' => $signInMethods,
+            'two_factor_enabled' => $twoFactor,
             'available_credits' => $availableCredits,
+            'generations_count' => $generations,
             'created_at' => $createdAt,
         ];
     }

@@ -1,4 +1,14 @@
-import type { ContactMessage, ContactMessageStatus } from '../admin';
+import type {
+    AccountStatus,
+    ActivityLog,
+    AdminUserRow,
+    ContactMessage,
+    ContactMessageStatus,
+    SignInMethod,
+    Suspension,
+} from '../admin';
+import type { LedgerType } from '../billing';
+import type { AdminGenerationMeta, GenerationStatus } from '../generation';
 import type { PaymentStatus } from '../billing';
 import type { Paginated } from '../pagination';
 import type { HealthStatus } from '../providers';
@@ -97,4 +107,88 @@ export type AdminMessagesPageProps = {
     counts: { all: number; new: number };
     /** From `?message={id}` (a link in the Dashboard widget). */
     openMessage: ContactMessage | null;
+};
+
+export type AdminUsersPageProps = {
+    filters: { q: string | null; status: AccountStatus | null };
+    users: Paginated<AdminUserRow>;
+    /** All non-deleted accounts, whatever the filters. */
+    total: number;
+};
+
+export type UserDetailTab =
+    | 'overview'
+    | 'content'
+    | 'credits'
+    | 'activity'
+    | 'actions';
+
+export type AdminUserDetail = AdminUserRow & {
+    email_verified: boolean;
+    /** Balance minus reserved is `available_credits`. */
+    balance: number;
+    reserved: number;
+    purchased_credits: number;
+    paid_payments: number;
+    failed_payments: number;
+    incomplete_count: number;
+    failed_count: number;
+    /** A count only: admins never see users' custom tones. */
+    custom_tones_count: number;
+    signup_bonus_at: string | null;
+    last_login: { at: string; ip: string } | null;
+    theme: 'light' | 'dark' | 'system';
+    has_active_generation: boolean;
+    suspensions: Suspension[];
+};
+
+/** Content History tab: metadata only, never prompt or text (G-9). */
+export type AdminUserGeneration = AdminGenerationMeta & {
+    custom_tone: boolean;
+    template_deleted: boolean;
+};
+
+/** Generation rows read "Generation #id", never the user's prompt. */
+export type AdminUserTransaction = {
+    key: string;
+    created_at: string;
+    type: LedgerType;
+    reference: string;
+    credits: number;
+    balance_after: number | null;
+    payment: { status: PaymentStatus; amount_cents: number } | null;
+};
+
+export type AccountEventType =
+    | 'login'
+    | 'failed'
+    | 'logout'
+    | 'suspended'
+    | 'suspension_ended';
+
+export type AccountEvent = {
+    key: string;
+    created_at: string;
+    event: AccountEventType;
+    method: SignInMethod | null;
+    ip: string | null;
+    /** Device for sign-in events, otherwise a short note. */
+    detail: string;
+};
+
+export type AdminUserDetailPageProps = {
+    user: AdminUserDetail;
+    filters: {
+        tab: UserDetailTab;
+        /** Content History status filter. */
+        status: GenerationStatus | null;
+        /** Credit Transactions type filter. */
+        type: LedgerType | null;
+        from: string | null;
+        to: string | null;
+    };
+    generations: Paginated<AdminUserGeneration>;
+    transactions: Paginated<AdminUserTransaction>;
+    activity: AccountEvent[];
+    actions: ActivityLog[];
 };

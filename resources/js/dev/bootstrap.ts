@@ -1,3 +1,4 @@
+import { registerAdminUserActions } from '@/composables/actions/adminUsers';
 import { registerAuthActions } from '@/composables/actions/auth';
 import { registerBillingActions } from '@/composables/actions/billing';
 import { registerContactActions } from '@/composables/actions/contact';
@@ -8,6 +9,7 @@ import { registerSettingsActions } from '@/composables/actions/settings';
 import { registerToneActions } from '@/composables/actions/tones';
 import { registerTwoFactorActions } from '@/composables/actions/twoFactor';
 import { registerVerificationActions } from '@/composables/actions/verification';
+import { mockAdminUserActions } from './actions/adminUsers';
 import { mockAuthActions } from './actions/auth';
 import { mockBillingActions } from './actions/billing';
 import { mockContactActions } from './actions/contact';
@@ -28,6 +30,7 @@ import { mountPreviewToolbar } from './toolbar/mountPreviewToolbar';
  * page mounts, so pages that call an action on mount already get the mock.
  */
 export function bootstrapPreview(): void {
+    registerAdminUserActions(mockAdminUserActions);
     registerAuthActions(mockAuthActions);
     registerBillingActions(mockBillingActions);
     registerContactActions(mockContactActions);

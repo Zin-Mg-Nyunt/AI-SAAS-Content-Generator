@@ -276,27 +276,27 @@ onMounted(() => {
                         <StatusBadge
                             domain="message"
                             :status="row.status"
-                            class="order-2 justify-self-end xl:order-none xl:justify-self-start"
+                            class="order-2 justify-self-end xl:order-0 xl:justify-self-start"
                         />
                         <span
-                            class="order-1 truncate font-semibold xl:order-none"
+                            class="order-1 truncate font-semibold xl:order-0"
                             >{{ row.name }}</span
                         >
                         <span
-                            class="order-3 col-span-2 truncate text-muted-foreground xl:order-none xl:col-span-1"
+                            class="order-3 col-span-2 truncate text-muted-foreground xl:order-0 xl:col-span-1"
                             >{{ row.email }}</span
                         >
                         <span
-                            class="order-4 col-span-2 truncate xl:order-none xl:col-span-1"
+                            class="order-4 col-span-2 truncate xl:order-0 xl:col-span-1"
                             :class="row.status === 'new' && 'font-semibold'"
                             >{{ row.subject }}</span
                         >
                         <span
-                            class="order-5 col-span-2 truncate text-muted-foreground xl:order-none xl:col-span-1"
+                            class="order-5 col-span-2 truncate text-muted-foreground xl:order-0 xl:col-span-1"
                             >{{ row.message }}</span
                         >
                         <span
-                            class="order-6 col-span-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums xl:order-none xl:col-span-1 xl:text-right"
+                            class="order-6 col-span-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums xl:order-0 xl:col-span-1 xl:text-right"
                             >{{ historyDate(row.created_at, now) }}</span
                         >
                     </button>

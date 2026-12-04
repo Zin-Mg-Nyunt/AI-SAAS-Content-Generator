@@ -364,3 +364,27 @@ Applies over the original D-028 text that follows; where they differ, this block
 - **Decision (user):** the SMTP server (host, port, username, password, encryption) is configured **only in the server `.env`** (`MAIL_*`). The Email tab has the **sender name**, **sender email address** and **Send test email**. The HLD was amended in place.
 - **Behaviour:** the saved sender overrides `MAIL_FROM_*`; no SMTP secret is stored in the database or sent to the browser.
 - **Affects:** `components/admin/SettingsEmail.vue`, `lib/adminSettings.ts`, `EmailSettings` type, mocks; Stage C settings and mail configuration.
+
+## D-038 · 2026-12-05 · Performance requirements for the Stage C backend
+
+- **Context:** the 2026-12-05 performance audit found that the generation backend (watchdog, status, SSE, cancel check, purge, `ProcessGeneration`) is not built yet; its findings are design-level, and its load figures are estimates, not measurements.
+- **Decision (user):** performance is built in from the start, mainly in phases 6–7, within the existing architecture. The target is 1 GB RAM / 1 CPU. No Redis, new infrastructure or server upgrade without evidence from testing.
+- **Queries (every phase):** batch where appropriate; no N+1 or lazy loading in loops; only needed columns and relationships; indexes from real filters, sorts and joins; no large datasets in memory; short transactions, locks only where needed.
+- **Watchdog:** one batch query finds stale generations; `heartbeat_at` is set at claim; stays efficient as history grows; keeps credit locking and idempotent terminal states.
+- **Browser polling:** every 2 s only while `queued`, stop at processing/streaming, no overlap, no duplicate streams, honour `Retry-After` on 429; the Status API returns only what is needed.
+- **Cancel (D-028):** every 1 s before the first accepted chunk, then part of the chunk transaction; no lock held while waiting on Gemini. Cancel must also be detected about every 1 s when output stalls, without many extra queries.
+- **SSE:** read by generation and `seq` / `Last-Event-ID` on an index; detect disconnects promptly; bound streams per user where appropriate; mind PHP processes and memory; every terminal outcome, watchdog included, sends its final event; keep the 60 s connection and replay behaviour.
+- **Purge:** batched deletes without scanning all history; indexed; consider a grace period for active replays; no large delete transactions.
+- **Queue:** watch release/re-poll cycles, `--max-jobs` restarts and release delay or backoff; keep the queue architecture unless measurements say otherwise.
+- **Verification (backend phases):** query counts, N+1 detection, indexes, watchdog batch, stalled-stream cancel, cancel vs first chunk, many SSE connections, disconnect/reconnect, replay during purge, release behaviour and worker restarts. A low query count alone does not prove performance: also memory, CPU, PHP processes and concurrency.
+- **Rules:** apply at the relevant phase without premature abstraction; never silently change timeouts, polling intervals, worker counts, queue behaviour or business rules; ask before any change that conflicts with the HLD or a decision; state limitations and propose alternatives.
+- **Open, NOT decided (ask before the phase that needs it):**
+    1. A 1 s cancel check while output stalls goes beyond D-028 / HLD C5.1 (check inside chunk flushes); needs an HLD amendment.
+    2. Final event for `expired`: the HLD stores none (the stream closes, the page asks the status endpoint). Recommendation: keep the HLD.
+    3. SSE limit per user: no number or behaviour is defined.
+    4. Faster disconnect detection may mean a shorter ping than 15 s.
+    5. Purge grace period: its length (the 10-minute replay window is unchanged).
+    6. The 2 s release delay and `--max-jobs=200`: measure before proposing a change.
+    - Also open from the audit: with many waiting generations, many would expire (estimate); limiting the queue would be a business rule.
+- **Affects:** Stage C (mainly phases 6–7), Stage D browser engine, Stage E load test. HLD not edited.
+

@@ -2,19 +2,19 @@
 
 _Last updated: 2026-12-04_
 
-**Branch:** `master` · **Last commit:** `dc10bfa` (A12 Admin settings + maintenance) · **Uncommitted:** Stage B report (docs only).
+**Branch:** `master` · **Last commit:** `60c5c53` (Stage B report, fixes, landing shadows) · **UI approved by the owner 2026-12-04 (end of Stage B).** Stage C phase 0 (0.5–0.6) done 2026-12-04 (uncommitted); next: phase 1 after approval.
 
 **Authoritative HLD:** v0.8, finalized 2026-11-27, amended 2026-11-28 by D-028 (no open owner question; D-028 technical questions in HLD G.3). **Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A5 Generate workspace (approved 2026-11-26: A5.1 page + template browser, A5.2 workspace form, A5.3 generation engine (Opus 5.5), A5.4 output panel + TipTap, A5.5 dashboard Quick Generate on the engine, A5.6 checks + review). A4 approved. **A5.1–A5.3 committed (A5.3 = engine reworked to HLD v0.8 / D-028 final, frontend + mock only). A5 approved 2026-12-01 (last commit `ac43351`). **A6 committed (`00bebcd`); the user moved on to A7. A7 committed (`a42b45a`); the user moved on to A8. A8 committed (`baf372f`). A9 committed (`b7caec9`). A10 committed (`7cdd6c6`). A11 committed (`716912f`). A12 committed (`dc10bfa`). Stage B review done 2026-12-04 (`docs/UI_COMPLETION_REPORT.md`); awaiting the owner's decision on its findings and UI approval.**
 
 ## Stage overview (approved 2026-11-25, D-010)
 
-| Stage | Scope                                                                             | Status          |
-| ----- | --------------------------------------------------------------------------------- | --------------- |
-| A     | All UI from the HLD, built with mock data, previewed under local-only `/dev/ui/*` | **In progress** |
-| B     | Full browser review (desktop/tablet/mobile, light/dark) + UI completion report    | In review       |
-| C     | Backend and database, following the original phases (backend parts only)          | Not started     |
-| D     | Replace mock props with real controllers/APIs; same pages, same prop contracts    | Not started     |
-| E     | Testing and hardening (original Phase 12 + HLD C9)                                | Not started     |
+| Stage | Scope                                                                             | Status      |
+| ----- | --------------------------------------------------------------------------------- | ----------- |
+| A     | All UI from the HLD, built with mock data, previewed under local-only `/dev/ui/*` | Approved    |
+| B     | Full browser review (desktop/tablet/mobile, light/dark) + UI completion report    | Approved    |
+| C     | Backend and database, following the original phases (backend parts only)          | In progress |
+| D     | Replace mock props with real controllers/APIs; same pages, same prop contracts    | Not started |
+| E     | Testing and hardening (original Phase 12 + HLD C9)                                | Not started |
 
 No backend work starts before the user approves the completed UI (end of Stage B). Nothing is ever deployed by Claude; server, domain, DNS and deployment are the user's decisions (D-017).
 
@@ -82,14 +82,14 @@ Open questions for the user: **none in the HLD**. Technical questions (Gemini st
 
 ## Phase 0 steps
 
-| Step | Scope                                                                    | Status               |
-| ---- | ------------------------------------------------------------------------ | -------------------- |
-| 0.1  | MySQL in `.env.example` + `phpunit.xml`                                  | **Done** (`0c38ff6`) |
-| 0.2  | Design tokens in `app.css` (light/dark), fonts, theme before first paint | **Done** (`613d792`) |
-| 0.3  | Public/User/Admin layouts (sidebar 248 / 68 / sheet, top bar 60)         | **Done** (`096333f`) |
-| 0.4  | Shared components, toasts, `/dev/ui` preview, separate test DB           | **Done** (`1d544c0`) |
-| 0.5  | `config/ai.php`, `config/generation.php` with HLD Part E starting values | Deferred to Stage C  |
-| 0.6  | Config smoke test, Pint, `npm run build`                                 | Deferred to Stage C  |
+| Step | Scope                                                                    | Status                 |
+| ---- | ------------------------------------------------------------------------ | ---------------------- |
+| 0.1  | MySQL in `.env.example` + `phpunit.xml`                                  | **Done** (`0c38ff6`)   |
+| 0.2  | Design tokens in `app.css` (light/dark), fonts, theme before first paint | **Done** (`613d792`)   |
+| 0.3  | Public/User/Admin layouts (sidebar 248 / 68 / sheet, top bar 60)         | **Done** (`096333f`)   |
+| 0.4  | Shared components, toasts, `/dev/ui` preview, separate test DB           | **Done** (`1d544c0`)   |
+| 0.5  | `config/ai.php`, `config/generation.php` with HLD Part E starting values | **Done** (uncommitted) |
+| 0.6  | Config smoke test, Pint, `npm run build`                                 | **Done** (uncommitted) |
 
 ## Latest verification
 
@@ -193,3 +193,5 @@ Open questions for the user: **none in the HLD**. Technical questions (Gemini st
 - 2026-12-04 A12 Admin Settings + maintenance (Sonnet 5.5, mock data, no email sent). **Built:** `/dev/ui/admin/settings` (`MockAdminSettings`), `pages/admin/Settings`, `components/admin/` Settings{General,Registration,Credits,Email,Maintenance} + ImageField, `lib/adminSettings`, `composables/useSettingsForm`, `composables/actions/adminSettings` + mock, `types/pages/adminSettings`; `UnsavedChangesDialog` takes `subject`. **Checks:** see HANDOFF A12.
 - 2026-12-04 Stage B review (Sonnet 5.5, no code change): report in `docs/UI_COMPLETION_REPORT.md`; 1 bug (dark toast description), 3 minor, 2 notes.
 - 2026-12-04 Stage B findings 1–4 fixed (Sonnet 5.5, uncommitted); UI approval pending.
+- 2026-12-04 The owner approved the completed UI; Stage B ended.
+- 2026-12-04 Stage C 0.5–0.6 (Sonnet 5.5): `config/ai.php`, `config/generation.php`, queue `retry_after` 240, `.env.example`, `ConfigurationTest`. Pest 205 passed; build scan 3 PASS.

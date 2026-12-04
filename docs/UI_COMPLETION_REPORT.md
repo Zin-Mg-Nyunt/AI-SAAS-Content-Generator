@@ -4,7 +4,7 @@ Date: 2026-12-04 · Model: Sonnet 5.5 · Reviewed at commit `dc10bfa` · Review 
 
 ## Result
 
-All Stage A screens (A0 to A12) are built with mock data. One real bug and a few smaller points were found. **The UI is not yet approved**; approval ends Stage B (D-010).
+All Stage A screens (A0 to A12) are built with mock data. One real bug and a few smaller points were found. **The owner approved the UI on 2026-12-04**, after the fixes below; Stage B is closed (D-010).
 
 ## What was covered
 

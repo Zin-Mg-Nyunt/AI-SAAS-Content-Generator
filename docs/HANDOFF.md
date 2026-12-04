@@ -1,10 +1,12 @@
 # Handoff
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-05_
 
 ## Where work stopped
 
-Stage B. A0–A12 are committed (last `dc10bfa`). **Stage B review done 2026-12-04: see `docs/UI_COMPLETION_REPORT.md`.** Findings 1–4 fixed 2026-12-04 (uncommitted). Next: the owner approves the UI, then Stage C (after approval).
+**The owner approved the UI on 2026-12-04 (Stages A and B closed, last commit `60c5c53`).** **Stage C phase 0 (0.5–0.6) done 2026-12-04 (uncommitted).** Next: phase 1 (1.1–1.6; 1.5 with Opus 5.5) after approval. Left for later phases: model ids, thinking settings and driver class (phase 6), platform instruction and token budgets (phase 7), other rate limits and retention periods (their phases). Open UI choices are listed in `docs/UI_COMPLETION_REPORT.md`.
+
+**2026-12-05 Performance audit (read-only, no code changed):** the generation backend is not built yet. The requirements for Stage C are in **D-038**; read it before any backend phase. Its open points need the owner's decision before the phase that needs them.
 
 **2026-12-04 A12 Admin Settings + maintenance (committed `dc10bfa`).**
 

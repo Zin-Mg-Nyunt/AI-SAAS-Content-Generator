@@ -1,12 +1,19 @@
 # Handoff
 
-_Last updated: 2026-11-28_
+_Last updated: 2026-12-04_
 
 ## Where work stopped
 
-Stage A (D-010). **A0–A5 are approved**; A6 (`00bebcd`) and A7 (`a42b45a`) are committed. A8 committed (`baf372f`). A9 committed (`b7caec9`). **A10 committed (`7cdd6c6`). A11 built 2026-12-03 (Sonnet 5.5, uncommitted, awaiting the user's review). Next after approval: A12.**
+Stage A (D-010). **A0–A5 are approved**; A6 (`00bebcd`), A7 (`a42b45a`), A8 (`baf372f`), A9 (`b7caec9`), A10 (`7cdd6c6`) and A11 (`716912f`) are committed. **A12 built 2026-12-04 (Sonnet 5.5, uncommitted, awaiting the user's review). All Stage A screens are now built; next after approval: Stage B (full browser review + UI completion report).**
 
-**2026-12-03 A11 Admin Transactions, Activity Logs, AI Providers (uncommitted, NOT approved).**
+**2026-12-04 A12 Admin Settings + maintenance (uncommitted, NOT approved).**
+
+- Preview: `/dev/ui/admin/settings` (`?tab=`, state `unconfigured`).
+- Stage D: endpoints in `composables/actions/adminSettings.ts` (audited without secrets, sender name and address only, SMTP from `.env` (D-037), queued test email, settings cache cleared); `social_links` must serialize as an object.
+- Stage C: validate logo/favicon uploads on the server; an SVG logo can carry script, so sanitize it or serve it safely.
+- Open: generation cost minimum 1 and signup bonus minimum 0 are not stated in the HLD; no upload file size limit; the design's dark-mode logo variant is not built (not in the HLD); support email may be left empty; preview saves are lost on reload and do not change the shared maintenance banner.
+
+**2026-12-03 A11 Admin Transactions, Activity Logs, AI Providers (committed `716912f`).**
 
 - Preview: `/dev/ui/admin/transactions`, `/activity-logs` (state `empty`), `/providers` (state `idle`), tabs via `?tab=`.
 - Stage D: read-only record controllers; provider/model endpoints in `composables/actions/adminProviders.ts` (key write-only, audited without secrets, real Test Connection); monitoring from attempts and rollups; Overview polls `health` and `queue` every 15 s.

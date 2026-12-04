@@ -14,9 +14,14 @@ import type { useUnsavedChanges } from '@/composables/useUnsavedChanges';
  * "Leave without saving?" / "Discard unsaved changes?" (HLD G-28, B4.2) for
  * a `useUnsavedChanges` guard: the Generate page editor and Content Detail.
  */
-defineProps<{
-    unsaved: ReturnType<typeof useUnsavedChanges>;
-}>();
+withDefaults(
+    defineProps<{
+        unsaved: ReturnType<typeof useUnsavedChanges>;
+        /** What is lost, in the "Leave without saving?" text. */
+        subject?: string;
+    }>(),
+    { subject: 'Your edits to this content' },
+);
 </script>
 
 <template>
@@ -43,8 +48,8 @@ defineProps<{
                 <template v-else>
                     <DialogTitle>Leave without saving?</DialogTitle>
                     <DialogDescription>
-                        Your edits to this content haven't been saved. If you
-                        leave, they'll be discarded.
+                        {{ subject }} haven't been saved. If you leave, they'll
+                        be discarded.
                     </DialogDescription>
                 </template>
             </DialogHeader>

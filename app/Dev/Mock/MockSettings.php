@@ -4,7 +4,7 @@ namespace App\Dev\Mock;
 
 /**
  * Mock site settings (shapes: resources/js/types/settings.ts). All launch content is a
- * placeholder (HLD G-34). The SMTP password is never included. Preview-only.
+ * placeholder (HLD G-34). No SMTP settings (D-037). Preview-only.
  */
 final class MockSettings
 {
@@ -54,13 +54,8 @@ final class MockSettings
             'registration' => ['enabled' => true],
             'credits' => ['signup_bonus' => 20, 'generation_cost' => 1],
             'email' => [
-                'host' => 'smtp.example.com',
-                'port' => 587,
-                'username' => 'no-reply@wordcraft.example',
-                'encryption' => 'tls',
-                'from_address' => 'no-reply@wordcraft.example',
                 'from_name' => 'Wordcraft',
-                'password_set' => true,
+                'from_address' => 'no-reply@wordcraft.example',
             ],
             'maintenance' => self::maintenance($maintenance),
         ];

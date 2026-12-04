@@ -357,3 +357,10 @@ Applies over the original D-028 text that follows; where they differ, this block
 - **Context:** HLD A7a defines a Provider detail page (`/admin/providers/{id}`) with credentials, models, limits, recent attempts and Test Connection.
 - **Decision (user):** providers and models are added and edited in the same **side panel** as the catalog pages (D-035). There is **no provider detail page**; Test Connection is on the provider row and Recent attempts is on the Configuration tab. HLD text not edited.
 - **Affects:** `pages/admin/Providers.vue`, `components/admin/Provider*`, `ModelPanel.vue`; Stage D routes.
+
+## D-037 · 2026-12-04 · Email settings are the sender only
+
+- **Context:** HLD A7 gave admins the SMTP settings in Settings → Email.
+- **Decision (user):** the SMTP server (host, port, username, password, encryption) is configured **only in the server `.env`** (`MAIL_*`). The Email tab has the **sender name**, **sender email address** and **Send test email**. The HLD was amended in place.
+- **Behaviour:** the saved sender overrides `MAIL_FROM_*`; no SMTP secret is stored in the database or sent to the browser.
+- **Affects:** `components/admin/SettingsEmail.vue`, `lib/adminSettings.ts`, `EmailSettings` type, mocks; Stage C settings and mail configuration.

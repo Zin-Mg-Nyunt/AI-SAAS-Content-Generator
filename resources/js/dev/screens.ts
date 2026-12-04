@@ -260,6 +260,7 @@ export const previewScreens: PreviewScreen[] = [
         previewPath: '/dev/ui/admin/settings',
         hld: 'A7, B5.7',
         uiPhase: 'A12',
+        states: ['default', 'unconfigured'],
         persona: 'admin',
     },
     {

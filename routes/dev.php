@@ -18,6 +18,7 @@ use App\Dev\Mock\MockAdminDashboard;
 use App\Dev\Mock\MockAdminMessages;
 use App\Dev\Mock\MockAdminProviders;
 use App\Dev\Mock\MockAdminRecords;
+use App\Dev\Mock\MockAdminSettings;
 use App\Dev\Mock\MockAdminUsers;
 use App\Dev\Mock\MockAuth;
 use App\Dev\Mock\MockBillingPage;
@@ -216,6 +217,16 @@ Route::middleware(PreviewPersona::class)
 
             return Inertia::render('admin/ActivityLogs', MockAdminRecords::logsProps($request));
         })->name('screen.admin.activity-logs');
+
+        // A12 · Admin Settings (HLD A7, B5.7) → real path "/admin/settings"; ?tab= is preview-only.
+        Route::get('admin/settings', function (Request $request) {
+            Inertia::share('auth', ['user' => MockPersonas::user('admin')]);
+
+            return Inertia::render('admin/Settings', MockAdminSettings::props(
+                $request,
+                (bool) $request->attributes->get(PreviewPersona::ATTRIBUTE_MAINTENANCE, false),
+            ));
+        })->name('screen.admin.settings');
 
         // UI phases A1–A12 add one route per screen, named `screen.*` and mirroring
         // the real path (e.g. 'generate' => /generate), with props from app/Dev/Mock.

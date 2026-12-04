@@ -1,5 +1,6 @@
 import { registerAdminCatalogActions } from '@/composables/actions/adminCatalog';
 import { registerAdminProviderActions } from '@/composables/actions/adminProviders';
+import { registerAdminSettingsActions } from '@/composables/actions/adminSettings';
 import { registerAdminUserActions } from '@/composables/actions/adminUsers';
 import { registerAuthActions } from '@/composables/actions/auth';
 import { registerBillingActions } from '@/composables/actions/billing';
@@ -13,6 +14,7 @@ import { registerTwoFactorActions } from '@/composables/actions/twoFactor';
 import { registerVerificationActions } from '@/composables/actions/verification';
 import { mockAdminCatalogActions } from './actions/adminCatalog';
 import { mockAdminProviderActions } from './actions/adminProviders';
+import { mockAdminSettingsActions } from './actions/adminSettings';
 import { mockAdminUserActions } from './actions/adminUsers';
 import { mockAuthActions } from './actions/auth';
 import { mockBillingActions } from './actions/billing';
@@ -36,6 +38,7 @@ import { mountPreviewToolbar } from './toolbar/mountPreviewToolbar';
 export function bootstrapPreview(): void {
     registerAdminCatalogActions(mockAdminCatalogActions);
     registerAdminProviderActions(mockAdminProviderActions);
+    registerAdminSettingsActions(mockAdminSettingsActions);
     registerAdminUserActions(mockAdminUserActions);
     registerAuthActions(mockAuthActions);
     registerBillingActions(mockBillingActions);

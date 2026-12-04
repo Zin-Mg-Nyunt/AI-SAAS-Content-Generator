@@ -1,6 +1,6 @@
 /**
  * Site settings contracts (HLD C2 settings; A7 Settings tabs; A4.3 landing data sources).
- * The SMTP password is never sent back; only whether one is set.
+ * SMTP server settings live only in the server environment (D-037).
  */
 
 export type SocialPlatform =
@@ -35,14 +35,10 @@ export type MaintenanceSettings = {
     message: string;
 };
 
+/** The sender users see on the app's emails. */
 export type EmailSettings = {
-    host: string;
-    port: number;
-    username: string;
-    encryption: 'tls' | 'ssl' | 'none';
-    from_address: string;
     from_name: string;
-    password_set: boolean;
+    from_address: string;
 };
 
 /** Admin → Settings (all tabs). */

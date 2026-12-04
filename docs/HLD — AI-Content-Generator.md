@@ -4,6 +4,8 @@ Nov 23, 2026 · @Zin Maung Nyunt
 
 ## 0. Document control
 
+**Amendment (4 Dec 2026, D-037):** SMTP server settings are configured only in the server `.env`. Admin Settings → Email holds the sender name, sender email address and Send test email. The version stays 0.8.
+
 This is version 0.8 of the High-Level Design for the All-in-One AI Content Generator SaaS, a training and portfolio project. It describes the product first, then how to build it on Laravel + Vue + Inertia + MySQL on a small DigitalOcean droplet. The HLD describes the intended design; what is already built is tracked in `docs/CURRENT_STATUS.md`, not here. A rule documented in this HLD is not implemented until CURRENT_STATUS says so.
 
 | Item | Value |
@@ -686,7 +688,7 @@ Reached only from the Dashboard widget's **View All Messages** link (and from a 
 | 6 Transactions | Credit Ledger tab: search by user, filter by type and date. Payments tab: filter by status and date, see Stripe session/payment IDs, link to the user | Read-only. No refund features in the MVP (G-12). A refund issued manually in the Stripe Dashboard is not synchronised, so it does not appear here and the payment keeps its recorded status (B3.4) |
 | 7 AI Providers | **Overview tab:** live status per model, active requests, queue length. **Configuration tab:** add/edit provider (driver, label, API key), enable/disable provider, set priority; add/edit models (model id, enabled, max concurrency, RPM / TPM / RPD limits, first-token timeout, languages); mark exactly one model as the active generation model (MVP/v1); max output tokens is shown read-only because it is developer-configured; **Test Connection**. **Monitoring tab:** health, performance metrics, error history, cooldown history, hourly/daily/weekly usage | One section replaces the former AI Providers + Provider Monitoring pair. **\[Confirmed v0.2\]** At launch only the Gemini driver is available (C4). Secrets shown masked and never sent back to the browser |
 | 8 Admin Activity Logs | Filter by admin, action type, target type, date; open an entry to see before/after values | Two tabs: Admin Activity (immutable, secrets redacted) and System Errors (G-2), kept as separate record types |
-| 9 Settings | General: name, logo, favicon, description, Support Email, Social Links (optional; one URL per platform) \[Confirmed G-3\]. Registration: on/off. Credits: signup bonus (default 20), generation cost (default 1). Email: SMTP settings and **Send test email**. Maintenance: on/off, message | Credit changes affect future operations only. No token budgets or provider hard limits here. **\[Confirmed\]** |
+| 9 Settings | General: name, logo, favicon, description, Support Email, Social Links (optional; one URL per platform) \[Confirmed G-3\]. Registration: on/off. Credits: signup bonus (default 20), generation cost (default 1). Email: sender name, sender email address and **Send test email** (SMTP server settings are in `.env`, D-037). Maintenance: on/off, message | Credit changes affect future operations only. No token budgets or provider hard limits here. **\[Confirmed\]** |
 
 ### AI Providers → Monitoring tab
 
@@ -1931,7 +1933,7 @@ Status checks are not AI generation requests. They never count against the 6/min
 | Google Gemini API (only AI provider at launch) | Text generation | Outbound streaming HTTPS from the generation worker | One call per request; health and cooldown decide when the call is sent; Incomplete or Failed without charge |
 | Stripe | Checkout Sessions and payment webhooks; no refund handling in the MVP (Test Mode now; Live Mode by configuration, C7.7) | Outbound + signed inbound webhook | Pending until webhook; Stripe retries failed webhooks |
 | Google OAuth | Sign-in, Google re-authentication before deletion | Redirect + callback | Toast "Google sign-in failed, try again" |
-| SMTP (admin-configured) | Verification, reset / set password, email change, payment receipt, Test Email | Outbound, queued on `default` | Queue retries with backoff; failures logged as Error |
+| SMTP (configured in `.env`; sender name and address from Settings, D-037) | Verification, reset / set password, email change, payment receipt, Test Email | Outbound, queued on `default` | Queue retries with backoff; failures logged as Error |
 
 ### C7.4 Security architecture
 
@@ -1940,7 +1942,7 @@ Status checks are not AI generation requests. They never count against the 6/min
 - **Idempotency:** `client_request_id` on generation; unique reservation per generation; unique ledger references; Stripe event table; Stripe idempotency keys on session creation.
 - **XSS:** AI output and edited HTML are sanitised server-side with HTMLPurifier (allow-list) before storage; streamed Markdown is sanitised with DOMPurify in the browser; a Content-Security-Policy header limits scripts to the app's own origin and Stripe.
 - **CSRF:** standard Laravel protection for all Inertia forms; only the Stripe webhook is exempt, and it is verified with the webhook signing secret. **\[Confirmed\]**
-- **Secrets:** `.env` outside Git; provider keys and SMTP password encrypted in the DB with `APP_KEY`. Losing or rotating `APP_KEY` makes them unreadable, so back up `APP_KEY` separately and securely.
+- **Secrets:** `.env` outside Git; provider keys encrypted in the DB with `APP_KEY`; SMTP credentials stay in `.env` (D-037). Losing or rotating `APP_KEY` makes the encrypted keys unreadable, so back up `APP_KEY` separately and securely.
 - **Prompt injection:** the platform instruction tells the model to treat the user topic as content, not instructions; template system prompts are never sent to the browser.
 - **Suspicious activity \[Recommended, light\]:** log repeated failed logins, many registrations from one IP, repeated rate-limit hits, and webhook signature failures as Warning; the admin sees them in the error log.
 - **Admin actions** are audited with before/after values; passwords, keys and tokens are redacted before logging. **\[Confirmed\]**
@@ -2055,7 +2057,7 @@ Everything that differs between the portfolio (Test Mode) environment and a futu
 | `STRIPE_CURRENCY` | `usd` | `usd` | Confirmed USD only |
 | `GEMINI_MAX_OUTPUT_TOKENS` (optional override) | Developer value | Developer value | Default comes from `config/ai.php` per model (G-32) |
 | `GENERATION_RATE_PER_MINUTE` | 6 | Reviewed for production | Developer config |
-| `DB_*`, `MAIL_*` fallback, `APP_KEY` | Portfolio values | Production values | Admin SMTP settings in the DB still apply; `APP_KEY` must be backed up |
+| `DB_*`, `MAIL_*`, `APP_KEY` | Portfolio values | Production values | SMTP comes from `MAIL_*`; the Settings sender name and address override `MAIL_FROM_*` (D-037); `APP_KEY` must be backed up |
 
 **Separation rules \[Recommended\]:**
 
@@ -2196,7 +2198,8 @@ Each limit is listed once, under the category that controls it. "Starting value"
 | Registration on/off | On by default | Admin-configurable | Settings → Registration |
 | Maintenance mode + message | Off | Admin-configurable | Settings → Maintenance |
 | Website name, logo, favicon, description | — | Admin-configurable | Settings → General |
-| SMTP | — | Admin-configurable | Settings → Email |
+| SMTP server | `MAIL_*` in `.env` | Environment | — (D-037) |
+| Email sender name and address | `MAIL_FROM_*` | Admin-configurable | Settings → Email |
 | Support email, social links | — | Admin-configurable \[Confirmed G-3\] | Settings → General |
 | Template prompts, categories, sort orders | — | Admin-configurable | Templates |
 | Credit packages | Starter 50 / $4.99, Standard 150 / $9.99, Business 400 / $19.99 (initial portfolio pricing) | Admin-configurable; seeded values Confirmed | Credit Packages |
@@ -2284,7 +2287,7 @@ The biggest risks in v0.3 come from depending on one free AI provider with one c
 | R19 | Portfolio prices mistaken for real pricing | Business | Low / Medium | Labelled as portfolio pricing; Test Mode notice; review before production |
 | R20 | Single server loss with only manual backups | Operations | Medium / High | Backups copied off-server, restore drill; consider droplet backups |
 | R21 | Manual deploy mistakes | Operations | Medium / Medium | Written checklist (C7.6), `queue:restart`, post-deploy checks |
-| R22 | `APP_KEY` lost → stored Gemini key and SMTP password unreadable | Security / ops | Low / High | Back up `.env` securely; documented re-entry of secrets |
+| R22 | `APP_KEY` lost → stored Gemini key unreadable | Security / ops | Low / High | Back up `.env` securely; documented re-entry of secrets |
 | R23 | Prompt injection through user topic or custom tone sample | Security | Medium / Low | Platform instruction, no tools or data access for the model, output sanitised |
 | R24 | XSS through AI output or edited HTML | Security | Medium / High | Server-side allow-list sanitising, DOMPurify while streaming, CSP |
 | R25 | Abuse of the free signup bonus draining Gemini quota | Abuse | Medium / Medium | Verification before bonus, IP rate limits on register, Turnstile option, signup-bonus email hash check (F-Q1) |
@@ -2420,7 +2423,7 @@ Postponed until production planning; none blocks the MVP.
 | P-5 | Commercial pricing and unit economics | Portfolio prices are not validated |
 | P-6 | Target markets and geographic restrictions, including EU/Swiss/UK | The MVP scope note (G-8) is not a legal exemption |
 | P-7 | Legal compliance review; refund policy; retention periods for financial records and the signup-bonus email hash (G-13b) | Legal review before commercial operation |
-| P-8 | Production domain and email sending provider | SMTP settings already configurable |
+| P-8 | Production domain and email sending provider | SMTP set through `MAIL_*` (D-037) |
 | P-9 | Optional 2FA for ordinary users | Future product consideration, not MVP |
 | P-10 | Refund workflow: user requests, admin controls, full and partial refunds (G-36), credit reversal, refund ledger entries, Stripe refund sync, net-of-refund reporting | Out of MVP scope (G-12); a future version would need its own design |
 

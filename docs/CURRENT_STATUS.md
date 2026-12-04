@@ -2,16 +2,16 @@
 
 _Last updated: 2026-12-04_
 
-**Branch:** `master` · **Last commit:** `716912f` (A11 Admin transactions, activity logs, AI providers) · **Uncommitted:** A12 Admin settings + maintenance (built 2026-12-04, awaiting the user's review).
+**Branch:** `master` · **Last commit:** `dc10bfa` (A12 Admin settings + maintenance) · **Uncommitted:** Stage B report (docs only).
 
-**Authoritative HLD:** v0.8, finalized 2026-11-27, amended 2026-11-28 by D-028 (no open owner question; D-028 technical questions in HLD G.3). **Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A5 Generate workspace (approved 2026-11-26: A5.1 page + template browser, A5.2 workspace form, A5.3 generation engine (Opus 5.5), A5.4 output panel + TipTap, A5.5 dashboard Quick Generate on the engine, A5.6 checks + review). A4 approved. **A5.1–A5.3 committed (A5.3 = engine reworked to HLD v0.8 / D-028 final, frontend + mock only). A5 approved 2026-12-01 (last commit `ac43351`). **A6 committed (`00bebcd`); the user moved on to A7. A7 committed (`a42b45a`); the user moved on to A8. A8 committed (`baf372f`). A9 committed (`b7caec9`). A10 committed (`7cdd6c6`). A11 committed (`716912f`). A12 Admin settings + maintenance built 2026-12-04 (uncommitted, awaiting review); Stage B (full browser review) next after approval.**
+**Authoritative HLD:** v0.8, finalized 2026-11-27, amended 2026-11-28 by D-028 (no open owner question; D-028 technical questions in HLD G.3). **Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A5 Generate workspace (approved 2026-11-26: A5.1 page + template browser, A5.2 workspace form, A5.3 generation engine (Opus 5.5), A5.4 output panel + TipTap, A5.5 dashboard Quick Generate on the engine, A5.6 checks + review). A4 approved. **A5.1–A5.3 committed (A5.3 = engine reworked to HLD v0.8 / D-028 final, frontend + mock only). A5 approved 2026-12-01 (last commit `ac43351`). **A6 committed (`00bebcd`); the user moved on to A7. A7 committed (`a42b45a`); the user moved on to A8. A8 committed (`baf372f`). A9 committed (`b7caec9`). A10 committed (`7cdd6c6`). A11 committed (`716912f`). A12 committed (`dc10bfa`). Stage B review done 2026-12-04 (`docs/UI_COMPLETION_REPORT.md`); awaiting the owner's decision on its findings and UI approval.**
 
 ## Stage overview (approved 2026-11-25, D-010)
 
 | Stage | Scope                                                                             | Status          |
 | ----- | --------------------------------------------------------------------------------- | --------------- |
 | A     | All UI from the HLD, built with mock data, previewed under local-only `/dev/ui/*` | **In progress** |
-| B     | Full browser review (desktop/tablet/mobile, light/dark) + UI completion report    | Not started     |
+| B     | Full browser review (desktop/tablet/mobile, light/dark) + UI completion report    | In review       |
 | C     | Backend and database, following the original phases (backend parts only)          | Not started     |
 | D     | Replace mock props with real controllers/APIs; same pages, same prop contracts    | Not started     |
 | E     | Testing and hardening (original Phase 12 + HLD C9)                                | Not started     |
@@ -37,7 +37,7 @@ Mock data: dev-only mock classes pass typed Inertia props through local-only `/d
 | A9  | Admin users + user detail              | 10 · A7, B5.3–B5.4     | Built and committed (`b7caec9`)                          | —                                                                                                         | —                   |
 | A10 | Admin templates, tones, packages       | 10 · B5.1–B5.2, A7     | Built and committed (`7cdd6c6`)                          | —                                                                                                         | —                   |
 | A11 | Admin transactions, AI providers, logs | 11 · A7, B5.5, C7.5    | Committed (`716912f`)                                    | —                                                                                                         | —                   |
-| A12 | Admin settings + maintenance           | 11 · A7, B5.7          | Built 2026-12-04, awaiting the user's review             | —                                                                                                         | —                   |
+| A12 | Admin settings + maintenance           | 11 · A7, B5.7          | Committed (`dc10bfa`)                                    | —                                                                                                         | —                   |
 
 ## Generation architecture: documented vs implemented (2026-11-27, amended 2026-11-28, D-028 final)
 
@@ -191,3 +191,5 @@ Open questions for the user: **none in the HLD**. Technical questions (Gemini st
 
 - `APP_NAME` in `.env` is `AI-Content-Generator`; the shell shows it until changed to `Wordcraft` or until settings-driven naming (Stage D).
 - 2026-12-04 A12 Admin Settings + maintenance (Sonnet 5.5, mock data, no email sent). **Built:** `/dev/ui/admin/settings` (`MockAdminSettings`), `pages/admin/Settings`, `components/admin/` Settings{General,Registration,Credits,Email,Maintenance} + ImageField, `lib/adminSettings`, `composables/useSettingsForm`, `composables/actions/adminSettings` + mock, `types/pages/adminSettings`; `UnsavedChangesDialog` takes `subject`. **Checks:** see HANDOFF A12.
+- 2026-12-04 Stage B review (Sonnet 5.5, no code change): report in `docs/UI_COMPLETION_REPORT.md`; 1 bug (dark toast description), 3 minor, 2 notes.
+- 2026-12-04 Stage B findings 1–4 fixed (Sonnet 5.5, uncommitted); UI approval pending.

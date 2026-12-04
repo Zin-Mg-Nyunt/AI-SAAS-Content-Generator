@@ -127,7 +127,7 @@ function clearError(field: keyof ContactFields): void {
             <aside v-if="hasContactInfo" class="flex flex-col gap-5">
                 <div
                     v-if="settings.support_email"
-                    class="rounded-lg border border-border bg-card p-5"
+                    class="rounded-lg border border-border bg-card p-5 shadow-sm"
                 >
                     <p
                         class="flex items-center gap-2 text-[13px] text-muted-foreground"
@@ -156,7 +156,7 @@ function clearError(field: keyof ContactFields): void {
 
             <form
                 ref="formRef"
-                class="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 sm:p-6"
+                class="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-6"
                 :class="hasContactInfo ? '' : 'lg:col-span-2'"
                 novalidate
                 @submit.prevent="submit"

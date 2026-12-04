@@ -49,8 +49,8 @@ function warnUnverified(): void {
         class="flex h-full flex-col gap-5 rounded-xl border bg-card p-6"
         :class="
             pack.is_highlighted
-                ? 'border-primary shadow-md ring-1 ring-primary/20'
-                : 'border-border'
+                ? 'border-primary shadow-xl ring-1 ring-primary/20'
+                : 'border-border shadow-lg'
         "
     >
         <header class="flex items-center justify-between gap-2">

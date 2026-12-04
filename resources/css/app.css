@@ -190,3 +190,11 @@
         line-height: 1.9;
     }
 }
+
+/*
+ * vue-sonner colours the description for its light theme only; follow the app
+ * theme instead (the toast background already does).
+ */
+.toaster [data-sonner-toast][data-styled='true'] [data-description] {
+    color: var(--muted-foreground);
+}

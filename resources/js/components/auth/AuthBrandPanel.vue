@@ -24,7 +24,7 @@ defineProps<{
             <h2 class="text-3xl leading-tight font-semibold tracking-tight">
                 Create on-brand content in seconds, not hours
             </h2>
-            <p class="text-base text-primary-foreground/80">
+            <p class="text-base text-primary-foreground/90">
                 Templates for every channel, your own writing tones, and output
                 in English or Burmese.
             </p>

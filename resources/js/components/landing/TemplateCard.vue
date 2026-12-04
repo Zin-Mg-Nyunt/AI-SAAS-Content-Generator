@@ -31,11 +31,9 @@ const icon = computed(() => templateIcon(props.template.icon));
         :href="target.available ? target.href : undefined"
         :aria-disabled="target.available ? undefined : 'true'"
         :title="target.available ? undefined : 'Coming soon'"
-        class="group flex h-full flex-col gap-3 rounded-lg border border-border bg-card p-5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+        class="group flex h-full flex-col gap-3 rounded-lg border border-border bg-card p-5 text-left shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
         :class="
-            target.available
-                ? 'hover:border-primary/40 hover:shadow-sm'
-                : 'cursor-not-allowed'
+            target.available ? 'hover:border-primary/40' : 'cursor-not-allowed'
         "
     >
         <div class="flex items-start justify-between gap-2">

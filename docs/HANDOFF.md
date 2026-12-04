@@ -4,9 +4,9 @@ _Last updated: 2026-12-04_
 
 ## Where work stopped
 
-Stage A (D-010). **A0–A5 are approved**; A6 (`00bebcd`), A7 (`a42b45a`), A8 (`baf372f`), A9 (`b7caec9`), A10 (`7cdd6c6`) and A11 (`716912f`) are committed. **A12 built 2026-12-04 (Sonnet 5.5, uncommitted, awaiting the user's review). All Stage A screens are now built; next after approval: Stage B (full browser review + UI completion report).**
+Stage B. A0–A12 are committed (last `dc10bfa`). **Stage B review done 2026-12-04: see `docs/UI_COMPLETION_REPORT.md`.** Findings 1–4 fixed 2026-12-04 (uncommitted). Next: the owner approves the UI, then Stage C (after approval).
 
-**2026-12-04 A12 Admin Settings + maintenance (uncommitted, NOT approved).**
+**2026-12-04 A12 Admin Settings + maintenance (committed `dc10bfa`).**
 
 - Preview: `/dev/ui/admin/settings` (`?tab=`, state `unconfigured`).
 - Stage D: endpoints in `composables/actions/adminSettings.ts` (audited without secrets, sender name and address only, SMTP from `.env` (D-037), queued test email, settings cache cleared); `social_links` must serialize as an object.

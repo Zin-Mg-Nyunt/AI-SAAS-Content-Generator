@@ -46,7 +46,9 @@ const pageTitle = computed(
                 class="inline-flex h-7 items-center gap-1.5 rounded-full bg-warning-soft px-2.5 text-xs font-medium text-warning"
             >
                 <span class="size-1.5 rounded-full bg-warning" />
-                Stripe Test Mode
+                <!-- Phones: shorter text, so the page title stays readable. -->
+                <span class="sm:hidden" aria-hidden="true">Test</span>
+                <span class="sr-only sm:not-sr-only">Stripe Test Mode</span>
             </span>
             <CreditsChip v-if="variant === 'user'" />
             <ThemeToggle />

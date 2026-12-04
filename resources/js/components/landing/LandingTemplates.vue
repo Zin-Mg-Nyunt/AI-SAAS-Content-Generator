@@ -81,7 +81,7 @@ function retry(): void {
         <div
             v-if="templatesError"
             role="alert"
-            class="mx-auto flex max-w-md flex-col items-center gap-3 rounded-lg border border-border bg-card px-6 py-8 text-center"
+            class="mx-auto flex max-w-md flex-col items-center gap-3 rounded-lg border border-border bg-card px-6 py-8 text-center shadow-sm"
         >
             <AlertCircle class="size-6 text-danger" aria-hidden="true" />
             <p class="text-sm font-medium">Couldn't load templates.</p>
@@ -96,7 +96,7 @@ function retry(): void {
 
         <div
             v-else-if="templates.length === 0"
-            class="rounded-lg border border-border bg-card"
+            class="rounded-lg border border-border bg-card shadow-sm"
         >
             <EmptyState
                 title="Templates are coming soon"

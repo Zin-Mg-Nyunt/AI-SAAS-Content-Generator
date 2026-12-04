@@ -78,7 +78,7 @@ const features = [
             <li
                 v-for="feature in features"
                 :key="feature.title"
-                class="flex flex-col gap-3 rounded-lg border border-border bg-card p-5"
+                class="flex flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-sm"
             >
                 <span
                     class="flex size-9 items-center justify-center rounded-md bg-accent text-accent-foreground"

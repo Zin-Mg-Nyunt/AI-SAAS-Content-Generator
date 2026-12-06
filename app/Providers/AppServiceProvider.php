@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Domain\Admin\SettingsRepository;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -15,7 +17,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Per request and per queued job, so a long-running worker never keeps old settings.
+        $this->app->scoped(SettingsRepository::class);
     }
 
     /**
@@ -32,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // Outside production a lazy load throws, so N+1 queries fail in tests (D-038).
+        Model::preventLazyLoading(! app()->isProduction());
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

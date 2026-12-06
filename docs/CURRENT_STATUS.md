@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-04_
 
-**Branch:** `master` · **Last commit:** `60c5c53` (Stage B report, fixes, landing shadows) · **UI approved by the owner 2026-12-04 (end of Stage B).** Stage C phase 0 (0.5–0.6) done 2026-12-04 (uncommitted); next: phase 1 after approval.
+**Branch:** `master` · **Last commit:** `60c5c53` (Stage B report, fixes, landing shadows) · **UI approved by the owner 2026-12-04 (end of Stage B).** Stage C phase 0 committed (`316f52d`). Phase 1 steps 1.1–1.4 done 2026-12-05 (uncommitted, tests 223 passed, dev database not migrated); next: 1.5–1.6 after approval.
 
 **Authoritative HLD:** v0.8, finalized 2026-11-27, amended 2026-11-28 by D-028 (no open owner question; D-028 technical questions in HLD G.3). **Execution order:** UI-first (D-010). **Current stage:** A — UI with mock data. **Current UI phase:** A5 Generate workspace (approved 2026-11-26: A5.1 page + template browser, A5.2 workspace form, A5.3 generation engine (Opus 5.5), A5.4 output panel + TipTap, A5.5 dashboard Quick Generate on the engine, A5.6 checks + review). A4 approved. **A5.1–A5.3 committed (A5.3 = engine reworked to HLD v0.8 / D-028 final, frontend + mock only). A5 approved 2026-12-01 (last commit `ac43351`). **A6 committed (`00bebcd`); the user moved on to A7. A7 committed (`a42b45a`); the user moved on to A8. A8 committed (`baf372f`). A9 committed (`b7caec9`). A10 committed (`7cdd6c6`). A11 committed (`716912f`). A12 committed (`dc10bfa`). Stage B review done 2026-12-04 (`docs/UI_COMPLETION_REPORT.md`); awaiting the owner's decision on its findings and UI approval.**
 

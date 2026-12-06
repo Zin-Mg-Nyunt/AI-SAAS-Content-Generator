@@ -6,6 +6,11 @@ _Last updated: 2026-12-05_
 
 **The owner approved the UI on 2026-12-04 (Stages A and B closed, last commit `60c5c53`).** **Stage C phase 0 (0.5–0.6) done 2026-12-04 (uncommitted).** Next: phase 1 (1.1–1.6; 1.5 with Opus 5.5) after approval. Left for later phases: model ids, thinking settings and driver class (phase 6), platform instruction and token budgets (phase 7), other rate limits and retention periods (their phases). Open UI choices are listed in `docs/UI_COMPLETION_REPORT.md`.
 
+**2026-12-05 Stage C phase 1, steps 1.1 to 1.4 (Sonnet 5.5, uncommitted).** Users account columns and enums, `settings` + `SettingsRepository`, catalog tables, models, factories and seeders; lazy loading throws outside production (D-038). Tests 223 passed. Dev database NOT migrated: run `php artisan migrate`, then `php artisan db:seed`. Rollback (`down()`) not run.
+
+- Next: owner reviews the seeded template and tone wording; then 1.5 (`app:create-admin`, `app:demote-admin`, last-active-admin lock; **Opus 5.5**) and 1.6.
+- Later phases: catalog cache clearing (phase 4), `settings.general` stores `logo_path` / `favicon_path` (Stage D turns them into URLs); the admin templates page's `updated_by` has no column in the HLD schema (decide in the admin phase).
+
 **2026-12-05 Performance audit (read-only, no code changed):** the generation backend is not built yet. The requirements for Stage C are in **D-038**; read it before any backend phase. Its open points need the owner's decision before the phase that needs them.
 
 **2026-12-04 A12 Admin Settings + maintenance (committed `dc10bfa`).**

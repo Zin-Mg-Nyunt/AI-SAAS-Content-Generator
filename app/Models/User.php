@@ -66,9 +66,10 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(CustomTone::class);
     }
 
-    public function isAdmin(): bool
+    /** The only privileged role (HLD A2, D-039). */
+    public function isSuperAdmin(): bool
     {
-        return $this->role === UserRole::Admin;
+        return $this->role === UserRole::SuperAdmin;
     }
 
     /** An elapsed temporary suspension no longer counts (HLD B5.4). */

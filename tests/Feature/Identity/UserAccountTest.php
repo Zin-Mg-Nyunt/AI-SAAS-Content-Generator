@@ -12,7 +12,7 @@ test('a new user is an active ordinary user', function () {
             ->and($model->status)->toBe(UserStatus::Active)
             ->and($model->theme)->toBe('system')
             ->and($model->signup_bonus_eligible)->toBeTrue()
-            ->and($model->isAdmin())->toBeFalse()
+            ->and($model->isSuperAdmin())->toBeFalse()
             ->and($model->isSuspended())->toBeFalse();
     }
 });
@@ -20,7 +20,7 @@ test('a new user is an active ordinary user', function () {
 test('role and account state cannot be mass assigned', function () {
     $user = new User;
     $user->fill([
-        'name' => 'A', 'role' => 'admin', 'status' => 'deleted',
+        'name' => 'A', 'role' => 'superadmin', 'status' => 'deleted',
         'suspended_permanently' => true, 'signup_bonus_eligible' => false,
     ]);
 
@@ -40,8 +40,8 @@ test('a user can exist without a password', function () {
     expect(User::factory()->create(['password' => null])->fresh()->password)->toBeNull();
 });
 
-test('the admin factory state creates an admin', function () {
-    expect(User::factory()->admin()->create()->isAdmin())->toBeTrue();
+test('the superAdmin factory state creates a superadmin', function () {
+    expect(User::factory()->superAdmin()->create()->fresh()->isSuperAdmin())->toBeTrue();
 });
 
 test('internal account fields are not serialised', function () {

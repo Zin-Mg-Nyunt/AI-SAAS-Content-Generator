@@ -28,6 +28,7 @@ The owner's decisions of 28 Nov 2026, recorded as **D-028** in `docs/DECISIONS.m
 | D-028 final | **Final user-approved revision (28 Nov 2026)** \[Confirmed v0.8: D-028 final\] | (1) **Race rule changed: first-chunk acceptance wins.** A cancel processed before the first chunk was accepted → cancelled, released; first-chunk acceptance and cancel simultaneous → the acceptance wins, the generation is output-started and a confirmation is required; first chunk accepted before the cancel → confirmation. The earlier "cancellation priority + refund" race rule is superseded. The linearization point is the commit of the accept transaction on the generation row (B2.1 step 10). (2) **Worker cancel detection is database-only and combined with the chunk-flush transaction** after chunks begin: no separate status query per chunk; before the first chunk a status check about once per second. (3) **Dialog copy fixed by the owner:** "Cancel this generation?" / "Output has started. Your credit won't be refunded, and partial text won't be saved." / **Keep generating** / **Cancel Generation**. (4) The page always sends the first cancel without `accept_charge` and shows the dialog only on HTTP 409 `output_started` (the browser never decides refundability) \[Technical decision D-028 final\] | A6 U2, B2.1, C3, C5, C5.1, C6, C9, E, F, G |
 | D-028 connection | **Cancel disabled while the browser connection is lost** \[Confirmed v0.8: D-028\] | Cancel becomes available only after reconnecting; a lost connection never cancels or stops the generation | A6 U2, C6.1 |
 | D-028 abort | **A cancel stops only that generation's work; provider abort is best-effort** \[Confirmed v0.8: D-028\] | The worker closes that one HTTP stream and returns to the queue; the shared worker process is never killed. Tokens Gemini still spends are the website's cost | B2.1, C5, C5.1, F |
+| D-039 | **One role beside `user`: `superadmin`; created only by `app:create-superadmin`; no demote, suspend or delete of a superadmin; a superadmin cannot delete their own account from any UI; no last-active-admin safeguard** **\[Confirmed v0.8: D-039\]** | Replaces the `admin` role value, `app:create-admin` / `app:demote-admin` / `app:suspend-admin` / `app:delete-admin`, the promote path and the G-21 last-admin rule. "Admin" elsewhere in this document means the superadmin. `app:reset-admin-2fa` is unchanged. | A2, A5, A7, B1.4, B5.4, C7.1, C9, E, F, G |
 
 ### Changes in v0.8
 
@@ -90,7 +91,7 @@ v0.7 applies the owner's answers to the three audit questions and resolves all 1
 | # | Decision | Effect on the design | Sections updated |
 | --- | --- | --- | --- |
 | G-35 | **Admins keep their own user features during maintenance**: generate, edit and save their own content; **no credit purchases** | The maintenance middleware exempts admin accounts except for checkout; admins keep full admin access. Users' maintenance rules are unchanged | A2, B5.7, C9, E |
-| G-23 | **No admin-to-admin suspension or deletion in the UI**; done only with server-side Artisan commands | Admin rows show no Suspend/Delete actions; the commands keep the last-active-admin safeguard so the system can't lose all admin access | A2, A7, B5.4, C7.4, C9 |
+| G-23 | **The superadmin is never suspended or deleted in the UI**, and no command suspends, deletes or demotes a superadmin (revised by D-039) | The Users page shows no Suspend/Delete actions on a superadmin account; the server refuses them | A2, A7, B5.4, C7.4, C9 |
 | G-12 | **Refunds deduct the refunded credits from the available balance, never below zero** | Each refund writes one immutable ledger row recording the refund amount, credits due and credits actually deducted; idempotent per Stripe refund id | A8, B3.3 (new), C2, C3, C9, E, F |
 | G-2 | **System Errors tab under Admin Activity Logs**, kept separate from admin action records | Grouped error records with privacy redaction; no content, prompts, passwords, keys or secrets | A3, A7, C7.5 |
 | G-14 | **Active Users = accounts that are not suspended**; not based on login activity | Dashboard: Active and Suspended counted separately from the same status field | A7, E |
@@ -108,7 +109,7 @@ v0.7 applies the owner's answers to the three audit questions and resolves all 1
 | # | Decision | Effect on the design | Sections updated |
 | --- | --- | --- | --- |
 | G-9 | **Admins have no access to users' generated content** (option C) | Admins never see generated text or prompts anywhere. They see operational metadata only: generation id, user id, template, status, timestamps, token usage, error class | A2, A3, A7, B4, B5, C2, C7.4, C7.5, C9, D, G |
-| G-21 | **Admins can use all ordinary user features** (option C) with their own account and credits | Generate, history, tones, purchases and profile work for admins too. The last active admin account is protected from deletion, suspension and demotion | A2, A6, B1.4, B5.3, B5.4, C7.1, C9, G |
+| G-21 | **The superadmin can use all ordinary user features** (option C) with their own account and credits | Generate, history, tones, purchases and profile work for the superadmin too. The superadmin cannot delete their own account from any UI (D-039; replaces the "last active admin" safeguard) | A2, A6, B1.4, B5.3, B5.4, C7.1, C9, G |
 | G-22 | **2FA is mandatory for every admin account** (option A) | An admin account gets no session until a second factor is verified: enrolment on first login, a TOTP challenge on every login (including Google sign-in), recovery codes, and Artisan recovery if all are lost. Users don't need 2FA | A2, A3, A5, A6, B1, C2, C7.1, C9, E, F, G |
 | G-11 | **System tone fields** (option A): Name (req.), Description, Style Instructions (req.), Sample Content (opt.), Active, Sort Order | System tones and custom tones are kept as separate tables and separate workflows; custom tones keep Name, Sample Content (req.), Description (opt.) | A6, A7, B5.2, C2, C4.3, G |
 | G-3 | **Support email and social links in Admin Settings → General** (option A) | Edited without code changes or rebuilds; empty social links are never shown on the public site | A4, A7, C2, E, G |
@@ -201,7 +202,7 @@ There are exactly two roles, User and Admin, and every admin has the same permis
 | Edit, save, delete own content | — | Yes (if any) | Yes | No | **No** | Yes, own content **\[G-21\]** |
 | Copy and export own content | — | Yes | Yes | No | Yes | Yes |
 | Change profile, email, password | — | Yes | Yes | No | **No** | Yes |
-| Delete own account | — | Yes | Yes | No | No \[Assumption\] | Yes, unless it is the **last active admin** **\[G-21\]** |
+| Delete own account | — | Yes | Yes | No | No \[Assumption\] | **No**, the superadmin cannot delete their own account from any UI **\[Confirmed v0.8: D-039\]** |
 | **Read other users' generated content or prompts** | — | — | — | — | — | **Never** **\[Confirmed v0.4: G-9\]** |
 | See other users' generation metadata (id, template, status, timestamps, tokens, error class) | — | — | — | — | — | Yes |
 | All Admin sections | — | — | — | — | — | Yes |
@@ -210,13 +211,13 @@ There are exactly two roles, User and Admin, and every admin has the same permis
 
 **Enforcement \[Recommended\].** Every rule above is checked on the server by middleware and Laravel Policies. The frontend only hides buttons; it is never the security boundary.
 
-- `role` column on `users` with values `user` / `admin`. No permission tables. An admin is also a normal user of the product (own wallet, content, tones, purchases). **\[Confirmed v0.4: G-21\]**
+- `role` column on `users` with values `user` / `superadmin` (D-039; earlier drafts called the second value `admin`, and "admin" in the rest of this document means a superadmin). No permission tables. A superadmin is also a normal user of the product (own wallet, content, tones, purchases). **\[Confirmed v0.4: G-21; role name Confirmed v0.8: D-039\]**
 - `EnsureVerified` middleware on generate and checkout routes. Unverified users see a persistent banner with a Resend Verification button.
 - `EnsureNotSuspended` middleware on every authenticated request, so a suspension takes effect at once.
 - `EnsureTwoFactorComplete` middleware on every authenticated request of an admin account: until the second factor is verified in the current session, the only reachable routes are the 2FA setup/challenge modes of `/auth` and logout. **\[Confirmed v0.4: G-22\]**
 - `MaintenanceReadOnly` middleware blocks write routes for ordinary users; for admin accounts it blocks only credit checkout (G-35; see Maintenance workflow).
 - **Content privacy:** `ContentPolicy` and `GenerationPolicy` allow reading prompts and generated text only to the owner. Being an admin grants nothing here, and no admin controller, resource or query selects those columns. **\[Confirmed v0.4: G-9\]**
-- **Admin role management:** admins are created, promoted, demoted, suspended or deleted only with server-side Artisan commands (G-23) (`app:create-admin`, `app:demote-admin`), never in the UI. Every path that could remove the last active admin (self-deletion, deletion, suspension, demotion) is refused. **\[Confirmed v0.4: G-21 safeguard; Recommended mechanism\]**
+- **Superadmin role management:** a superadmin is created only with the server-side Artisan command `app:create-superadmin` (G-23, D-039), never in the UI. There is no promote or demote command and no UI path that changes a role, suspends or deletes a superadmin, or lets a superadmin delete their own account. **\[Confirmed v0.8: D-039\]**
 - Admins log in through the same `/auth` page, complete 2FA, and land on `/admin`; the user area is one click away.
 
 ## A3. Main website structure and page inventory
@@ -481,7 +482,7 @@ Login, Register, Forgot Password and Reset Password are four modes of one page, 
 - **Challenge (later logins):** a 6-digit code from the app, or one recovery code; each recovery code works once. Rate limited (5 attempts per minute \[Starting value\]).
 - **Managing it:** Settings → Two-Factor (admins only) lets an admin regenerate recovery codes or re-enrol a new device after entering a current code. It can't be switched off for admin accounts.
 - **Recovery:** if an admin loses the device and all recovery codes, a server operator runs `php artisan app:reset-admin-2fa {email}`; the admin re-enrols at next login. This keeps a path back in even for the last admin. All resets are written to the Admin Activity Log. \[Recommended\]
-- **Promotion:** a user promoted to admin (Artisan only) must enrol at their next login.
+- **New superadmin:** a superadmin created by `app:create-superadmin` must enrol 2FA at their first login.
 
 ## A6. User area
 
@@ -621,7 +622,7 @@ Messages not listed here (unverified, out of credits, maintenance, form validati
 | Password | *Password users:* Current, New, Confirm, plus a "Forgot your password?" link. *Google-only users:* a note "You sign in with Google" and a **Set a password** button that sends the password-reset email. **\[Confirmed\]** |
 | Appearance | Light / Dark / System theme \[Recommended: add System\] |
 | Two-Factor (admins only) | Status "Enabled (required for admins)", **Regenerate recovery codes**, **Set up a new device**; both need a current code. No switch-off option. Hidden for ordinary users. **\[Confirmed v0.4: G-22\]** |
-| Delete Account | Warning text, **Delete my account** → modal. The modal shows the current credit balance and states that all remaining credits, including purchased credits, will be permanently lost and are not refunded **\[Confirmed v0.7: F-Q3\]**. *Password users:* current password + typed "DELETE". *Google-only users:* typed "DELETE", then **Continue with Google** to re-authenticate. *Admins:* also a current 2FA code; refused with an explanation if they are the last active admin. **\[Confirmed\]** |
+| Delete Account | Warning text, **Delete my account** → modal. The modal shows the current credit balance and states that all remaining credits, including purchased credits, will be permanently lost and are not refunded **\[Confirmed v0.7: F-Q3\]**. *Password users:* current password + typed "DELETE". *Google-only users:* typed "DELETE", then **Continue with Google** to re-authenticate. *Superadmin:* the Delete Account tab and its endpoint are not available to a superadmin; no UI deletes a superadmin account **\[Confirmed v0.8: D-039\]** |
 
 ## A7. Admin area
 
@@ -864,7 +865,7 @@ Users with a local password confirm deletion with their current password; Google
 
 ```mermaid
 flowchart TD
-  S[Settings → Delete Account] --> M[Modal: shows the current credit balance and warns that all remaining credits are permanently lost, with no refund; type DELETE; admins also enter a 2FA code; the last active admin is refused]
+  S[Settings → Delete Account] --> M[Modal: shows the current credit balance and warns that all remaining credits are permanently lost, with no refund; type DELETE; a superadmin has no Delete Account option]
   M --> T{Account has a local password?}
   T -->|Yes| PW[Enter current password] --> V{Password correct?}
   V -->|No| E[Error, nothing deleted]
@@ -1308,7 +1309,7 @@ flowchart TD
 - Suspended users keep credits and content. **\[Confirmed\]** Pending Stripe payments still complete through the webhook, so money is never lost.
 - Expiry is evaluated on each request (`suspended_until < now()` means not suspended), so it needs no exact-time job. A scheduled task every minute closes expired rows for the Account Activity history. \[Recommended\]
 
-* *Last active admin safeguard* **\[Confirmed v0.4: G-21\]:** suspending, deleting or demoting the only remaining active admin (2FA-enrolled, not suspended) is refused with an explanation, whether it is attempted by that admin or by someone else. Admins cannot suspend or delete other admin accounts in the UI (G-23, Confirmed v0.5); the Users page hides those actions for admin accounts and the server refuses them. A server operator uses Artisan commands instead (app:suspend-admin, app:delete-admin, app:demote-admin), and every command refuses to remove the last active, 2FA-enrolled admin, so the system can never end up with no usable admin.
+* *Superadmin protection* **\[Confirmed v0.8: D-039\]**: no UI and no command suspends, deletes or demotes a superadmin, and a superadmin cannot delete their own account (G-21, G-23 as revised by D-039). The Users page hides Suspend and Delete on superadmin rows and the server refuses them. The earlier last-active-admin safeguard, its row locking and the commands `app:suspend-admin`, `app:delete-admin` and `app:demote-admin` are removed. Losing access (a lost 2FA device) is handled only by `app:reset-admin-2fa`.
 
 ### B5.5 AI provider monitoring
 
@@ -1948,7 +1949,7 @@ Status checks are not AI generation requests. They never count against the 6/min
 - **Admin actions** are audited with before/after values; passwords, keys and tokens are redacted before logging. **\[Confirmed\]**
 
 * **No admin access to user content (G-9):** prompts and generated text are read only through owner-scoped queries guarded by `ContentPolicy` / `GenerationPolicy`. Admin controllers use dedicated metadata queries and API resources that never select `prompt`, `title`, `content_html` or `content_text`; a test fails the build if any admin response contains those fields. Logs, error records and Stripe metadata never contain prompts or outputs. **\[Confirmed v0.4\]**
-* **Privileged role safety (G-21):** roles change only through Artisan; the last active admin can't be removed by any path. **\[Confirmed v0.4\]**
+* **Privileged role safety (G-21, D-039):** a superadmin is created only with `app:create-superadmin`; no UI or command changes a role or removes a superadmin. **\[Confirmed v0.8: D-039\]**
 * **Settings input:** support email must be a valid address; social links must be `https://` URLs and are rendered with `rel="noopener noreferrer"`. \[Recommended\]
 
 ### C7.5 Error handling and logging
@@ -2098,7 +2099,7 @@ Tests concentrate on money, concurrency and streaming, because those are where s
 | Load and resource | k6 or Artillery against a copy of the $6 droplet with a fake AI driver; a short repeat on the real training droplet by or with the owner (D-017) | Memory under concurrent page views and streams, FPM pool limits, swap use, DB load from chunk polling; **two generation workers streaming at the same time**: available RAM, swap activity, CPU, OOM kills, MySQL connections, queue length, against the C7.6 pass guide (v0.8: D-027 Q5). Results recorded; no automatic server change |
 | Admin content privacy (G-9) | Feature tests + an automated response scan | Every admin route and Inertia prop (User Detail tabs, Dashboard, Monitoring, Activity Logs, Transactions, errors) contains no prompt, title or generated text; admin requests to /content/{id}, exports and SSE streams of other users return 404; logs and error records contain no prompts or outputs |
 | Admin 2FA (G-22) | Feature tests | Unenrolled admin forced into setup; enrolled admin gets no page (admin or user) before a valid code; Google sign-in still challenged; recovery codes single-use; challenge rate limit; 2FA can't be disabled for admins; Artisan reset; users never challenged; no remember-me cookie is issued to or accepted for an admin account (F-07) |
-| Admins as users and last-admin safeguard (G-21) | Feature + concurrency tests | Admin can generate, buy, manage own tones and content with own wallet; deleting, suspending or demoting the last active admin is refused, including two admins acting at the same time |
+| Superadmin as a user (G-21) | Feature tests | The superadmin can generate, buy, manage own tones and content with own wallet; there is no delete-own-account route or UI for a superadmin, and the server refuses the request if sent |
 | One signup bonus per email (F-Q1) | Feature tests | The bonus writes the keyed hash in the same transaction; register with A, verify, change email to B, delete, register again with A (by email and by Google, different letter case) gets no bonus; a never-used email gets the bonus; two parallel verifications grant once; a rolled-back grant leaves no hash; the hash table has no user link and isn't shown to admins |
 | Incomplete / Failed / Cancelled UI (G-33, v0.8: D-025, D-028) | Vitest + Playwright | Incomplete: text kept, Copy works, no Save/Export; Failed mid-stream: text kept under the failure message, nothing saved; Cancelled after output: text kept under the cancelled-after-output message, nothing saved; for all three, leaving or refreshing shows an empty panel (and the matching notice toast if never shown); a refresh during processing replays the text with the typing effect and continues |
 | Tones and settings (G-11, G-3) | Feature tests | System tone validation (Name and Style Instructions required); custom tone rules unchanged; empty social links not rendered; settings changes appear without rebuild |
@@ -2106,7 +2107,7 @@ Tests concentrate on money, concurrency and streaming, because those are where s
 | **Queue waiting and duplicate execution (F-01, F-02)** | Feature + concurrency tests with the call-counting fake driver and a test worker that can be killed | A job released 100 times while waiting still runs when a slot frees and makes exactly one call; the queue-wait deadline while still queued gives Expired with the credit released; a duplicate delivery of the same job makes no second call; two workers claiming at once make one call; a delivery after retry\_after while the first run is active exits; a worker killed before the call marker gives Failed with 0 calls, killed after it gives Failed with 1 call and the call is never resent; a job timeout ends Failed through the watchdog with no re-run; a stale worker can't write chunks or finalise after the watchdog failed its run (claim token); the Gemini HTTP client has no retries; a config test asserts 150 s < 170 s < 180 s < 240 s |
 | **Queued status instead of SSE (F-03)** | Feature tests + Playwright + the load test | No SSE request while queued, only status polling; the stream opens when the status becomes processing; an SSE request for a queued generation closes at once; with 5 users queued and 2 workers, at most two streams plus reconnects are open in the sse pool; reload or navigation resumes polling or streaming without a new POST; EventSource is closed after the final event; status and acknowledge endpoints return 404 to other users and admins; status checks never consume the 6/min generation limit and use the separate tracking limiter; a 429 from it never ends as Failed |
 | **Payments and account deletion; missing webhooks (F-Q2, F-06)** | Feature + concurrency tests with signed fixtures and a faked Stripe client | Deletion with an open session commits the tombstone, then requests expiry; a successful expire leaves the payment Pending until Stripe reports expired; an expire refused because the session is complete leaves it to the webhook; a webhook for a deleted user marks Paid, writes no ledger row, adds no credits, sends no email and raises a Critical alert; webhook and deletion at the same moment, in both orders, leave the deleted account with 0 credits; duplicate and late webhooks for that payment change nothing; reconciliation marks expired sessions Failed, leaves a paid-but-unconfirmed payment Pending with an alert and no credits, and expires sessions still open past expiry; reconciliation never calls creditForPurchase(); every grant path locks user, then wallet, then payment |
-| Maintenance and admin rules (G-35, G-20, G-23) | Feature tests | During maintenance: users read-only; admins can generate, edit and save their own content but not buy; registrations (email and new Google) refused; running and queued generations finish. Admin UI can't suspend or delete admins; Artisan commands refuse to remove the last active admin; email verification, password reset, set-password, email-change confirmation and logout still work during maintenance (F-10) |
+| Maintenance and admin rules (G-35, G-20, G-23) | Feature tests | During maintenance: users read-only; admins can generate, edit and save their own content but not buy; registrations (email and new Google) refused; running and queued generations finish. The UI and server refuse to suspend or delete a superadmin; `app:create-superadmin` creates a verified superadmin and refuses an existing email; email verification, password reset, set-password, email-change confirmation and logout still work during maintenance (F-10) |
 | Dashboard metrics (G-14) and alerts (G-27) | Unit + feature tests | Active and Suspended counts from status only; one Critical alert per fingerprint per cooldown; no email for Info, Warning or Error; System Errors tab shows no content or secrets |
 | Save after generation (G-28) | Feature + Playwright | Completion creates exactly one history record; edits not auto-saved; Save updates the same record in place; leaving discards unsaved edits; no credits used |
 
@@ -2247,7 +2248,7 @@ Each limit is listed once, under the category that controls it. "Starting value"
 | Financial record retention | Keep for now; legal period decided before production | Future production decision | — |
 | Admin two-factor authentication | Mandatory for every admin account; not used for ordinary users; 8 recovery codes | Confirmed business rule (G-22) | Code (Fortify + middleware) |
 | Admin access to user content | None; metadata only | Confirmed business rule (G-9) | Policies + admin resources |
-| Minimum active admins | 1 (last one can't be removed) | Confirmed business rule (G-21) | Code |
+| Superadmin accounts | Created only by `app:create-superadmin`; never suspended, deleted or demoted | Confirmed business rule (G-21, D-039) | Code |
 | System tone fields | Name (req.), Description, Style Instructions (req.), Sample Content (opt.), Active, Sort Order | Confirmed business rule (G-11) | Admin → Tones |
 | Signup-bonus email hash retention | Kept (no expiry set yet) | Confirmed to keep (F-Q1, written at bonus grant; replaces the G-13a deletion-time hash); period is a future production decision (P-7) | bonus\_email\_hashes |
 | Active Users / Suspended Users | Not suspended / currently suspended; based on account status, not login activity | Confirmed business rule (G-14) | Dashboard query |
@@ -2255,7 +2256,7 @@ Each limit is listed once, under the category that controls it. "Starting value"
 | Refunds | Not supported in the MVP; manual Stripe Dashboard refunds are not synchronised | Confirmed v0.6: out of scope (G-12); partial refunds deferred (G-36) | CreditLedger |
 | Maintenance mode effects | Users read-only; admins keep own user features except purchases; registrations blocked; running and already-queued generations continue; new generation requests blocked | Confirmed business rule (G-35, G-20, G-37) | Middleware |
 | Critical alert email cooldown | One email per error fingerprint, then 60 min | Critical-only rule Confirmed (G-27); cooldown Developer-controlled, Starting value | config |
-| Admin-to-admin suspension / deletion | Artisan commands only, never in the UI | Confirmed business rule (G-23) | Code |
+| Superadmin suspension / deletion / role change | None in the UI, none by command | Confirmed business rule (G-23, D-039) | Code |
 | Payment statuses | Pending, Paid, Failed (no Refunded / Partially Refunded) | Confirmed business rule (v0.6) | payments.status |
 | Purchase credit grant | Exactly once per successful payment, only from a verified webhook | Confirmed business rule (v0.6) | Unique keys + transaction (B3.3) |
 | Checkout requests per user per minute | 5 | Developer-controlled, Starting value | RateLimiter |
@@ -2332,14 +2333,14 @@ All MVP business decisions are confirmed. The v0.8 generation points first liste
 | G-32 | Output that hits the token limit | Incomplete: shown, not saved, credit released, no auto-retry | v0.3 |
 | G-10, G-16, G-17, G-29 | Google linking flow, queue expiry, rate limit, Gemini model | Claude's technical decisions (G.4) | v0.3 |
 | G-9 | Admin access to user content | C: no access; metadata only | v0.4 |
-| G-21 | Admins using user features | C: all user features, own account and credits; last active admin protected | v0.4 |
+| G-21 | Superadmin using user features | C: all user features, own account and credits; cannot delete own account from any UI (D-039; was "last active admin protected") | v0.4, v0.8 |
 | G-22 | Admin 2FA | A: mandatory for every admin | v0.4 |
 | G-11 | System tone fields | A: Name, Description, Style Instructions, Sample Content, Active, Sort Order | v0.4 |
 | G-3 | Support email and social links | A: Admin Settings → General | v0.4 |
 | G-13a | Signup bonus for a deleted email | A: never again; keyed hash kept (mechanism replaced by F-Q1 in v0.7: hash written at bonus grant) | v0.4 |
 | G-33.1–3 | Incomplete and Failed partial output | Copy allowed; not restored; Failed text cleared (G-33.3 superseded in v0.8 by D-025: Failed text kept in the current view) | v0.4 |
 | **G-35** | Admins during maintenance | **Own user features allowed except purchases**; full admin access | **v0.5** |
-| **G-23** | Admin-to-admin suspension/deletion | **Not in the UI; Artisan commands only**; last-admin safeguard kept | **v0.5** |
+| **G-23** | Superadmin suspension/deletion | **None in the UI and none by command** (D-039; was "Artisan commands only") | **v0.5, v0.8** |
 | **G-12** | Stripe refunds | **Superseded in v0.6: no refund workflow in the MVP (see below)** | **v0.5** |
 | **G-2** | Error log location | **System Errors tab under Admin Activity Logs**, separate records | **v0.5** |
 | **G-14** | Active Users | **Not suspended**, regardless of login activity | **v0.5** |
@@ -2399,7 +2400,7 @@ These follow the confirmed rules and don't need your approval. \[Recommended\]
 
 - Gemini model choice after a Burmese test (G-29); `maxOutputTokens` and thinking configuration; finish-reason mapping.
 - Admin 2FA mechanics (TOTP via Fortify, 8 recovery codes, `/auth` modes, rate limit, `app:reset-admin-2fa`).
-- Admin Artisan commands (`app:create-admin`, `app:demote-admin`, `app:suspend-admin`, `app:delete-admin`) with row locking for the last-admin rule.
+- Superadmin Artisan command `app:create-superadmin` (D-039); no demote, suspend or delete commands.
 - Metadata-only admin queries and resources, plus the automated test that scans admin responses for content fields.
 - Duplicate-payment safeguards: purchase\_request\_id generation and reuse, unique keys, Stripe idempotency keys, row locking, one transaction per webhook event, amount/session checks (B3.3).
 - Dashboard query implementation for Active Users, revenue and credits sold from Paid payments.

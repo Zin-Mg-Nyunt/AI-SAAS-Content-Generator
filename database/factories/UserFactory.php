@@ -59,9 +59,9 @@ class UserFactory extends Factory
         ]);
     }
 
-    public function admin(): static
+    public function superAdmin(): static
     {
-        return $this->state(fn (array $attributes) => ['role' => UserRole::Admin]);
+        return $this->state(fn (array $attributes) => ['role' => UserRole::SuperAdmin]);
     }
 
     public function suspended(): static

@@ -388,3 +388,10 @@ Applies over the original D-028 text that follows; where they differ, this block
     - Also open from the audit: with many waiting generations, many would expire (estimate); limiting the queue would be a business rule.
 - **Affects:** Stage C (mainly phases 6–7), Stage D browser engine, Stage E load test. HLD not edited.
 
+## D-039 · 2026-12-07 · One privileged role: superadmin, created only by command
+
+- **Context:** the HLD named `app:create-admin`, `app:demote-admin`, `app:suspend-admin`, `app:delete-admin` and a last-active-admin safeguard (G-21, G-23).
+- **Decision (user):** the app has two roles, `superadmin` and `user`. A superadmin is created only with `app:create-superadmin`. No demote, suspend or delete command and no promote path. A superadmin cannot delete their own account from any UI. The last-active-admin guard is deleted. The HLD was updated (amendment row D-039 and the affected lines).
+- **Claude's reading, to confirm:** "no UI and no command suspends, deletes or demotes a superadmin"; `app:create-superadmin` only creates (never promotes; an existing email is refused); the new superadmin is created email-verified and must enrol 2FA at first login; several superadmins are allowed; `app:reset-admin-2fa` stays as in the HLD.
+- **Not changed (UI and mocks, approved earlier):** Settings Delete Account for admins (2FA code, last-admin refusal), the preview personas and shared `role` strings still say `admin`; Stage D must map them to `superadmin` and hide Delete Account for a superadmin.
+- **Affects:** phase 1.5, phases 2, 5, 10-11, Stage D.

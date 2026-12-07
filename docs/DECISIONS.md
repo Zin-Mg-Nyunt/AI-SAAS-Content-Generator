@@ -395,3 +395,17 @@ Applies over the original D-028 text that follows; where they differ, this block
 - **Claude's reading, to confirm:** "no UI and no command suspends, deletes or demotes a superadmin"; `app:create-superadmin` only creates (never promotes; an existing email is refused); the new superadmin is created email-verified and must enrol 2FA at first login; several superadmins are allowed; `app:reset-admin-2fa` stays as in the HLD.
 - **Not changed (UI and mocks, approved earlier):** Settings Delete Account for admins (2FA code, last-admin refusal), the preview personas and shared `role` strings still say `admin`; Stage D must map them to `superadmin` and hide Delete Account for a superadmin.
 - **Affects:** phase 1.5, phases 2, 5, 10-11, Stage D.
+
+## D-040 · 2026-12-07 · 2FA is optional for the superadmin
+
+- **Context:** HLD G-22 / A5 / C7.1 made 2FA mandatory for admins; phase 2.4 built the forced setup gate. The owner does not want it forced.
+- **Decision (user):** 2FA is optional for the superadmin, who may turn it on and off in Settings (off needs the account password). While on, the challenge is required at every login (password and Google). Ordinary users still have no 2FA. `app:reset-admin-2fa` stays for lost devices.
+- **Built (Sonnet 5.5):** `EnsureTwoFactorComplete` now only logs out an enrolled superadmin who did not pass the challenge; the forced-setup redirect is gone; `RestrictTwoFactorRoutes` allows `two-factor.disable` for a superadmin (403 for others, as for every 2FA route). HLD amended (row D-040 plus G-22, A2, A3, A5, A6, B1, C2, C7.1, C9, E, F, G lines), CLAUDE.md constraint changed.
+- **Affects:** phase 2.5 (Google: still challenge an enrolled superadmin, nothing forced for others), phase 5 (Settings → Two-Factor gets a Turn on / Turn off), Stage D (the mock UI Two-Factor tab says "required for admins" and has no switch-off; the `/auth?mode=two-factor-setup` mode is now opened from Settings, not forced after login).
+
+## D-041 · 2026-12-07 · Google link and unlink
+
+- **Context:** HLD B1.2 covered linking at login only; step 2.5 left one Google account per user and a 10-minute waiting link as open choices.
+- **Decision (user):** one Google account linked at a time; unlink and later connect a different one. Unlink needs the current password; a Google-only user must create a password first, saved (hashed) before the unlink in the same transaction; any failure keeps the link. After unlinking the user signs in with email and password. The user also chose: a fresh Google sign-in (`prompt=login`, same linked account, 5 minutes, as HLD B1.4) before a Google-only user unlinks; the waiting link from the login page has no time limit (ends with the session).
+- **Built (Opus 5.5, step 2.5b):** `GET /settings/google/connect` (password confirmation), `GET /settings/google/reauthenticate`, `DELETE /settings/google` (6/min); the shared `/auth/google/callback` ends the signed-in round trips (`GoogleIntent`); `UnlinkGoogleAccount` locks the user row. Connect lets the Google email differ from the account email (otherwise a different Google account could never be connected).
+- **Affects:** HLD (row D-041, B1.2, C1 routes, U6 Profile tab, C9); Stage D Settings Profile tab (Connect / Unlink, re-auth step for Google-only users); phase 5 reuses the re-authentication for deletion.

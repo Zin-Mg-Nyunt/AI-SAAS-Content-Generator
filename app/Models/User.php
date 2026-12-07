@@ -5,6 +5,9 @@ namespace App\Models;
 use App\Domain\Catalog\Models\CustomTone;
 use App\Domain\Identity\Enums\UserRole;
 use App\Domain\Identity\Enums\UserStatus;
+use App\Domain\Identity\Models\LoginEvent;
+use App\Domain\Identity\Models\SocialAccount;
+use App\Notifications\QueuedVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -59,6 +62,22 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
+     * @return HasMany<SocialAccount, $this>
+     */
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
+    /**
+     * @return HasMany<LoginEvent, $this>
+     */
+    public function loginEvents(): HasMany
+    {
+        return $this->hasMany(LoginEvent::class);
+    }
+
+    /**
      * @return HasMany<CustomTone, $this>
      */
     public function customTones(): HasMany
@@ -70,6 +89,19 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isSuperAdmin(): bool
     {
         return $this->role === UserRole::SuperAdmin;
+    }
+
+    /** HLD A5: "Account suspended until {date}" or "Account suspended". */
+    public function suspensionMessage(): string
+    {
+        return $this->suspended_permanently || $this->suspended_until === null
+            ? 'Account suspended.'
+            : 'Account suspended until '.$this->suspended_until->format('j M Y').'.';
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new QueuedVerifyEmail);
     }
 
     /** An elapsed temporary suspension no longer counts (HLD B5.4). */

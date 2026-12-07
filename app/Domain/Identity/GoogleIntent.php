@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Domain\Identity;
+
+use App\Models\User;
+use Illuminate\Contracts\Session\Session;
+
+/**
+ * Why a signed-in user was sent to Google (D-041), and the proof a Google re-authentication left:
+ * - `connect`: link a Google account to the signed-in account;
+ * - `reauth`: prove again that the user controls the linked Google account (prompt=login), as a
+ *   Google-only user must before unlinking (and, in phase 5, before deleting the account, HLD B1.4).
+ * Both the round trip and the proof are valid for MAX_AGE_MINUTES (HLD B1.4: 5 minutes).
+ *
+ * @phpstan-type Intent array{purpose: string, user_id: int, started_at: int}
+ * @phpstan-type Reauth array{user_id: int, provider_user_id: string, confirmed_at: int}
+ */
+class GoogleIntent
+{
+    public const string CONNECT = 'connect';
+
+    public const string REAUTH = 'reauth';
+
+    public const int MAX_AGE_MINUTES = 5;
+
+    private const string INTENT_KEY = 'google_intent';
+
+    private const string REAUTH_KEY = 'google_reauth';
+
+    public static function start(Session $session, User $user, string $purpose): void
+    {
+        $session->put(self::INTENT_KEY, [
+            'purpose' => $purpose,
+            'user_id' => $user->getKey(),
+            'started_at' => now()->getTimestamp(),
+        ]);
+    }
+
+    /** Returns the purpose of a fresh round trip started by this user, and clears it. */
+    public static function pull(Session $session, User $user): ?string
+    {
+        /** @var Intent|null $intent */
+        $intent = $session->pull(self::INTENT_KEY);
+
+        if (! is_array($intent) || $intent['user_id'] !== $user->getKey() || self::isStale($intent['started_at'])) {
+            return null;
+        }
+
+        return $intent['purpose'];
+    }
+
+    public static function confirmReauth(Session $session, User $user, string $providerUserId): void
+    {
+        $session->put(self::REAUTH_KEY, [
+            'user_id' => $user->getKey(),
+            'provider_user_id' => $providerUserId,
+            'confirmed_at' => now()->getTimestamp(),
+        ]);
+    }
+
+    public static function hasFreshReauth(Session $session, User $user, string $providerUserId): bool
+    {
+        /** @var Reauth|null $reauth */
+        $reauth = $session->get(self::REAUTH_KEY);
+
+        return is_array($reauth)
+            && $reauth['user_id'] === $user->getKey()
+            && $reauth['provider_user_id'] === $providerUserId
+            && ! self::isStale($reauth['confirmed_at']);
+    }
+
+    public static function forgetReauth(Session $session): void
+    {
+        $session->forget(self::REAUTH_KEY);
+    }
+
+    private static function isStale(int $timestamp): bool
+    {
+        return $timestamp < now()->subMinutes(self::MAX_AGE_MINUTES)->getTimestamp();
+    }
+}

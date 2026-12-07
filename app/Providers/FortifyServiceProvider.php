@@ -4,13 +4,23 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Domain\Identity\LoginMethod;
+use App\Domain\Identity\PendingGoogleLink;
+use App\Http\Responses\LoginResponse;
+use App\Http\Responses\PasswordResetLinkResponse;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 
@@ -21,7 +31,9 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
+        $this->app->singleton(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
+        $this->app->singleton(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
     }
 
     /**
@@ -41,6 +53,30 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+
+        // The password is checked first, so the suspension message never shows for a wrong password
+        // (HLD B1.1). A superadmin never gets a remember-me cookie (HLD A5, F-07).
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $user = User::query()->where('email', Str::lower(trim((string) $request->input(Fortify::username()))))->first();
+
+            if (! $user || $user->password === null || ! Hash::check((string) $request->input('password'), $user->password)) {
+                return null;
+            }
+
+            if ($user->isSuspended()) {
+                throw ValidationException::withMessages([Fortify::username() => $user->suspensionMessage()]);
+            }
+
+            // A password login is never a Google login, and it proves ownership for a waiting Google link (HLD B1.2).
+            $request->session()->forget(LoginMethod::SESSION_KEY);
+            PendingGoogleLink::markPasswordProven($request->session(), $user);
+
+            if ($user->isSuperAdmin()) {
+                $request->merge(['remember' => false]);
+            }
+
+            return $user;
+        });
     }
 
     /**
@@ -91,5 +127,19 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($throttleKey);
         });
 
+        // HLD C7.4 limits for routes Fortify leaves open; applied by ThrottleAuthRoutes.
+        RateLimiter::for('register', fn (Request $request) => Limit::perHour(3)->by((string) $request->ip()));
+
+        RateLimiter::for('forgot-password', fn (Request $request) => Limit::perHour(3)->by(
+            Str::lower(trim((string) $request->input(Fortify::email()))),
+        ));
+
+        // Google callback: not in the HLD limits; a technical guard against callback flooding.
+        RateLimiter::for('google', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
+
+        RateLimiter::for('verification-resend', fn (Request $request) => [
+            Limit::perMinute(1)->by((string) $request->user()?->getAuthIdentifier()),
+            Limit::perHour(6)->by((string) $request->user()?->getAuthIdentifier()),
+        ]);
     }
 }

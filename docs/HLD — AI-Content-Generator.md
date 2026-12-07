@@ -29,6 +29,8 @@ The owner's decisions of 28 Nov 2026, recorded as **D-028** in `docs/DECISIONS.m
 | D-028 connection | **Cancel disabled while the browser connection is lost** \[Confirmed v0.8: D-028\] | Cancel becomes available only after reconnecting; a lost connection never cancels or stops the generation | A6 U2, C6.1 |
 | D-028 abort | **A cancel stops only that generation's work; provider abort is best-effort** \[Confirmed v0.8: D-028\] | The worker closes that one HTTP stream and returns to the queue; the shared worker process is never killed. Tokens Gemini still spends are the website's cost | B2.1, C5, C5.1, F |
 | D-039 | **One role beside `user`: `superadmin`; created only by `app:create-superadmin`; no demote, suspend or delete of a superadmin; a superadmin cannot delete their own account from any UI; no last-active-admin safeguard** **\[Confirmed v0.8: D-039\]** | Replaces the `admin` role value, `app:create-admin` / `app:demote-admin` / `app:suspend-admin` / `app:delete-admin`, the promote path and the G-21 last-admin rule. "Admin" elsewhere in this document means the superadmin. `app:reset-admin-2fa` is unchanged. | A2, A5, A7, B1.4, B5.4, C7.1, C9, E, F, G |
+| D-040 | **2FA is optional for the superadmin** **\[Confirmed v0.8: D-040\]** | Replaces G-22's "mandatory" rule. A superadmin may turn 2FA on or off in Settings (off needs the account password). While it is on, the challenge is required at every login (password and Google) and an authenticated session that did not pass it is logged out. Without it, no setup is forced and no page is gated. Ordinary users still have no 2FA. `app:reset-admin-2fa` stays for lost devices. | A2, A3, A5, A6, B1, C2, C7.1, C9, E, F, G |
+| D-041 | **Google link and unlink: one Google account at a time** **\[Confirmed v0.8: D-041\]** | A user has at most one linked Google account and may unlink it and later connect a different one (Settings → Profile, password confirmation first). Unlink needs the current password; a Google-only user first signs in with Google again (`prompt=login`, same linked account, valid 5 minutes) and creates a password, saved in the same transaction as the unlink. On any failure the link stays and no password is saved. A waiting link from the login page has no time limit: it lasts until the session ends. | A6 U6, B1.2, C1, C9 |
 
 ### Changes in v0.8
 
@@ -64,7 +66,7 @@ v0.7 applies the owner's answers to the three audit questions and resolves all 1
 | F-03 (High) | **Queued users hold no SSE connection** \[Technical decision v0.7\] | The page polls a small status endpoint while queued and opens SSE only when processing starts; reconnects never create a new generation | A6 U2, B2.1, C6, C9, E |
 | F-04 | Account deletion while a generation is streaming | Cooperative cancellation: the worker stops at the next chunk flush and the finalise step commits nothing for a cancelled generation | B1.4, B2.1, C5.1 |
 | F-06 | Delayed or missing webhooks | Checkout sessions expire after 30 minutes; a scheduled reconciliation checks old Pending payments with Stripe through the same idempotent grant path | B3.2, B3.3, C1, E, C9 |
-| F-07 | "Remember me" and admin 2FA | Remember me is not offered or honoured for admin accounts | A5, C7.1, C9 |
+| F-07 | "Remember me" and admin 2FA | Remember me is not offered or honoured for admin accounts (2FA itself is optional, D-040) | A5, C7.1, C9 |
 | F-09 | Ambiguous stream-replay rule | Replay only on an SSE reconnect with `Last-Event-ID` inside the 10-minute chunk window | C6 |
 | F-10 | Account flows during maintenance | Verification, password reset, set-password, email-change confirmation and logout stay available | B5.7 |
 | F-12 | Lock order | One order everywhere: user → wallet → payment / generation → reservation | B3.3, C3 |
@@ -110,7 +112,7 @@ v0.7 applies the owner's answers to the three audit questions and resolves all 1
 | --- | --- | --- | --- |
 | G-9 | **Admins have no access to users' generated content** (option C) | Admins never see generated text or prompts anywhere. They see operational metadata only: generation id, user id, template, status, timestamps, token usage, error class | A2, A3, A7, B4, B5, C2, C7.4, C7.5, C9, D, G |
 | G-21 | **The superadmin can use all ordinary user features** (option C) with their own account and credits | Generate, history, tones, purchases and profile work for the superadmin too. The superadmin cannot delete their own account from any UI (D-039; replaces the "last active admin" safeguard) | A2, A6, B1.4, B5.3, B5.4, C7.1, C9, G |
-| G-22 | **2FA is mandatory for every admin account** (option A) | An admin account gets no session until a second factor is verified: enrolment on first login, a TOTP challenge on every login (including Google sign-in), recovery codes, and Artisan recovery if all are lost. Users don't need 2FA | A2, A3, A5, A6, B1, C2, C7.1, C9, E, F, G |
+| G-22 | **2FA is optional for every admin account** (revised by D-040; was option A, mandatory) | An admin may turn 2FA on or off in Settings. While it is on, the admin gets no session until a second factor is verified: a TOTP challenge on every login (including Google sign-in), recovery codes, and Artisan recovery if all are lost. Without it the password (or Google) alone signs the admin in. Users don't have 2FA | A2, A3, A5, A6, B1, C2, C7.1, C9, E, F, G |
 | G-11 | **System tone fields** (option A): Name (req.), Description, Style Instructions (req.), Sample Content (opt.), Active, Sort Order | System tones and custom tones are kept as separate tables and separate workflows; custom tones keep Name, Sample Content (req.), Description (opt.) | A6, A7, B5.2, C2, C4.3, G |
 | G-3 | **Support email and social links in Admin Settings → General** (option A) | Edited without code changes or rebuilds; empty social links are never shown on the public site | A4, A7, C2, E, G |
 | G-13a | **A deleted email never gets the signup bonus again** (option A) | A keyed one-way hash of the deleted email is kept, with no link to the account; registration and bonus-granting check it. Must be stated in the Privacy Policy | B1, C2, D, C9, G |
@@ -194,7 +196,7 @@ There are exactly two roles, User and Admin, and every admin has the same permis
 | --- | --- | --- | --- | --- | --- | --- |
 | View Landing Page, templates, pricing | Yes | Yes | Yes | Yes | Yes | Yes |
 | Send Contact Form | Yes | Yes | Yes | Yes | Yes | Yes |
-| Log in | — | Yes | Yes | **No** | Yes | Yes, **only after 2FA** **\[Confirmed v0.4: G-22\]** |
+| Log in | — | Yes | Yes | **No** | Yes | Yes, **after 2FA when the admin has turned it on** **\[Confirmed v0.8: D-040\]** |
 | View Dashboard, own history, own billing | — | Yes | Yes | No (cannot log in) | Yes (read-only) | Yes, own account **\[G-21\]** |
 | Generate content | — | **No** | Yes | No | **No** | Yes, own credits **\[G-21\]** |
 | Buy credits | — | **No** | Yes | No | **No** | Yes, own account **\[G-21\]** |
@@ -214,11 +216,11 @@ There are exactly two roles, User and Admin, and every admin has the same permis
 - `role` column on `users` with values `user` / `superadmin` (D-039; earlier drafts called the second value `admin`, and "admin" in the rest of this document means a superadmin). No permission tables. A superadmin is also a normal user of the product (own wallet, content, tones, purchases). **\[Confirmed v0.4: G-21; role name Confirmed v0.8: D-039\]**
 - `EnsureVerified` middleware on generate and checkout routes. Unverified users see a persistent banner with a Resend Verification button.
 - `EnsureNotSuspended` middleware on every authenticated request, so a suspension takes effect at once.
-- `EnsureTwoFactorComplete` middleware on every authenticated request of an admin account: until the second factor is verified in the current session, the only reachable routes are the 2FA setup/challenge modes of `/auth` and logout. **\[Confirmed v0.4: G-22\]**
+- `EnsureTwoFactorComplete` middleware on every authenticated request of an admin account that has 2FA on: if the second factor was not verified in the current session, the request is refused and the admin is logged out. An admin without 2FA is not affected. **\[Confirmed v0.8: D-040\]**
 - `MaintenanceReadOnly` middleware blocks write routes for ordinary users; for admin accounts it blocks only credit checkout (G-35; see Maintenance workflow).
 - **Content privacy:** `ContentPolicy` and `GenerationPolicy` allow reading prompts and generated text only to the owner. Being an admin grants nothing here, and no admin controller, resource or query selects those columns. **\[Confirmed v0.4: G-9\]**
 - **Superadmin role management:** a superadmin is created only with the server-side Artisan command `app:create-superadmin` (G-23, D-039), never in the UI. There is no promote or demote command and no UI path that changes a role, suspends or deletes a superadmin, or lets a superadmin delete their own account. **\[Confirmed v0.8: D-039\]**
-- Admins log in through the same `/auth` page, complete 2FA, and land on `/admin`; the user area is one click away.
+- Admins log in through the same `/auth` page, complete 2FA if they turned it on, and land on `/admin`; the user area is one click away.
 
 ## A3. Main website structure and page inventory
 
@@ -265,12 +267,12 @@ Routes are suggestions **\[Recommended\]**. Type: **Page** = main page area, **S
 | A9 | System Settings | `/admin/settings` | Admin | Page | Site configuration | Tabs: General, Registration, Credits, Email, Maintenance | Save, Test Email, toggle maintenance | Future-only effect |
 | — | Error Log | /admin/activity-logs?tab=errors (G-2) | Admin | Tab | Review application errors | Filters, list, grouped counts | Filter, view | No secrets logged |
 
-**Admin two-factor modes of `/auth`** (still the same public page, so the public site stays at two pages) **\[Confirmed v0.4: G-22\]**:
+**Admin two-factor modes of `/auth`** (still the same public page, so the public site stays at two pages) **\[Confirmed v0.8: D-040\]** (2FA is optional):
 
 | # | Mode | Route | Access | Purpose |
 | --- | --- | --- | --- | --- |
-| P2c | 2FA setup | `/auth?mode=two-factor-setup` | Admin after password or Google sign-in, not yet enrolled | Scan QR code, confirm a TOTP code, save recovery codes; no admin or user page is reachable before it completes |
-| P2d | 2FA challenge | `/auth?mode=two-factor` | Admin after password or Google sign-in, enrolled | Enter the 6-digit code or one recovery code |
+| P2c | 2FA setup | `/auth?mode=two-factor-setup` | Admin who chose to turn 2FA on (opened from Settings → Two-Factor) | Scan QR code, confirm a TOTP code, save recovery codes; the admin stays signed in and can use every page meanwhile |
+| P2d | 2FA challenge | `/auth?mode=two-factor` | Admin with 2FA on, after password or Google sign-in | Enter the 6-digit code or one recovery code |
 
 **Verification mode of `/auth`** (same public page) **\[Confirmed 2026-11-26: D-019\]**:
 
@@ -292,7 +294,9 @@ These have no UI. They are the only places the app steps outside normal Inertia 
 | `/content/{id}/export/txt` | GET | TXT file download (owner only) |
 | `/stripe/webhook` | POST | Stripe Webhooks. **\[Confirmed\]** |
 | `/billing/checkout` | POST | Creates the Stripe Checkout Session, then redirects to Stripe |
-| `/auth/google/redirect`, `/auth/google/callback` | GET | Socialite OAuth round trip (also used for Google re-authentication before account deletion) |
+| `/auth/google/redirect`, `/auth/google/callback` | GET | Socialite OAuth round trip (also used for Google re-authentication before account deletion, and for connecting or re-authenticating from Settings, D-041) |
+| `/settings/google/connect`, `/settings/google/reauthenticate` | GET | Start a signed-in Google round trip: connect a Google account (password confirmation first) or re-authenticate with `prompt=login` (D-041) |
+| `/settings/google` | DELETE | Unlink Google: current password, or for a Google-only user a fresh Google re-authentication plus a new password (D-041) |
 | `/email/verify/{id}/{hash}`, `/settings/email/verify/{token}` | GET | Signed verification links from emails; redirect to the dashboard with a toast |
 | `/contact` | POST | Contact form submission (Inertia form post) |
 | `/sitemap.xml`, `/robots.txt` | GET | SEO files (public pages only) |
@@ -477,12 +481,12 @@ Login, Register, Forgot Password and Reset Password are four modes of one page, 
 
 **Admin two-factor authentication** **\[Confirmed v0.4: G-22\]**:
 
-- **When:** every login of an admin account, by password or by Google, is followed by the 2FA step before any session access is granted. Ordinary users don't see this step. A remembered login can't skip it: no remember-me cookie is issued to or accepted for an admin account, so every admin session starts at the login and 2FA steps. **\[Technical decision v0.7: F-07\]**
-- **Enrolment (first login, or after a reset):** Setup mode shows a QR code and secret for an authenticator app (TOTP), asks for one valid code to confirm, then shows 8 single-use recovery codes once, with Copy and Download (TXT) buttons and a "I saved these codes" checkbox. Only then is the admin signed in.
+- **When:** 2FA is **optional** for a superadmin (D-040). An admin who has turned it on is followed after every login, by password or by Google, by the 2FA step before any session access is granted. An admin without 2FA signs in with the password or Google alone. Ordinary users never see this step. A remembered login can't skip it: no remember-me cookie is issued to or accepted for an admin account, so every admin session starts at the login (and the 2FA step, if on). **\[Technical decision v0.7: F-07\]**
+- **Turning it on (from Settings → Two-Factor, or after a reset):** Setup mode shows a QR code and secret for an authenticator app (TOTP), asks for one valid code to confirm, then shows 8 single-use recovery codes once, with Copy and Download (TXT) buttons and a "I saved these codes" checkbox. The admin stays signed in throughout; 2FA applies from the next login.
 - **Challenge (later logins):** a 6-digit code from the app, or one recovery code; each recovery code works once. Rate limited (5 attempts per minute \[Starting value\]).
-- **Managing it:** Settings → Two-Factor (admins only) lets an admin regenerate recovery codes or re-enrol a new device after entering a current code. It can't be switched off for admin accounts.
-- **Recovery:** if an admin loses the device and all recovery codes, a server operator runs `php artisan app:reset-admin-2fa {email}`; the admin re-enrols at next login. This keeps a path back in even for the last admin. All resets are written to the Admin Activity Log. \[Recommended\]
-- **New superadmin:** a superadmin created by `app:create-superadmin` must enrol 2FA at their first login.
+- **Managing it:** Settings → Two-Factor (admins only) lets an admin turn 2FA on, regenerate recovery codes or re-enrol a new device (a current code is needed), or turn it off (the account password is needed).
+- **Recovery:** if an admin loses the device and all recovery codes, a server operator runs `php artisan app:reset-admin-2fa {email}`; 2FA is turned off and the admin signs in with the password; they can turn it on again. This keeps a path back in even for the last admin. All resets are written to the Admin Activity Log. \[Recommended\]
+- **New superadmin:** a superadmin created by `app:create-superadmin` starts without 2FA and may turn it on at any time.
 
 ## A6. User area
 
@@ -617,11 +621,11 @@ Messages not listed here (unverified, out of credits, maintenance, form validati
 
 | Tab | Contents |
 | --- | --- |
-| Profile | Name (editable), Email (read-only here), Account Created date, sign-in methods (Password, Google) |
+| Profile | Name (editable), Email (read-only here), Account Created date, sign-in methods (Password, Google) with **Connect Google** or **Unlink Google** (one Google account at a time; unlink needs the current password, or for a Google-only user a fresh Google sign-in and a new password) **\[Confirmed v0.8: D-041\]** |
 | Email | Current email; New email field; pending-change notice with Resend and Cancel |
 | Password | *Password users:* Current, New, Confirm, plus a "Forgot your password?" link. *Google-only users:* a note "You sign in with Google" and a **Set a password** button that sends the password-reset email. **\[Confirmed\]** |
 | Appearance | Light / Dark / System theme \[Recommended: add System\] |
-| Two-Factor (admins only) | Status "Enabled (required for admins)", **Regenerate recovery codes**, **Set up a new device**; both need a current code. No switch-off option. Hidden for ordinary users. **\[Confirmed v0.4: G-22\]** |
+| Two-Factor (admins only) | Status "Off" with **Turn on**, or "On" with **Regenerate recovery codes**, **Set up a new device** (both need a current code) and **Turn off** (needs the account password). Hidden for ordinary users. **\[Confirmed v0.8: D-040\]** |
 | Delete Account | Warning text, **Delete my account** → modal. The modal shows the current credit balance and states that all remaining credits, including purchased credits, will be permanently lost and are not refunded **\[Confirmed v0.7: F-Q3\]**. *Password users:* current password + typed "DELETE". *Google-only users:* typed "DELETE", then **Continue with Google** to re-authenticate. *Superadmin:* the Delete Account tab and its endpoint are not available to a superadmin; no UI deletes a superadmin account **\[Confirmed v0.8: D-039\]** |
 
 ## A7. Admin area
@@ -787,7 +791,7 @@ Two public pages, six user pages, nine admin sections (with the Contact Messages
 | Advanced SEO analytics | Confirmed not a priority |
 | Tracking admin replies to contact messages | Confirmed: mailto only, no Replied status |
 | Admin viewing, previewing or exporting users' content or prompts; impersonation / "view as user" | Not allowed anywhere (G-9) \[Confirmed v0.4\] |
-| Two-factor authentication for ordinary users | Not required; 2FA is mandatory for admins only (G-22) \[Confirmed v0.4\] |
+| Two-factor authentication for ordinary users | Not required; 2FA is optional and for admins only (G-22 as revised by D-040) |
 | Restoring Incomplete output after leaving the Generate page | Temporary UI state only (G-33.2) \[Confirmed v0.4\] |
 | Refunds of any kind: user refund requests, admin refund controls, in-app refund processing, full or partial refunds, credit reversals, refund ledger entries, refund status sync from Stripe | Out of MVP scope (G-12, G-36); possible future version (P-10). Manual Stripe Dashboard refunds are not synchronised (B3.4) \[Confirmed v0.6\] |
 
@@ -847,10 +851,11 @@ flowchart TD
 ```
 
 - New Google users with a Google-verified email skip email verification and get the bonus through the same exactly-once transaction, unless that email has already received a bonus (F-Q1). **\[Confirmed\]**
-- An existing account is linked only after the user proves ownership by logging in with its password in the same browser session. **\[Confirmed rule; flow Recommended, G-10\]**
+- An existing account is linked only after the user proves ownership by logging in with its password in the same browser session. **\[Confirmed rule; flow Recommended, G-10\]** The waiting link has no time limit; it ends with the session or when used. **\[Confirmed v0.8: D-041\]**
+- *Linking and unlinking* **\[Confirmed v0.8: D-041\]**: a user has **one Google account linked at a time**. A signed-in user can unlink it and connect a different Google account later (Connect needs password confirmation, then the normal Google OAuth round trip; a Google account already linked to another user is refused). Unlinking: a user with a password confirms the current password; a Google-only user first signs in with Google again (`prompt=login`, the same linked Google account, valid 5 minutes) and creates a password, which is hashed and saved in the same transaction as the unlink. If the password confirmation or creation fails, or the unlink fails, the Google link stays and no password is saved. After unlinking, the user signs in with email and password.
 - Google-only accounts have no password, which affects password change and account deletion (G-4).
 
-* *Admins signing in with Google* still go through the 2FA setup or challenge step before any page is reachable. **\[Confirmed v0.4: G-22\]**
+* *Admins signing in with Google* go through the 2FA challenge before any page is reachable when they have turned 2FA on. **\[Confirmed v0.8: D-040\]**
 
 ### B1.3 Profile, email change and password change
 
@@ -1348,7 +1353,7 @@ flowchart TD
 - This is an application-level flag, not Laravel's `artisan down` (which would block admins and webhooks too). `artisan down` is kept only for short deploy windows. \[Recommended\]
 - A banner with the configurable message shows on every user page and on the Landing Page. \[Recommended\]
 - New registrations (email and new Google accounts) are blocked while maintenance is on; existing users can still log in (G-20, Confirmed v0.5). A generation that was already running when maintenance was enabled is never interrupted and is charged normally if it completes. Generations already accepted into the queue before maintenance started (credit already reserved) also continue and are not cancelled or released because of maintenance; only generation requests submitted after maintenance became active are blocked (G-37, Confirmed v0.6). Admin accounts keep their own user features except purchases (G-35). So that those generations can still be followed, the status, stream and acknowledge endpoints of existing generations stay available during maintenance; only `POST /generations` is blocked \[Technical decision v0.8\].
-- Account-security flows stay available to everyone during maintenance: email verification (including the signup bonus it grants), password reset, setting a first password for Google-only users, confirming a pending email change, logout, and the admin 2FA setup and challenge steps. These routes are exempt from the `maintenance-readonly` middleware, so nobody is locked out of their own account. Account deletion stays blocked (B1.4). **\[Technical decision v0.7: F-10\]**
+- Account-security flows stay available to everyone during maintenance: email verification (including the signup bonus it grants), password reset, setting a first password for Google-only users, confirming a pending email change, logout, and the admin 2FA setup and challenge steps (when an admin uses 2FA). These routes are exempt from the `maintenance-readonly` middleware, so nobody is locked out of their own account. Account deletion stays blocked (B1.4). **\[Technical decision v0.7: F-10\]**
 
 ## Part C — Proposed Technical Architecture
 
@@ -1418,7 +1423,7 @@ flowchart LR
 
 | Module | Responsibility | Key classes (examples) |
 | --- | --- | --- |
-| Identity | Registration, login, Google, verification, email/password change, set-password for Google-only users, mandatory admin 2FA, signup-bonus email hash check, sessions, deletion with password or Google re-auth | Fortify actions, `GoogleLoginController`, `GoogleReauthController`, `GrantSignupBonus`, `DeleteAccount` |
+| Identity | Registration, login, Google, verification, email/password change, set-password for Google-only users, optional admin 2FA, signup-bonus email hash check, sessions, deletion with password or Google re-auth | Fortify actions, `GoogleLoginController`, `GoogleReauthController`, `GrantSignupBonus`, `DeleteAccount` |
 | Catalog | Templates, categories, system tones, custom tones | `Template`, `Tone`, `TonePolicy`, catalog cache |
 | Generation | Requests, prompt building, scheduling, attempts, technical checks, streaming | `StartGeneration`, `ProcessGeneration`, `PromptBuilder`, `ResponseChecker`, `ModelScheduler`, `StreamChunkWriter` |
 | AI Providers | Driver registry, credentials, models, health, monitoring | `AiProviderDriver` interface, `GeminiDriver` (only driver at launch), `ProviderHealthService` |
@@ -1908,7 +1913,7 @@ Status checks are not AI generation requests. They never count against the 6/min
 - **Fortify** (headless) for login, registration, email verification, password reset, password confirmation; all its views render the one Inertia `Auth` page in the right mode. **Socialite** for Google. **\[Confirmed\]**
 - **Database session driver**, so all sessions of a user can be deleted on suspension, password change, deletion. Cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; session id regenerated on login. \[Recommended\]
 - **Authorization:** route groups with middleware `auth`, `verified` (generate, checkout), `not-suspended`, `role:admin`, `maintenance-readonly`; Policies for Content, Tone, Generation; Admin controllers behind `role:admin` only.
-- **Admin 2FA** is mandatory for every admin account (G-22, Confirmed v0.4): Fortify's TOTP two-factor with confirmation step, encrypted secret, 8 single-use recovery codes (stored encrypted), the EnsureTwoFactorComplete middleware on all admin-account requests (also after Google sign-in), challenge rate limiting, no remember-me cookie issued to or accepted for admin accounts (F-07), and an Artisan reset command for lost devices. Ordinary users have no 2FA.
+- **Admin 2FA** is optional for every admin account (G-22 as revised by D-040): Fortify's TOTP two-factor with confirmation step, encrypted secret, 8 single-use recovery codes (stored encrypted), the EnsureTwoFactorComplete middleware on admin-account requests while 2FA is on (also after Google sign-in), a superadmin-only switch-off after password confirmation, challenge rate limiting, no remember-me cookie issued to or accepted for admin accounts (F-07), and an Artisan reset command for lost devices. Ordinary users have no 2FA.
 
 ### C7.2 Caching (Laravel database cache)
 
@@ -2080,7 +2085,7 @@ Tests concentrate on money, concurrency and streaming, because those are where s
 | --- | --- | --- |
 | Backend unit | Pest / PHPUnit | PromptBuilder; Gemini finish-reason mapping (STOP, MAX\_TOKENS, safety/policy reasons, OTHER, missing); outcome classification; error classification; health state machine; cooldown math; rate-window counting; TxtExporter (incl. Burmese) |
 | Backend feature | Pest + Laravel HTTP tests | Every route's auth, verification, suspension, maintenance and ownership rules; 404 for other users' content and exports |
-| Authentication | Feature tests | Register, login throttling, suspended login, Google new/existing/linking, registration disabled, password reset, Google-only user sets a password, session revocation; a successful password reset marks an unverified email verified (F-13) |
+| Authentication | Feature tests | Register, login throttling, suspended login, Google new/existing/linking, Google unlink (password user, Google-only with re-auth and new password, failures keep the link) and connect a different Google account (D-041), registration disabled, password reset, Google-only user sets a password, session revocation; a successful password reset marks an unverified email verified (F-13) |
 | Account deletion | Feature tests | Password user with wrong/right password; Google-only user with matching, mismatched, cancelled and expired Google re-auth; the modal shows the balance; one forfeiture ledger row takes the balance to 0 and no earlier ledger row changes (F-Q3); deletion while queued and while streaming stops the worker at the next flush, saves no content and charges nothing (F-04), also without deadlock against a parallel finalise or cancel (v0.8, D-028); admin deletion of a user follows the same rules |
 | Email verification | Feature tests | Bonus granted exactly once (double click, parallel requests), expired link, email change keeps old email until verified |
 | **One Gemini call per request (G-30)** | Feature tests with a scripted fake driver that counts calls | Exactly one call for Completed, Incomplete and every Failed case; no second call after an error, 429, timeout, block or MAX\_TOKENS; waiting in the queue for a cooling-down model spends no call |
@@ -2098,7 +2103,7 @@ Tests concentrate on money, concurrency and streaming, because those are where s
 | Browser compatibility | Playwright (Chromium, Firefox, WebKit) + a real Safari check | Clipboard rich copy, EventSource reconnect, TipTap |
 | Load and resource | k6 or Artillery against a copy of the $6 droplet with a fake AI driver; a short repeat on the real training droplet by or with the owner (D-017) | Memory under concurrent page views and streams, FPM pool limits, swap use, DB load from chunk polling; **two generation workers streaming at the same time**: available RAM, swap activity, CPU, OOM kills, MySQL connections, queue length, against the C7.6 pass guide (v0.8: D-027 Q5). Results recorded; no automatic server change |
 | Admin content privacy (G-9) | Feature tests + an automated response scan | Every admin route and Inertia prop (User Detail tabs, Dashboard, Monitoring, Activity Logs, Transactions, errors) contains no prompt, title or generated text; admin requests to /content/{id}, exports and SSE streams of other users return 404; logs and error records contain no prompts or outputs |
-| Admin 2FA (G-22) | Feature tests | Unenrolled admin forced into setup; enrolled admin gets no page (admin or user) before a valid code; Google sign-in still challenged; recovery codes single-use; challenge rate limit; 2FA can't be disabled for admins; Artisan reset; users never challenged; no remember-me cookie is issued to or accepted for an admin account (F-07) |
+| Admin 2FA (G-22) | Feature tests | Admin without 2FA signs in with the password alone and can turn 2FA on; admin with 2FA gets no page (admin or user) before a valid code; Google sign-in still challenged; recovery codes single-use; challenge rate limit; only the admin can turn 2FA off (after password confirmation), never an ordinary user; Artisan reset; users never challenged; no remember-me cookie is issued to or accepted for an admin account (F-07) |
 | Superadmin as a user (G-21) | Feature tests | The superadmin can generate, buy, manage own tones and content with own wallet; there is no delete-own-account route or UI for a superadmin, and the server refuses the request if sent |
 | One signup bonus per email (F-Q1) | Feature tests | The bonus writes the keyed hash in the same transaction; register with A, verify, change email to B, delete, register again with A (by email and by Google, different letter case) gets no bonus; a never-used email gets the bonus; two parallel verifications grant once; a rolled-back grant leaves no hash; the hash table has no user link and isn't shown to admins |
 | Incomplete / Failed / Cancelled UI (G-33, v0.8: D-025, D-028) | Vitest + Playwright | Incomplete: text kept, Copy works, no Save/Export; Failed mid-stream: text kept under the failure message, nothing saved; Cancelled after output: text kept under the cancelled-after-output message, nothing saved; for all three, leaving or refreshing shows an empty panel (and the matching notice toast if never shown); a refresh during processing replays the text with the typing effect and continues |
@@ -2246,7 +2251,7 @@ Each limit is listed once, under the category that controls it. "Starting value"
 | Auth / contact / checkout rate limits | See C7.4 | Developer-controlled, Starting value | `RateLimiter` definitions |
 | Attempt and login-event retention | 90 days | Developer-controlled, Starting value | Scheduler |
 | Financial record retention | Keep for now; legal period decided before production | Future production decision | — |
-| Admin two-factor authentication | Mandatory for every admin account; not used for ordinary users; 8 recovery codes | Confirmed business rule (G-22) | Code (Fortify + middleware) |
+| Admin two-factor authentication | Optional for every admin account (the admin turns it on or off); not used for ordinary users; 8 recovery codes | Confirmed business rule (G-22 as revised by D-040) | Code (Fortify + middleware) |
 | Admin access to user content | None; metadata only | Confirmed business rule (G-9) | Policies + admin resources |
 | Superadmin accounts | Created only by `app:create-superadmin`; never suspended, deleted or demoted | Confirmed business rule (G-21, D-039) | Code |
 | System tone fields | Name (req.), Description, Style Instructions (req.), Sample Content (opt.), Active, Sort Order | Confirmed business rule (G-11) | Admin → Tones |
@@ -2293,7 +2298,7 @@ The biggest risks in v0.3 come from depending on one free AI provider with one c
 | R24 | XSS through AI output or edited HTML | Security | Medium / High | Server-side allow-list sanitising, DOMPurify while streaming, CSP |
 | R25 | Abuse of the free signup bonus draining Gemini quota | Abuse | Medium / Medium | Verification before bonus, IP rate limits on register, Turnstile option, signup-bonus email hash check (F-Q1) |
 | R26 | An admin screen or log accidentally exposes prompts or generated text | Privacy | Medium / High | Metadata-only admin resources, owner-only policies, automated test scanning admin responses, log redaction (G-9) |
-| R27 | Admin locked out after losing the 2FA device and recovery codes | Access / ops | Low / High | Recovery codes shown at enrolment; Artisan reset command on the server; ideally a second admin account (G-22) |
+| R27 | Admin who turned 2FA on is locked out after losing the 2FA device and recovery codes | Access / ops | Low / High | Recovery codes shown at enrolment; Artisan reset command on the server; ideally a second admin account (G-22) |
 | R28 | Signup-bonus email hash reversed by guessing common emails | Privacy | Low / Medium | HMAC with a separate EMAIL\_HASH\_KEY kept outside the database; no user link in the table (F-Q1) |
 | R29 | The queue re-delivers a long-running generation and a second Gemini call is made | Reliability / cost | Low / High | Atomic claim and call marker on the generations row; retry\_after 240 s above the job and worker timeouts; uncertain runs fail safe with the credit released (C5.1) |
 | R30 | Users waiting in the queue exhaust the 3 SSE processes | Capacity | Low / High | No SSE while queued; status polling on the web pool; one stream per running generation (C6) |
@@ -2334,7 +2339,7 @@ All MVP business decisions are confirmed. The v0.8 generation points first liste
 | G-10, G-16, G-17, G-29 | Google linking flow, queue expiry, rate limit, Gemini model | Claude's technical decisions (G.4) | v0.3 |
 | G-9 | Admin access to user content | C: no access; metadata only | v0.4 |
 | G-21 | Superadmin using user features | C: all user features, own account and credits; cannot delete own account from any UI (D-039; was "last active admin protected") | v0.4, v0.8 |
-| G-22 | Admin 2FA | A: mandatory for every admin | v0.4 |
+| G-22 | Admin 2FA | A: mandatory for every admin (v0.4); **revised to optional by D-040 (v0.8)** | v0.8 |
 | G-11 | System tone fields | A: Name, Description, Style Instructions, Sample Content, Active, Sort Order | v0.4 |
 | G-3 | Support email and social links | A: Admin Settings → General | v0.4 |
 | G-13a | Signup bonus for a deleted email | A: never again; keyed hash kept (mechanism replaced by F-Q1 in v0.7: hash written at bonus grant) | v0.4 |
@@ -2399,7 +2404,7 @@ None remain apart from the starting values marked in Part E. G-37 was confirmed 
 These follow the confirmed rules and don't need your approval. \[Recommended\]
 
 - Gemini model choice after a Burmese test (G-29); `maxOutputTokens` and thinking configuration; finish-reason mapping.
-- Admin 2FA mechanics (TOTP via Fortify, 8 recovery codes, `/auth` modes, rate limit, `app:reset-admin-2fa`).
+- Optional admin 2FA mechanics (TOTP via Fortify, 8 recovery codes, `/auth` modes, rate limit, `app:reset-admin-2fa`).
 - Superadmin Artisan command `app:create-superadmin` (D-039); no demote, suspend or delete commands.
 - Metadata-only admin queries and resources, plus the automated test that scans admin responses for content fields.
 - Duplicate-payment safeguards: purchase\_request\_id generation and reuse, unique keys, Stripe idempotency keys, row locking, one transaction per webhook event, amount/session checks (B3.3).

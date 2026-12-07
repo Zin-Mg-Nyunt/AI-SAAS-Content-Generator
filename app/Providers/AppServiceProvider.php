@@ -3,10 +3,15 @@
 namespace App\Providers;
 
 use App\Domain\Admin\SettingsRepository;
+use App\Domain\Identity\Listeners\LinkPendingGoogleAccount;
+use App\Domain\Identity\Listeners\RecordLoginEvents;
+use App\Domain\Identity\Listeners\TrackSuperAdminTwoFactor;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -43,14 +48,14 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
+        // HLD A5: at least 8 characters, and in production not a known breached password.
+        Password::defaults(fn (): Password => app()->isProduction()
+            ? Password::min(8)->uncompromised()
+            : Password::min(8),
         );
+
+        Event::subscribe(RecordLoginEvents::class);
+        Event::subscribe(TrackSuperAdminTwoFactor::class);
+        Event::listen(Login::class, LinkPendingGoogleAccount::class);
     }
 }

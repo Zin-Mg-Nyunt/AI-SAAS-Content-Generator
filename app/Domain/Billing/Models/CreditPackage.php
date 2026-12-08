@@ -2,13 +2,16 @@
 
 namespace App\Domain\Billing\Models;
 
+use App\Domain\Catalog\Observers\ClearLandingCache;
 use Database\Factories\CreditPackageFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Soft deleted so that past payments keep their package. */
+#[ObservedBy(ClearLandingCache::class)]
 #[UseFactory(CreditPackageFactory::class)]
 class CreditPackage extends Model
 {

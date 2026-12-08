@@ -2,13 +2,16 @@
 
 namespace App\Domain\Catalog\Models;
 
+use App\Domain\Catalog\Observers\ClearLandingCache;
 use Database\Factories\TemplateFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** The system prompt is never sent to users. */
+#[ObservedBy(ClearLandingCache::class)]
 #[UseFactory(TemplateFactory::class)]
 class Template extends Model
 {

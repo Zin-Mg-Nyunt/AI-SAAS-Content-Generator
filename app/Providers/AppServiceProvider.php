@@ -8,10 +8,12 @@ use App\Domain\Identity\Listeners\RecordLoginEvents;
 use App\Domain\Identity\Listeners\TrackSuperAdminTwoFactor;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -32,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // HLD Part E: contact form 3 per 10 minutes per IP.
+        RateLimiter::for('contact', fn ($request) => Limit::perMinutes(10, 3)->by((string) $request->ip()));
     }
 
     /**

@@ -111,6 +111,12 @@ return [
 
     'key' => env('APP_KEY'),
 
+    /*
+     * Separate secret for the signup-bonus email hash (HLD B1.4, F-Q1). Never rotated
+     * without a re-hash plan: a new key makes every stored hash unmatchable.
+     */
+    'email_hash_key' => env('EMAIL_HASH_KEY'),
+
     'previous_keys' => [
         ...array_filter(
             explode(',', (string) env('APP_PREVIOUS_KEYS', '')),

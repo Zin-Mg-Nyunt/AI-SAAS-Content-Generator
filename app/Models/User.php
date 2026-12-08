@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Domain\Billing\Models\CreditTransaction;
+use App\Domain\Billing\Models\Wallet;
 use App\Domain\Catalog\Models\CustomTone;
 use App\Domain\Identity\Enums\UserRole;
 use App\Domain\Identity\Enums\UserStatus;
@@ -14,6 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -60,6 +63,33 @@ class User extends Authenticatable implements MustVerifyEmail
         'suspended_permanently' => false,
         'signup_bonus_eligible' => true,
     ];
+
+    /**
+     * Every account has a wallet from the moment it exists (HLD B1.1, C2), whichever path
+     * created it: registration, Google, app:create-superadmin or a factory.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (User $user): void {
+            $user->wallet()->create();
+        });
+    }
+
+    /**
+     * @return HasOne<Wallet, $this>
+     */
+    public function wallet(): HasOne
+    {
+        return $this->hasOne(Wallet::class);
+    }
+
+    /**
+     * @return HasMany<CreditTransaction, $this>
+     */
+    public function creditTransactions(): HasMany
+    {
+        return $this->hasMany(CreditTransaction::class);
+    }
 
     /**
      * @return HasMany<SocialAccount, $this>

@@ -54,6 +54,7 @@ class VerifyProduction extends Command
         $this->check('APP_DEBUG is false', config('app.debug') === false);
         $this->check('PREVIEW_UI_ENABLED is false', config('app.preview_ui_enabled') === false);
         $this->check('APP_KEY is set', filled(config('app.key')));
+        $this->check('EMAIL_HASH_KEY is set', filled(config('app.email_hash_key')));
     }
 
     private function verifyPreviewPathsAbsent(): void

@@ -42,3 +42,18 @@ export type SettingsPageProps = {
     twoFactor: TwoFactorStatus | null;
     account: AccountDeletionInfo;
 };
+
+/**
+ * Props for `auth/ConfirmEmailChange` (HLD B1.3, D-044): the page the emailed link opens. It changes
+ * nothing; the change is made by the POST behind its Confirm button, sent to the page's own URL.
+ * The token stays in that URL and is never a prop.
+ */
+export type ConfirmEmailChangePageProps = {
+    valid: boolean;
+    /** Set when `valid`. */
+    newEmail?: string;
+    /** Set when `valid`; the link expires 60 minutes after it was sent. */
+    expiresAt?: string;
+    /** Set when not `valid`: unknown, expired, used, or unavailable. */
+    message?: string;
+};

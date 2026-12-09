@@ -7,6 +7,7 @@ use App\Domain\Billing\Models\Wallet;
 use App\Domain\Catalog\Models\CustomTone;
 use App\Domain\Identity\Enums\UserRole;
 use App\Domain\Identity\Enums\UserStatus;
+use App\Domain\Identity\Models\EmailChangeRequest;
 use App\Domain\Identity\Models\LoginEvent;
 use App\Domain\Identity\Models\SocialAccount;
 use App\Notifications\QueuedVerifyEmail;
@@ -97,6 +98,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);
+    }
+
+    /**
+     * @return HasOne<EmailChangeRequest, $this>
+     */
+    public function emailChangeRequest(): HasOne
+    {
+        return $this->hasOne(EmailChangeRequest::class);
     }
 
     /**

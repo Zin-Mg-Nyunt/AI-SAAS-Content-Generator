@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Middleware\EnsureNotSuspended;
+use App\Http\Middleware\EnsureRecentIdentity;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureTwoFactorComplete;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequirePasswordIfSet;
 use App\Http\Middleware\RestrictTwoFactorRoutes;
 use App\Http\Middleware\ThrottleAuthRoutes;
 use Illuminate\Foundation\Application;
@@ -34,7 +36,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        $middleware->alias(['role' => EnsureRole::class]);
+        $middleware->alias([
+            'role' => EnsureRole::class,
+            'recent-identity' => EnsureRecentIdentity::class,
+            'password-if-set' => RequirePasswordIfSet::class,
+        ]);
 
         $middleware->web(append: [
             ThrottleAuthRoutes::class,

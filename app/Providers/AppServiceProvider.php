@@ -37,6 +37,15 @@ class AppServiceProvider extends ServiceProvider
 
         // HLD Part E: contact form 3 per 10 minutes per IP.
         RateLimiter::for('contact', fn ($request) => Limit::perMinutes(10, 3)->by((string) $request->ip()));
+
+        // Phase 5 starting values; the HLD sets only the verification resend (1/min) limit (D-044).
+        RateLimiter::for('email-change', fn ($request) => Limit::perHour(5)->by((string) $request->user()?->getAuthIdentifier()));
+        RateLimiter::for('email-change-resend', fn ($request) => [
+            Limit::perMinute(1)->by((string) $request->user()?->getAuthIdentifier()),
+            Limit::perHour(6)->by((string) $request->user()?->getAuthIdentifier()),
+        ]);
+        RateLimiter::for('email-change-confirm', fn ($request) => Limit::perMinute(10)->by((string) $request->ip()));
+        RateLimiter::for('password-setup', fn ($request) => Limit::perHour(3)->by((string) $request->user()?->getAuthIdentifier()));
     }
 
     /**

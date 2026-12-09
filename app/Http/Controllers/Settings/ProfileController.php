@@ -22,21 +22,16 @@ class ProfileController extends Controller
         return Inertia::render('settings/Profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'pendingEmailChange' => $this->pendingEmailChange($request),
         ]);
     }
 
     /**
-     * Update the user's profile information.
+     * Update the user's name. The email changes only through a confirmed request (HLD B1.3).
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
-
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
-
-        $request->user()->save();
+        $request->user()->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 
@@ -58,5 +53,19 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    /**
+     * @return array{email: string, expires_at: string}|null
+     */
+    private function pendingEmailChange(Request $request): ?array
+    {
+        $pending = $request->user()->emailChangeRequest;
+
+        if ($pending === null || $pending->isExpired()) {
+            return null;
+        }
+
+        return ['email' => $pending->new_email, 'expires_at' => $pending->expires_at->toIso8601String()];
     }
 }

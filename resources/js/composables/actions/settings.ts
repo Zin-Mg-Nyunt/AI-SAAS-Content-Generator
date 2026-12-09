@@ -8,7 +8,8 @@ import { notConnected } from './types';
  *
  * Stage D: profile and password go to Fortify's profile/password updates
  * (password change revokes other sessions); the email change, resend and
- * cancel go to the email-change endpoints (link to the new address, 60 min);
+ * cancel go to the email-change endpoints (link to the new address, 60 min; the link opens a
+ * confirmation page and the change is a separate POST to the same URL, D-044);
  * "Set a password" sends the standard reset email; the theme is saved to
  * `users.theme`. Two-Factor (admins): both actions first check a current code,
  * then regenerate recovery codes or start re-enrolment of a new device.

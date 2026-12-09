@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             CreditPackageSeeder::class,
             TemplateSeeder::class,
             SystemToneSeeder::class,
+            AiProviderSeeder::class,
         ]);
 
         // A known-password account exists only on a developer's machine.

@@ -10,3 +10,9 @@ Artisan::command('inspire', function () {
 
 // Wallet balances must equal the sum of their ledger rows (HLD C3).
 Schedule::command('app:check-credit-consistency')->dailyAt('03:00')->withoutOverlapping();
+
+// Heartbeat watchdog and Queue Wait Expiry (HLD C5, C5.1).
+Schedule::command('app:generation-watchdog')->everyThirtySeconds()->withoutOverlapping();
+
+// Stream events are replayable for 10 minutes after a generation ends (HLD C6.2).
+Schedule::command('app:purge-stream-events')->everyTenMinutes()->withoutOverlapping();

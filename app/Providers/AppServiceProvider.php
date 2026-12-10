@@ -45,6 +45,23 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(6)->by((string) $request->user()?->getAuthIdentifier()),
         ]);
         RateLimiter::for('email-change-confirm', fn ($request) => Limit::perMinute(10)->by((string) $request->ip()));
+        // HLD C5: POST /generations only, per user; status checks have their own limiter (D-026).
+        RateLimiter::for('generate', fn ($request) => Limit::perMinute((int) config('generation.rate_limits.generate'))
+            ->by((string) $request->user()?->getAuthIdentifier())
+            ->response(fn ($request, array $headers) => response()->json([
+                'code' => 'rate_limited',
+                'message' => 'Too many generation requests. Please wait a minute and try again.',
+            ], 429, $headers)));
+        // Status checks, stream opens, cancel and acknowledge: one shared per-user limit (HLD C6.5).
+        RateLimiter::for('generation-tracking', fn ($request) => Limit::perMinute((int) config('generation.rate_limits.tracking'))
+            ->by((string) $request->user()?->getAuthIdentifier()));
+        // Stream opens: a tighter per-user limit, since each open stream holds a PHP process (D-048).
+        RateLimiter::for('generation-stream', fn ($request) => Limit::perMinute((int) config('generation.rate_limits.stream'))
+            ->by((string) $request->user()?->getAuthIdentifier())
+            ->response(fn ($request, array $headers) => response()->json([
+                'code' => 'rate_limited',
+                'message' => 'Too many connection attempts. Please wait a moment.',
+            ], 429, $headers)));
         RateLimiter::for('password-setup', fn ($request) => Limit::perHour(3)->by((string) $request->user()?->getAuthIdentifier()));
     }
 

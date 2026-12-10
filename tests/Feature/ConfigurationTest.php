@@ -16,7 +16,7 @@ it('keeps the timeouts in order so a run is never delivered twice', function () 
 });
 
 it('has the HLD starting limits', function () {
-    expect(config('generation.rate_limits'))->toBe(['generate' => 6, 'tracking' => 120])
+    expect(config('generation.rate_limits'))->toBe(['generate' => 6, 'tracking' => 120, 'stream' => 10])
         ->and(config('generation.prompt_max_length'))->toBe(2000)
         ->and(config('generation.queue_wait_expiry_seconds'))->toBe(300)
         ->and(config('generation.stream.replay_retention_minutes'))->toBe(10)

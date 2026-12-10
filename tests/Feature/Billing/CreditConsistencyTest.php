@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Billing\CreditLedger;
+use App\Domain\Billing\Models\CreditReservation;
 use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Log;
@@ -32,4 +33,15 @@ test('runs every day', function () {
 
     expect($event)->not->toBeNull()
         ->and($event->expression)->toBe('0 3 * * *');
+});
+
+test('logs a critical error when reserved credits do not match open reservations', function () {
+    $reservation = CreditReservation::factory()->create(['amount' => 1]);
+    $userId = $reservation->user_id;
+
+    Log::shouldReceive('critical')->once()->withArgs(fn (string $message, array $context) => $context['reserved'] === [
+        ['user_id' => $userId, 'reserved' => 0, 'open_reservations' => 1],
+    ]);
+
+    $this->artisan('app:check-credit-consistency')->assertFailed();
 });

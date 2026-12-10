@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\ContactMessageController;
+use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\SeoController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,19 @@ Route::prefix('auth/google')->name('auth.google.')->controller(GoogleLoginContro
 // generate and checkout routes will add `verified`.
 Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+});
+
+// Generation endpoints (HLD A3, B2.1). Only starting a generation counts against the 6/min limit (C5).
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('generations', [GenerationController::class, 'store'])->middleware('throttle:generate')->name('generations.store');
+});
+
+// Following a generation: owner only, shared tracking limit (HLD C6.5, D-026).
+Route::middleware(['auth', 'throttle:generation-tracking'])->prefix('generations/{generation}')->name('generations.')->controller(GenerationController::class)->group(function () {
+    Route::get('status', 'status')->name('status');
+    Route::get('stream', 'stream')->middleware('throttle:generation-stream')->name('stream');
+    Route::post('cancel', 'cancel')->name('cancel');
+    Route::post('acknowledge', 'acknowledge')->name('acknowledge');
 });
 
 require __DIR__.'/settings.php';

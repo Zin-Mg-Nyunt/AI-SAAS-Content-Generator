@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-05_
+_Last updated: 2026-12-10_
 
 ## Where work stopped
 
@@ -210,6 +210,38 @@ After each step: run the affected tests, report real results, give a `git commit
 - **2026-12-10 Phase 6.1 built (uncommitted, Sonnet 5.5, D-045).** Run `php artisan migrate`, then optionally `php artisan db:seed --class=AiProviderSeeder` (creates the off provider and model). **Owner actions:** (1) create the Gemini API key in a Google AI Studio project that never had billing enabled, and put it in through the admin screen later, never in a file; (2) read the real free-tier RPM, TPM and RPD of `gemini-3.5-flash-lite` for that project in AI Studio and type them into the model's limits (use values a little below the shown ones for headroom); (3) supply the Privacy Policy and Terms copy covering Google's free-tier data use (D-045). Next: 6.2 to 6.4 with Opus 5.5: `AiProviderDriver`, `GeminiDriver` (its `max_output_tokens` and thinking values must be read from Google's docs for the model, not guessed), `ProviderHealthService`, slot and rate-window checks. A model with any limit unset must be refused.
 
 ## Update 2026-12-10 — phase 6.2–6.4 built (Opus 5.5), uncommitted
+
 - Built: driver interface and DTOs, `GeminiDriver` (SSE), `ProviderRegistry`, `ProviderHealthService`, `ProviderSlots`. See D-046.
 - Tests: 533 passed (78 in `tests/Feature/Providers`). PHPStan shows only the 9 older errors. `npm run check` fails only on the protected `CLAUDE.md`.
 - Next: owner commits 6.1 and 6.2–6.4; update CURRENT_STATUS for phase 6; then the phase 6 wrap-up or phase 7, after approval.
+
+## Update 2026-12-10 — phase 6 committed (`2e7441c`); phase 7 plan approved (D-047)
+
+- Next: 7.1 with Sonnet 5.5. Add the tables `generations`, `credit_reservations`, `generation_attempts`, `generation_stream_chunks` and `contents`, using the HLD C2 columns and the key indexes. Add the models, enums and factories. Add the config values from Part E and C5 to `config/generation.php` (some exist already). Write tests for the constraints: unique `active_user_id`, unique (user_id, client_request_id), unique reservation per generation, chunk PK (generation_id, seq).
+- Then 7.2–7.5 with Opus 5.5. Each step stops for approval.
+
+## Update 2026-12-10 — 7.1 built (Sonnet 5.5, uncommitted)
+
+- Tables, models, enums, factories and config for phase 7 are in place (D-047 technical note). Run `php artisan migrate` on the dev database after committing.
+- Next: 7.2 with Opus 5.5 (`POST /generations`, `ReservationService`, `PromptBuilder`; the owner approves the platform and language instruction wording before 7.2 is finished). `docs/CURRENT_STATUS.md` has the full 7.2–7.6 scope.
+
+## Update 2026-12-10 — 7.2 built (Opus 5.5, uncommitted)
+
+- `POST /generations` works end to end up to the queue. `ProcessGeneration` is still an empty shell, so a dispatched job does nothing yet. The prompt wording is approved (D-047).
+- Next: 7.3 with Opus 5.5, the `ProcessGeneration` body. It covers the fair wait (oldest `queued_at`), the claim and claim token, the call marker, `ProviderSlots`, the one call through `GeminiDriver` with a worker `StreamSink` (accept transaction, flushes, heartbeat, cancel check), and finalise Completed / Incomplete / Failed with `ReservationService` and `contents` (`Str::markdown`, raw HTML stripped). It also records attempts, reports to `ProviderHealthService`, and handles `retryUntil` / `failed()` → Expired.
+
+## Update 2026-12-10 — phase 7 built (Opus 5.5, uncommitted)
+
+- 7.1–7.6 are done (D-047). The server side of generation works end to end against faked Gemini responses. No real call has been made yet: there is no API key, and the limits from AI Studio are not set.
+- To try it locally after committing: run `php artisan migrate`, then run a worker with `php artisan queue:work --queue=generations` and the scheduler with `php artisan schedule:work`.
+- Next:
+    - The owner commits.
+    - Phase 8: content save, search and edit, the editor HTML sanitiser, and TXT export.
+    - Stage D: wire the Generate page, Dashboard and tracker to the real endpoints.
+
+## Update 2026-12-10 — phase 7 review fixes (D-048, uncommitted)
+
+- The Opus review of phase 7 found no critical or high security issue. Fixes built: P1 one live stream per generation (newest takes over) plus a 10/min stream-open limit; P2 job dispatched inside the start transaction on the database queue; S1 images reduced to alt text; S3 maintenance flag read as a boolean; P3 purge bounded to 24 h. Pest 661 passed.
+- Phase 8 must render streamed `chunk` text as text, never `v-html` (D-048 S2).
+- Stage E deployment checklist: give `/generations/*/stream` its own PHP-FPM pool (HLD R15, C7.6).
+- Next: the owner commits phase 7 together with these fixes.

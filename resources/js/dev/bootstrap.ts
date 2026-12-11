@@ -5,7 +5,10 @@ import { registerAdminUserActions } from '@/composables/actions/adminUsers';
 import { registerAuthActions } from '@/composables/actions/auth';
 import { registerBillingActions } from '@/composables/actions/billing';
 import { registerContactActions } from '@/composables/actions/contact';
-import { registerContentActions } from '@/composables/actions/content';
+import {
+    registerContentActions,
+    registerContentCopyLoader,
+} from '@/composables/actions/content';
 import { registerGenerationTransport } from '@/composables/actions/generation';
 import { registerMessageActions } from '@/composables/actions/messages';
 import { registerSettingsActions } from '@/composables/actions/settings';
@@ -19,7 +22,7 @@ import { mockAdminUserActions } from './actions/adminUsers';
 import { mockAuthActions } from './actions/auth';
 import { mockBillingActions } from './actions/billing';
 import { mockContactActions } from './actions/contact';
-import { mockContentActions } from './actions/content';
+import { mockContentActions, mockContentCopyLoader } from './actions/content';
 import { mockGenerationTransport } from './actions/generation';
 import { mockMessageActions } from './actions/messages';
 import { mockSettingsActions } from './actions/settings';
@@ -44,6 +47,7 @@ export function bootstrapPreview(): void {
     registerBillingActions(mockBillingActions);
     registerContactActions(mockContactActions);
     registerContentActions(mockContentActions);
+    registerContentCopyLoader(mockContentCopyLoader);
     registerGenerationTransport(mockGenerationTransport);
     registerMessageActions(mockMessageActions);
     registerSettingsActions(mockSettingsActions);

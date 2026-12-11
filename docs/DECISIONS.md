@@ -497,3 +497,29 @@ Owner-approved after the Phase 7 review (Opus 5.5 review; P1/P2 built by Opus 5.
 - **S3, maintenance flag read as a boolean:** `StartGeneration` reads `maintenance.enabled` with `FILTER_VALIDATE_BOOL`, so a stored `1` / `"1"` still blocks ordinary users.
 - **P3, bounded purge:** `app:purge-stream-events` only scans generations that ended between 24 h and 10 minutes ago (`LOOKBACK_HOURS = 24`); older events were removed by earlier runs.
 - **Phase 8 requirement (S2):** streamed `chunk` text is raw model output; the Output Box must render it as text (or through the same sanitiser), never with `v-html`.
+
+## D-049 · 2026-12-10 · Phase 8 plan: saved content
+
+- **Plan (owner-approved):** 8.1 HTML cleaner, 8.2 history list and detail (`/content`, `/content/{id}`), 8.3 save edits, 8.4 TXT export, 8.5 delete, 8.6 checks. Sonnet 5.5; Opus 5.5 reviews the cleaner. Save, Export and Delete buttons stay unconnected until Stage D.
+- **Dependency (owner):** `symfony/html-sanitizer` ^8.2.
+- **Allow-list (owner, HLD B4.2 amended):** adds `s`, `blockquote`, `pre`, `code`, `hr` to the HLD list. Tables and H4–H6 become plain text.
+- **Maintenance:** ordinary users can read but not save or delete; the superadmin can.
+- **Technical (Claude, 8.1):** unknown tags are removed and their text kept; script, embed and form-control tags go with their content; `<style>` and `<title>` leave inert escaped text (Symfony ignores the drop rule for head elements). The library's 20,000-character limit is off, so the save request must limit the size and reject invalid UTF-8.
+- **8.1 review (Opus, 2026-12-10):** no XSS, mutation-XSS, URL-scheme or attribute bypass found. For 8.3, before calling `clean()` the save request must: limit the size in bytes **and** the number of `<` (deeply nested input costs seconds of CPU in the HTML parser; Burmese is 3 bytes a character, so the byte limit alone can't be tight), reject invalid UTF-8, and be rate-limited. Saved HTML goes only into normal page content (`v-html` in a block element, TipTap).
+- **8.2–8.6 (Sonnet 5.5, 2026-12-10; owner asked for the rest of phase 8 in one go):**
+    - **Routes** (`auth` only, owner scoped, 404 for others): `GET /content`, `GET /content/{id}`, `PATCH /content/{id}` (200 `{content_html, updated_at}`, 423 maintenance, 422, 429), `DELETE /content/{id}` (204, 423), `GET /content/{id}/export/txt`.
+    - **History:** 20 per page, newest first; search is `LIKE` on prompt and plain text with wildcards literal; template filter is the snapshot template id, tone filter `system:ID` / `custom:ID`; invalid filter values are ignored.
+    - **Save limits (Claude, starting values in `config/content.php`; the HLD names none):** 512 KB, 20,000 `<`, 30 saves a minute. Content with no text left after cleaning is refused.
+    - **Delete:** removes the content and stream events and sets the generation's `prompt` to an empty string (the column is not nullable).
+    - **Fixed from phase 7:** the template snapshot now includes the category name (HLD B4.1); `content_text` is now plain text, not the model's Markdown. Rows created before this keep the old values.
+    - **Open for Stage D:** the date filter counts UTC days, but D-030 says local calendar days; the browser must send its time zone.
+
+## D-050 · 2026-12-11 · Phase 8 review fixes (performance and generated-HTML policy)
+
+Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
+
+- **P1, Content History rows carry no full text:** list rows have the summary and a 200-character plain-text `snippet` only (built from the first 600 characters of `content_text`; the full columns are not read). Copy fetches the full text on demand from the existing owner-only `GET /content/{id}` as JSON (`{id, content_html, content_text}`, `Cache-Control: no-store, private`, `Vary: Accept`); Inertia visits to the same URL still get the detail page. Frontend: `useContentCopyLoader()` (`useHttp`, connected now because it is read-only; the preview registers a mock loader, D-014) and `copyRichTextFrom()`, which calls `navigator.clipboard.write` at once with promise-valued `ClipboardItem` entries (Safari keeps the click's permission) and falls back to copying after load. One copy at a time; loaded texts are reused per id and `updated_at` within the page view, failures retried. Replaces the 2026-12-01 decision to send the full text with every row.
+- **P2, filter options from grouped JSON queries:** two `GROUP BY` queries over the snapshot id/name (and tone type) paths, most recently used name first; no content row is loaded or decoded in PHP. Deleted or unavailable templates and tones are still listed with `available: false`.
+- **S1, generated HTML has its own allow-list (`GeneratedContentSanitizer`):** applied to the Markdown-rendered HTML in `RunGeneration` before the content is saved. Kept: `p, br, strong, em, del, s, code, pre, blockquote, hr, h1–h6, ul, ol[start = digits], li, table, thead, tbody, tr, th[align], td[align]` (`align` only left / center / right) and `a[href]` with http, https or mailto, forced `rel="noopener noreferrer" target="_blank"`. Removed: every other tag (text kept), every other attribute (`on*`, `style`, `class`, `id`, `title`), images, form controls; script, style, embedded and math/svg content goes with its tag. The editor's `ContentSanitizer` (D-049) is unchanged, so an edited and saved item still reduces tables and H4–H6 to text.
+- **P3, search stays `LIKE '%q%'`:** acceptable at the expected scale. Possible later optimisation: a MySQL FULLTEXT index with the `ngram` parser (also works for Burmese). Not planned for any phase yet.
+- **Limitation (not changed, needs a separate decision):** the TipTap editor (StarterKit, no table extension) on the detail page and the Generate page does not show tables as tables, and its Save reduces them to text (D-049). Generated tables are kept in the stored HTML, in Copy and wherever `content_html` is shown without the editor.

@@ -32,7 +32,11 @@ final class MockContentHistory
             ? ['q' => 'eid sale', 'template' => 'promotional-email', 'tone' => null, 'from' => null, 'to' => null]
             : self::filters($request);
 
-        $matching = array_values(array_filter($all, fn (array $item): bool => self::matches($item, $filters)));
+        // Search reads the full text; the rows sent to the page never carry it (D-050).
+        $matching = array_values(array_map(
+            fn (array $item): array => array_diff_key($item, array_flip(['content_html', 'content_text'])),
+            array_filter($all, fn (array $item): bool => self::matches($item, $filters)),
+        ));
 
         return [
             'contents' => MockPaginator::paginate($matching, $request, self::PER_PAGE),

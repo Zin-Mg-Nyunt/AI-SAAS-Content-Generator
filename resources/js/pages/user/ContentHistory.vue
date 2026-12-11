@@ -11,8 +11,11 @@ import ListPagination from '@/components/ListPagination.vue';
 import NavButton from '@/components/NavButton.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
-import { useContentActions } from '@/composables/actions/content';
-import { COPY_MESSAGES, copyRichText } from '@/lib/clipboard';
+import {
+    useContentActions,
+    useContentCopyLoader,
+} from '@/composables/actions/content';
+import { COPY_MESSAGES, copyRichTextFrom } from '@/lib/clipboard';
 import {
     CONTENT_MESSAGES,
     EMPTY_FILTERS,
@@ -23,6 +26,7 @@ import {
 import { ERROR_TOAST_DURATION_MS } from '@/lib/flashToast';
 import { useNavTarget } from '@/lib/navigation';
 import type {
+    ContentCopy,
     ContentHistoryFilters,
     ContentHistoryPageProps,
     ContentListItem,
@@ -115,11 +119,47 @@ function showError(message: string): void {
     toast.error(message, { duration: ERROR_TOAST_DURATION_MS });
 }
 
+// --- Copy (D-050): the full text is fetched only when asked for -------------
+
+const loadForCopy = useContentCopyLoader();
+/** Loaded texts of this page view, by id and last change; failures are retried. */
+const copyCache = new Map<string, Promise<ContentCopy>>();
+const copyingId = ref<string | null>(null);
+
+function fullText(
+    item: ContentListItem,
+): Promise<{ html: string; plain: string }> {
+    const key = `${item.id}@${item.updated_at}`;
+    let loaded = copyCache.get(key);
+
+    if (!loaded) {
+        loaded = loadForCopy(item.id);
+        copyCache.set(key, loaded);
+        loaded.catch(() => copyCache.delete(key));
+    }
+
+    return loaded.then((content) => ({
+        html: content.content_html,
+        plain: content.content_text,
+    }));
+}
+
+/** Must start the clipboard write in the click itself (Safari): no await before it. */
 async function copy(item: ContentListItem): Promise<void> {
-    if (await copyRichText(item.content_html, item.content_text)) {
-        toast.success(COPY_MESSAGES.copied);
-    } else {
-        showError(COPY_MESSAGES.failed);
+    if (copyingId.value !== null) {
+        return;
+    }
+
+    copyingId.value = item.id;
+
+    try {
+        if (await copyRichTextFrom(fullText(item))) {
+            toast.success(COPY_MESSAGES.copied);
+        } else {
+            showError(COPY_MESSAGES.failed);
+        }
+    } finally {
+        copyingId.value = null;
     }
 }
 
@@ -221,6 +261,7 @@ async function confirmDelete(): Promise<void> {
                     :key="item.id"
                     :item="item"
                     :now="now"
+                    :copying="copyingId === item.id"
                     @copy="copy(item)"
                     @export="exportTxt(item)"
                     @delete="deleting = item"

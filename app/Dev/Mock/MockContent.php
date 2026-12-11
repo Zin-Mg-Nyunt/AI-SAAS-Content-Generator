@@ -86,8 +86,9 @@ final class MockContent
     }
 
     /**
-     * A History list row: the summary plus the full text, so row Copy works
-     * without another request (user decision 2026-12-01; owner-only page).
+     * A History list row with its full text, used by the mock search only;
+     * MockContentHistory removes the text before the rows reach the page
+     * (D-050: Copy fetches it on demand).
      *
      * @param  array<string, mixed>  $item
      * @return array<string, mixed>

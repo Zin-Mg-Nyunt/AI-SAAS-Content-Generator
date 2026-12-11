@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
 ## Where work stopped
 
@@ -245,3 +245,29 @@ After each step: run the affected tests, report real results, give a `git commit
 - Phase 8 must render streamed `chunk` text as text, never `v-html` (D-048 S2).
 - Stage E deployment checklist: give `/generations/*/stream` its own PHP-FPM pool (HLD R15, C7.6).
 - Next: the owner commits phase 7 together with these fixes.
+
+## Update 2026-12-10 — phase 8.1 HTML cleaner (uncommitted)
+
+- Phase 7 and its review fixes are committed (`1f831d4`).
+- 8.1 done (D-049): `ContentSanitizer` + `TextAlignSanitizer`, `symfony/html-sanitizer` added, HLD B4.2 allow-list amended. Opus security review passed.
+- Next: 8.2 history and detail. 8.3 must add the size, tag-count, UTF-8 and rate limits listed in D-049.
+- Open: `composer audit` reports advisories in installed packages (including `laravel/framework`); no update done without approval.
+
+## Update 2026-12-10 — phase 8 built (uncommitted)
+
+- 8.1–8.6 done (D-049): HTML cleaner, `/content` history and detail with real data, save, TXT export, delete. Pest 721 passed; PHPStan 9 older errors only. Not checked in a browser.
+- Stage D: connect Save / Export / Delete on the content pages, and send the browser's time zone with the date filter (D-030).
+- Next: phase 9 (Stripe checkout and webhook, Opus 5.5 for the logic), after the owner commits.
+- Open: `composer audit` advisories; one timing-sensitive test in the provider health tests (cooldown retry hint, can be off by one second) failed once and passed on rerun.
+
+## Update 2026-12-11 — phase 8 review fixes (D-050, uncommitted)
+
+- Done: history rows without full text (Copy fetches it on demand), grouped option queries, a separate generated-HTML sanitizer that keeps tables and H4–H6. Search unchanged (FULLTEXT + ngram recorded in D-050 as a possible later optimisation).
+- **Stage D requirements:**
+    - Content History titles and snippets render as plain text with `{{ }}`, never `v-html`.
+    - Streamed `chunk` text always renders as text, never as HTML.
+    - `v-html` only for sanitised `content_html` (generated: `GeneratedContentSanitizer`; edited: `ContentSanitizer`).
+    - Full content is fetched only when the user asks for Copy (`useContentCopyLoader`); list props never carry it.
+    - Date filters follow D-030: local calendar days. The browser sends its IANA time zone (e.g. `Asia/Yangon`), and the server turns the local day boundaries into the matching UTC range. Pagination, search, template, tone and date filters otherwise keep their current behaviour.
+- Open: tables show as tables only outside the TipTap editor (D-050 limitation); showing them in the editor needs the TipTap table extension, which is a new dependency and an owner decision.
+- Next: the owner commits phase 8 with these fixes; then phase 9.

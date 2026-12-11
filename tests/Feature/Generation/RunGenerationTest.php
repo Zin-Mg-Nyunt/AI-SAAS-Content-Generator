@@ -105,7 +105,7 @@ test('a normal run completes: content saved, credit charged once, events stored,
         ->and($generation->getAttribute('provider_call_started_at'))->not->toBeNull()
         ->and($generation->getAttribute('model_id'))->toBe($this->model->model_id)
         ->and($generation->getAttribute('finish_reason'))->toBe('STOP')
-        ->and($content->content_text)->toBe("# Title\n\nHello **world**")
+        ->and($content->content_text)->toBe("Title\n\nHello world")
         ->and($content->content_html)->toBe("<h1>Title</h1>\n<p>Hello <strong>world</strong></p>")
         ->and($content->title)->toBe($generation->getAttribute('prompt'))
         ->and($content->template_snapshot)->not->toHaveKey('system_prompt')
@@ -328,4 +328,17 @@ test('a failed job leaves a generation whose call may have started to the watchd
     (new ProcessGeneration($generation->id))->failed(new RuntimeException('crash'));
 
     expect($generation->fresh()->status)->toBe(GenerationStatus::Processing);
+});
+
+test('the saved HTML goes through the generated-content policy: tables and H4 kept, links made safe', function () {
+    $generation = queuedRun();
+    Http::fake(['*' => Http::response(geminiSse([["#### Plan\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n[site](https://example.com) <img src=x onerror=alert(1)>", 'STOP']]))]);
+
+    app(RunGeneration::class)->run($generation->id);
+
+    expect(Content::query()->sole()->content_html)
+        ->toContain('<h4>Plan</h4>')
+        ->toContain('<td>1</td>')
+        ->toContain('<a href="https://example.com" rel="noopener noreferrer" target="_blank">site</a>')
+        ->not->toContain('<img')->not->toContain('onerror');
 });

@@ -4,6 +4,8 @@ namespace App\Domain\Generation\Run;
 
 use App\Domain\Billing\ReservationService;
 use App\Domain\Content\ContentRenderer;
+use App\Domain\Content\GeneratedContentSanitizer;
+use App\Domain\Content\HtmlToText;
 use App\Domain\Content\Models\Content;
 use App\Domain\Generation\Enums\AttemptOutcome;
 use App\Domain\Generation\Enums\AttemptPurpose;
@@ -58,6 +60,8 @@ class RunGeneration
         private ProviderRegistry $registry,
         private ProviderHealthService $health,
         private ContentRenderer $renderer,
+        private HtmlToText $toText,
+        private GeneratedContentSanitizer $generatedSanitizer,
     ) {}
 
     public function run(string $generationId): RunOutcome
@@ -267,15 +271,17 @@ class RunGeneration
 
             if ($status === GenerationStatus::Completed) {
                 $snapshot = $generation->snapshot;
+                // Markdown -> HTML, then the generated-content allow-list (D-050).
+                $html = $this->generatedSanitizer->clean($this->renderer->toHtml($sink->acceptedText));
                 $content = Content::query()->create([
                     'user_id' => $generation->user_id,
                     'generation_id' => $generation->id,
                     'title' => (string) $generation->getAttribute('prompt'),
-                    'template_snapshot' => array_intersect_key((array) $snapshot['template'], array_flip(['id', 'name', 'slug', 'icon'])),
+                    'template_snapshot' => array_intersect_key((array) $snapshot['template'], array_flip(['id', 'name', 'slug', 'icon', 'category'])),
                     'tone_snapshot' => array_intersect_key((array) $snapshot['tone'], array_flip(['type', 'id', 'name'])),
                     'language' => $generation->language,
-                    'content_html' => $this->renderer->toHtml($sink->acceptedText),
-                    'content_text' => $sink->acceptedText,
+                    'content_html' => $html,
+                    'content_text' => $this->toText->convert($html),
                 ]);
 
                 $this->reservations->finalise($user, $generation);

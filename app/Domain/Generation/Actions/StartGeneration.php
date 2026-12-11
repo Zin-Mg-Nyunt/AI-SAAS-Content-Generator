@@ -196,6 +196,7 @@ class StartGeneration
                 'slug' => $template->slug,
                 'icon' => $template->icon,
                 'system_prompt' => $template->system_prompt,
+                'category' => $template->category->name,
             ],
             'tone' => $toneSnapshot,
             'cost' => $cost,

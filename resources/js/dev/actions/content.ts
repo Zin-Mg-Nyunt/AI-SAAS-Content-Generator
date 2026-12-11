@@ -1,4 +1,7 @@
-import type { ContentActions } from '@/composables/actions/content';
+import type {
+    ContentActions,
+    ContentCopyLoader,
+} from '@/composables/actions/content';
 import { downloadTextFile } from '@/lib/download';
 import { mockContentText } from './generation';
 
@@ -41,4 +44,15 @@ export const mockContentActions: ContentActions = {
 
         return { ok: true, message: 'Content deleted.' };
     },
+};
+
+/** Preview-only: Copy gets the mock generation's text, or a placeholder. */
+export const mockContentCopyLoader: ContentCopyLoader = async (id) => {
+    await pause();
+
+    const text =
+        mockContentText(id) ??
+        'Preview copy: the real text is fetched from the server.';
+
+    return { id, content_html: `<p>${text}</p>`, content_text: text };
 };

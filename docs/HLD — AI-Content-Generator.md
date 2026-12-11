@@ -31,6 +31,7 @@ The owner's decisions of 28 Nov 2026, recorded as **D-028** in `docs/DECISIONS.m
 | D-039 | **One role beside `user`: `superadmin`; created only by `app:create-superadmin`; no demote, suspend or delete of a superadmin; a superadmin cannot delete their own account from any UI; no last-active-admin safeguard** **\[Confirmed v0.8: D-039\]** | Replaces the `admin` role value, `app:create-admin` / `app:demote-admin` / `app:suspend-admin` / `app:delete-admin`, the promote path and the G-21 last-admin rule. "Admin" elsewhere in this document means the superadmin. `app:reset-admin-2fa` is unchanged. | A2, A5, A7, B1.4, B5.4, C7.1, C9, E, F, G |
 | D-040 | **2FA is optional for the superadmin** **\[Confirmed v0.8: D-040\]** | Replaces G-22's "mandatory" rule. A superadmin may turn 2FA on or off in Settings (off needs the account password). While it is on, the challenge is required at every login (password and Google) and an authenticated session that did not pass it is logged out. Without it, no setup is forced and no page is gated. Ordinary users still have no 2FA. `app:reset-admin-2fa` stays for lost devices. | A2, A3, A5, A6, B1, C2, C7.1, C9, E, F, G |
 | D-041 | **Google link and unlink: one Google account at a time** **\[Confirmed v0.8: D-041\]** | A user has at most one linked Google account and may unlink it and later connect a different one (Settings → Profile, password confirmation first). Unlink needs the current password; a Google-only user first signs in with Google again (`prompt=login`, same linked account, valid 5 minutes) and creates a password, saved in the same transaction as the unlink. On any failure the link stays and no password is saved. A waiting link from the login page has no time limit: it lasts until the session ends. | A6 U6, B1.2, C1, C9 |
+| D-049 | **Saved content keeps quotes, code, strikethrough and dividers** **\[Confirmed v0.8: D-049\]** | The editor save allow-list also keeps `s`, `blockquote`, `pre`, `code` and `hr`. Tables and H4–H6 are still reduced to their text | B4.2, C7.4 |
 
 ### Changes in v0.8
 
@@ -1250,7 +1251,7 @@ flowchart LR
 ```
 
 - In-place update, no versions, no extra history rows. The same rule applies to edits made on the Generate page after a generation completes: nothing is auto-saved after the initial save, Save updates the record, and unsaved edits are discarded on leaving (G-28). **\[Confirmed\]**
-- Allowed HTML after sanitising: `p, br, strong, em, u, h1, h2, h3, ul, ol, li, a[href]` and text-align styles; links forced to `rel="noopener noreferrer" target="_blank"`, only `http(s)` and `mailto` URLs. \[Recommended\]
+- Allowed HTML after sanitising: `p, br, strong, em, u, s, h1, h2, h3, ul, ol, li, blockquote, pre, code, hr, a[href]` and text-align styles (D-049); links forced to `rel="noopener noreferrer" target="_blank"`, only `http(s)` and `mailto` URLs. \[Recommended\]
 - Unsaved changes trigger a "Leave without saving?" prompt.
 
 ### B4.3 Copy, TXT export and delete

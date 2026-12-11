@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\ContactMessageController;
+use App\Http\Controllers\ContentController;
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\SeoController;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,15 @@ Route::middleware(['auth', 'throttle:generation-tracking'])->prefix('generations
     Route::get('stream', 'stream')->middleware('throttle:generation-stream')->name('stream');
     Route::post('cancel', 'cancel')->name('cancel');
     Route::post('acknowledge', 'acknowledge')->name('acknowledge');
+});
+
+// Saved content (HLD A6 U3, B4): owner only; unverified users may use what they have (A2).
+Route::middleware(['auth'])->prefix('content')->name('content.')->controller(ContentController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('{content}', 'show')->name('show');
+    Route::patch('{content}', 'update')->middleware('throttle:content-save')->name('update');
+    Route::delete('{content}', 'destroy')->name('destroy');
+    Route::get('{content}/export/txt', 'export')->name('export');
 });
 
 require __DIR__.'/settings.php';

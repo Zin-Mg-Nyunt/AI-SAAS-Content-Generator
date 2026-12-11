@@ -26,6 +26,8 @@ const props = defineProps<{
     item: ContentListItem;
     /** The visitor's clock after mount (null on the first render). */
     now: Date | null;
+    /** Copy is loading this item's full text (D-050). */
+    copying?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -114,9 +116,9 @@ const lang = computed(() => (props.item.language === 'my' ? 'my' : undefined));
                         Open
                     </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem @select="emit('copy')">
+                <DropdownMenuItem :disabled="copying" @select="emit('copy')">
                     <Copy class="size-4" />
-                    Copy
+                    {{ copying ? 'Copying…' : 'Copy' }}
                 </DropdownMenuItem>
                 <DropdownMenuItem @select="emit('export')">
                     <Download class="size-4" />

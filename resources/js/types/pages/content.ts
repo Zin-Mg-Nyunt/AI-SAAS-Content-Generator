@@ -1,8 +1,16 @@
 import type { ContentDetail, ContentSummary } from '../generation';
 import type { Paginated } from '../pagination';
 
-/** A Content History row: the summary plus the full text, so row Copy needs no request. */
-export type ContentListItem = ContentSummary & {
+/**
+ * A Content History row: the summary and a 200-character snippet only. Row
+ * Copy fetches the full text on demand (D-050), so the page props and the
+ * browser history never hold 20 full articles.
+ */
+export type ContentListItem = ContentSummary;
+
+/** The full text of one item, from `GET /content/{id}` as JSON (owner only). */
+export type ContentCopy = {
+    id: string;
     content_html: string;
     content_text: string;
 };

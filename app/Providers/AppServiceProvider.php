@@ -62,6 +62,8 @@ class AppServiceProvider extends ServiceProvider
                 'code' => 'rate_limited',
                 'message' => 'Too many connection attempts. Please wait a moment.',
             ], 429, $headers)));
+        RateLimiter::for('content-save', fn ($request) => Limit::perMinute((int) config('content.saves_per_minute'))
+            ->by((string) $request->user()?->getAuthIdentifier()));
         RateLimiter::for('password-setup', fn ($request) => Limit::perHour(3)->by((string) $request->user()?->getAuthIdentifier()));
     }
 

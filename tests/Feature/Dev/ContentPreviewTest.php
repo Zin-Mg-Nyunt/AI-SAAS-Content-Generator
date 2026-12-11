@@ -14,7 +14,7 @@ beforeEach(function () {
     Route::getRoutes()->refreshNameLookups();
 });
 
-it('lists 20 items per page, newest first, with the full text for Copy', function () {
+it('lists 20 items per page, newest first, with snippets but never the full text (D-050)', function () {
     $this->get('/dev/ui/content')
         ->assertInertia(fn (Assert $page) => $page
             ->component('user/ContentHistory')
@@ -24,7 +24,8 @@ it('lists 20 items per page, newest first, with the full text for Copy', functio
             ->has('contents.data', 20)
             ->where('contents.data.0.title', 'Cold brew launch post for Shwe Café')
             ->has('contents.data.0', fn (Assert $item) => $item
-                ->hasAll(['id', 'title', 'template', 'tone', 'language', 'snippet', 'created_at', 'updated_at', 'content_html', 'content_text']))
+                ->hasAll(['id', 'title', 'template', 'tone', 'language', 'snippet', 'created_at', 'updated_at'])
+                ->missingAll(['content_html', 'content_text']))
             ->where('filters', ['q' => null, 'template' => null, 'tone' => null, 'from' => null, 'to' => null])
             ->has('options.templates')
             ->has('options.tones'));

@@ -164,34 +164,21 @@ afterEach(() => {
 });
 
 describe('generation transport (D-014)', () => {
-    it('is not connected by default and reports a lost stream, never a failure', async () => {
+    it('reports a lost connection, never a failure, when the server is unreachable', async () => {
+        vi.stubGlobal('document', { cookie: '' });
+        vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError()));
         const transport = useGenerationTransport();
 
-        await expect(transport.start(request)).resolves.toEqual({
-            ok: false,
-            kind: 'rejected',
-            message: 'This action is not connected yet.',
-        });
-        await expect(transport.status('x')).resolves.toMatchObject({
-            ok: false,
-            kind: 'network',
-        });
-        await expect(
+        for (const result of [
+            transport.start(request),
+            transport.status('x'),
             transport.cancel('x', { acceptCharge: false }),
-        ).resolves.toMatchObject({ ok: false, kind: 'network' });
-
-        const lost = vi.fn();
-
-        transport.stream('x', 0, {
-            event: vi.fn(),
-            queued: vi.fn(),
-            rollover: vi.fn(),
-            lost,
-            gone: vi.fn(),
-        });
-        await Promise.resolve();
-
-        expect(lost).toHaveBeenCalledOnce();
+        ]) {
+            await expect(result).resolves.toMatchObject({
+                ok: false,
+                kind: 'network',
+            });
+        }
     });
 
     it('delegates to a registered transport', async () => {

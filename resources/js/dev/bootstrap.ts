@@ -37,8 +37,15 @@ import { mountPreviewToolbar } from './toolbar/mountPreviewToolbar';
  * include it and a production artifact without resources/js/dev still builds.
  * Each UI phase registers its mock actions here. app.ts calls this before any
  * page mounts, so pages that call an action on mount already get the mock.
+ *
+ * Only under /dev/ui: real pages talk to the real server. Nothing links from
+ * one to the other, so the page the tab was opened on decides.
  */
 export function bootstrapPreview(): void {
+    if (!window.location.pathname.startsWith('/dev/ui')) {
+        return;
+    }
+
     registerAdminCatalogActions(mockAdminCatalogActions);
     registerAdminProviderActions(mockAdminProviderActions);
     registerAdminSettingsActions(mockAdminSettingsActions);

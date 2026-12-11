@@ -83,6 +83,7 @@ test('invalid requests and blocked content never make a model unhealthy', functi
 })->with([ErrorClass::InvalidRequest, ErrorClass::Blocked]);
 
 test('a 429 cools down for the retry hint, or 60 seconds, without counting as a failure', function (?int $hint, int $seconds) {
+    $this->freezeSecond();
     record($this->model, failure(ErrorClass::RateLimit, $hint));
 
     expect(state($this->model)->status)->toBe(HealthStatus::CoolingDown)

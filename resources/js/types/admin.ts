@@ -3,7 +3,7 @@
  * Nothing here carries prompts or generated text (HLD G-9).
  */
 
-export type UserRole = 'user' | 'admin';
+export type UserRole = 'user' | 'admin' | 'superadmin';
 
 export type AccountStatus = 'active' | 'unverified' | 'suspended';
 

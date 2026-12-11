@@ -1,15 +1,21 @@
 import { useHttp } from '@inertiajs/vue3';
-import { show } from '@/actions/App/Http/Controllers/ContentController';
+import {
+    destroy,
+    exportMethod as exportTxtRoute,
+    show,
+    update,
+} from '@/actions/App/Http/Controllers/ContentController';
+import { downloadTextFile } from '@/lib/download';
+import { isOk, messageOf, sendJson } from '@/lib/http';
 import type { ContentCopy } from '@/types';
 import type { ActionResult } from './types';
-import { notConnected } from './types';
 
 /**
  * Content actions (HLD B4.2, B4.3, G-28; D-014): the Output Box after a
  * generation completed (U2), Content History rows (U3) and Content Detail
  * (U3a).
  *
- * Stage D: `save` sends `PATCH /content/{id}` with the editor HTML (the
+ * `save` sends `PATCH /content/{id}` with the editor HTML (the
  * server sanitises it, C7.4, and updates the same record in place: no
  * versions, no credits); `exportTxt` downloads `GET /content/{id}/export/txt`
  * (the server converts the stored HTML to plain text, stores nothing);
@@ -22,13 +28,63 @@ export type ContentActions = {
     remove(id: string): Promise<ActionResult>;
 };
 
-const notConnectedActions: ContentActions = {
-    save: async () => notConnected,
-    exportTxt: async () => notConnected,
-    remove: async () => notConnected,
+const SAVE_FAILED = "Couldn't save your changes. Please try again.";
+
+const serverActions: ContentActions = {
+    async save(id, html) {
+        const answer = await sendJson('patch', update.url(id), {
+            content_html: html,
+        });
+
+        return isOk(answer)
+            ? { ok: true, message: 'Changes saved' }
+            : { ok: false, message: messageOf(answer, SAVE_FAILED) };
+    },
+
+    async exportTxt(id) {
+        const failed = {
+            ok: false as const,
+            message: "Couldn't export this content. Please try again.",
+        };
+        const answer = await sendJson('get', exportTxtRoute.url(id));
+
+        if (!isOk(answer)) {
+            return { ok: false, message: messageOf(answer, failed.message) };
+        }
+
+        const name = /filename="?([^";]+)"?/.exec(
+            answer.response.headers.get('Content-Disposition') ?? '',
+        );
+
+        try {
+            downloadTextFile(
+                name?.[1] ?? 'content.txt',
+                await answer.response.text(),
+            );
+        } catch {
+            return failed;
+        }
+
+        return { ok: true, message: 'TXT file downloaded.' };
+    },
+
+    async remove(id) {
+        const answer = await sendJson('delete', destroy.url(id));
+
+        // Already gone (deleted in another tab): the wanted result.
+        return answer?.status === 404 || isOk(answer)
+            ? { ok: true, message: 'Content deleted.' }
+            : {
+                  ok: false,
+                  message: messageOf(
+                      answer,
+                      "Couldn't delete this content. Please try again.",
+                  ),
+              };
+    },
 };
 
-let implementation: ContentActions = notConnectedActions;
+let implementation: ContentActions = serverActions;
 
 /** Local UI preview only: the dev bootstrap registers a mock (D-014). */
 export function registerContentActions(actions: ContentActions): void {

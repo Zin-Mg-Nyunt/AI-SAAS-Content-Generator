@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\ContentController;
+use App\Http\Controllers\GenerateController;
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\SeoController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,8 @@ Route::prefix('auth/google')->name('auth.google.')->controller(GoogleLoginContro
 // generate and checkout routes will add `verified`.
 Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    // The page opens for an unverified user; starting a generation needs `verified` (HLD A2).
+    Route::get('generate', GenerateController::class)->name('generate');
 });
 
 // Generation endpoints (HLD A3, B2.1). Only starting a generation counts against the 6/min limit (C5).

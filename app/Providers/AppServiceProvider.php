@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureDevCommands();
 
         // HLD Part E: contact form 3 per 10 minutes per IP.
         RateLimiter::for('contact', fn ($request) => Limit::perMinutes(10, 3)->by((string) $request->ip()));
@@ -65,6 +67,20 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('content-save', fn ($request) => Limit::perMinute((int) config('content.saves_per_minute'))
             ->by((string) $request->user()?->getAuthIdentifier()));
         RateLimiter::for('password-setup', fn ($request) => Limit::perHour(3)->by((string) $request->user()?->getAuthIdentifier()));
+    }
+
+    /**
+     * `composer run dev`: a live stream holds one server process, so several are needed; the
+     * worker also takes the generations queue; the scheduler runs the watchdog.
+     */
+    private function configureDevCommands(): void
+    {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            DevCommands::register('env PHP_CLI_SERVER_WORKERS=4 php artisan serve --no-reload', 'server');
+        }
+
+        DevCommands::artisan('queue:listen --queue=generations,default --tries=1 --timeout=0 --sleep=1', 'queue');
+        DevCommands::artisan('schedule:work', 'scheduler');
     }
 
     /**

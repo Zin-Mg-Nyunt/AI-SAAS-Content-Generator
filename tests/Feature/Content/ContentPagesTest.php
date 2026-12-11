@@ -188,6 +188,7 @@ test('the number of option queries does not grow with the history', function () 
     };
 
     contentFor($user);
+    $count(); // Fills the settings cache, read on every page.
     $few = $count();
 
     foreach (range(1, 15) as $ignored) {

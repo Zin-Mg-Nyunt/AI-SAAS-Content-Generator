@@ -75,7 +75,8 @@ export function useGenerationForm(source: GenerationFormSource): {
 
         return generateBlockReason({
             maintenance: page.props.maintenance?.enabled ?? false,
-            isAdmin: user?.role === 'admin',
+            // The server's role is `superadmin`; `admin` is the preview persona.
+            isAdmin: user?.role === 'superadmin' || user?.role === 'admin',
             verified: Boolean(user?.email_verified_at),
             // Disabled from the click until a final server status (D-028);
             // while the POST is on its way the spinner says enough.

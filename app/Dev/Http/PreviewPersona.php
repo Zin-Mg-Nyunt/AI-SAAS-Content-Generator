@@ -42,6 +42,8 @@ final class PreviewPersona
         Inertia::share([
             'auth' => ['user' => MockPersonas::user($persona)],
             'credits' => MockPersonas::credits($persona),
+            // The real user's generations never reach the preview; its pages share mock ones.
+            'generationTracking' => null,
             'stripeTestMode' => true,
             'maintenance' => MockSettings::public($maintenance)['maintenance'],
             'preview' => [

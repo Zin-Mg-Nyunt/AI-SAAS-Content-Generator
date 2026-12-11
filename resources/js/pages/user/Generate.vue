@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { ChevronsUpDown, LayoutGrid } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import GenerationPanel from '@/components/generate/GenerationPanel.vue';
@@ -37,7 +37,11 @@ const page = usePage();
  * tracker follows a still-running generation in the background (HLD C6.3);
  * Incomplete, Failed and Cancelled text is never restored (D-025, D-028).
  */
-const generation = useGeneration({ owner: () => props.outputOwner });
+const refreshCredits = () => router.reload({ only: ['credits'] });
+const generation = useGeneration({
+    owner: () => props.outputOwner,
+    hooks: { onStarted: refreshCredits, onFinished: refreshCredits },
+});
 
 /** Generate asks the panel first while its output has unsaved edits (G-28). */
 const panel = ref<InstanceType<typeof GenerationPanel> | null>(null);

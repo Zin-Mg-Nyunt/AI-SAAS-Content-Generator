@@ -16,6 +16,7 @@ import { resolveNavTarget } from '@/lib/navigation';
 const page = usePage();
 const tracker = generationTracker();
 let disconnect: (() => void) | null = null;
+let stopListening: (() => void) | null = null;
 
 setGenerationContentOpener((contentId) => {
     const target = resolveNavTarget(
@@ -35,9 +36,16 @@ watch(
 onMounted(() => {
     tracker.sync(page.props.generationTracking);
     disconnect = tracker.connect();
+    // The credit was charged or released: show the new balance.
+    stopListening = tracker.onBackgroundEnd(() =>
+        router.reload({ only: ['credits'] }),
+    );
 });
 
-onUnmounted(() => disconnect?.());
+onUnmounted(() => {
+    disconnect?.();
+    stopListening?.();
+});
 </script>
 
 <template>

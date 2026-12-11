@@ -271,3 +271,9 @@ After each step: run the affected tests, report real results, give a `git commit
     - Date filters follow D-030: local calendar days. The browser sends its IANA time zone (e.g. `Asia/Yangon`), and the server turns the local day boundaries into the matching UTC range. Pagination, search, template, tone and date filters otherwise keep their current behaviour.
 - Open: tables show as tables only outside the TipTap editor (D-050 limitation); showing them in the editor needs the TipTap table extension, which is a new dependency and an owner decision.
 - Next: the owner commits phase 8 with these fixes; then phase 9.
+
+## Update 2026-12-11 — Generate page connected (D-051, uncommitted)
+
+- Done by Opus 5.5: `/generate` works against the server; Save, TXT export and Delete connected; `app:setup-provider`. Checked end to end on the test database with a stand-in for Gemini (start, live stream, 409, save, export, cancel with charge, delete). Not yet checked in a browser or with the real Gemini.
+- Owner: run `app:setup-provider`, add credits, restart `composer run dev`, try `/generate`.
+- Next: the owner's browser test and commit; then phase 9 (Stripe).

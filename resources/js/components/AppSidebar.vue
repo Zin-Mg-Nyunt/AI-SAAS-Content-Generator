@@ -35,13 +35,11 @@ const mainNavItems: NavItem[] = [
         title: 'Generate',
         href: '/generate',
         icon: WandSparkles,
-        comingSoon: true,
     },
     {
         title: 'Content History',
         href: '/content',
         icon: History,
-        comingSoon: true,
     },
     { title: 'My Tones', href: '/tones', icon: Palette, comingSoon: true },
     {

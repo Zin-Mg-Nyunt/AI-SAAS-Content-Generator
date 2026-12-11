@@ -2,6 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Admin\SettingsRepository;
+use App\Domain\Billing\Models\Wallet;
+use App\Domain\Generation\GenerationPageData;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,13 +39,29 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        /** @var User|null $user */
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'maintenance' => function (): array {
+                $maintenance = app(SettingsRepository::class)->group('maintenance');
+
+                return [
+                    'enabled' => filter_var($maintenance['enabled'], FILTER_VALIDATE_BOOL),
+                    'message' => (string) $maintenance['message'],
+                ];
+            },
+            // Signed-in users only: available credits and their generations (HLD A6 shell, C6.3).
+            ...($user === null ? [] : [
+                'credits' => fn (): array => ['available' => (int) Wallet::query()->find($user->id)?->available()],
+                'generationTracking' => fn (): array => app(GenerationPageData::class)->tracking($user),
+            ]),
         ];
     }
 }

@@ -1,12 +1,14 @@
+import { isOk, messageOf, sendJson } from '@/lib/http';
+import { send } from '@/routes/verification';
 import type { ActionResult } from './types';
-import { notConnected } from './types';
 
 /**
  * Email verification actions (HLD B1.1, D-014). Components call
  * `useVerificationActions()` and never know where the implementation comes from.
  *
- * Stage D: replace the default with Fortify's resend route (POST
- * /email/verification-notification via Inertia) and remove the register hook.
+ * A JSON post to Fortify's resend route (`POST /email/verification-notification`),
+ * which needs a signed-in user: an expired link is only opened after login
+ * because the verification route itself needs one.
  */
 export type VerificationActions = {
     /**
@@ -16,9 +18,47 @@ export type VerificationActions = {
     resend(email?: string | null): Promise<ActionResult>;
 };
 
-let implementation: VerificationActions = {
-    resend: async () => notConnected,
+const serverActions: VerificationActions = {
+    async resend() {
+        const answer = await sendJson('post', send.url());
+        const status = answer?.status;
+
+        if (status === 204) {
+            return { ok: true, message: 'Your email is already verified.' };
+        }
+
+        if (isOk(answer)) {
+            return {
+                ok: true,
+                message: "We've sent a new verification link to your email.",
+            };
+        }
+
+        if (status === 401) {
+            return {
+                ok: false,
+                message: 'Log in first, then ask for a new link.',
+            };
+        }
+
+        if (status === 429) {
+            return {
+                ok: false,
+                message: 'Please wait a minute before asking for another link.',
+            };
+        }
+
+        return {
+            ok: false,
+            message: messageOf(
+                answer,
+                "We couldn't send the link. Please try again.",
+            ),
+        };
+    },
 };
+
+let implementation: VerificationActions = serverActions;
 
 /** Local UI preview only: the dev bootstrap registers a mock (D-014). */
 export function registerVerificationActions(

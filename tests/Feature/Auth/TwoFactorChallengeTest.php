@@ -27,9 +27,12 @@ test('two factor challenge can be rendered', function () {
         'password' => 'password',
     ]);
 
-    $this->get(route('two-factor.login'))
+    $this->get(route('two-factor.login'))->assertRedirect('/auth?mode=two-factor');
+
+    $this->get('/auth?mode=two-factor')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('auth/TwoFactorChallenge'),
+            ->component('public/Auth')
+            ->where('mode', 'two-factor'),
         );
 });

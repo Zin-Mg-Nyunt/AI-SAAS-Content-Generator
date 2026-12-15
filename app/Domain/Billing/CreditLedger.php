@@ -5,6 +5,7 @@ namespace App\Domain\Billing;
 use App\Domain\Billing\Enums\CreditTransactionType;
 use App\Domain\Billing\Exceptions\CreditException;
 use App\Domain\Billing\Models\CreditTransaction;
+use App\Domain\Billing\Models\Payment;
 use App\Domain\Billing\Models\Wallet;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Models\User;
@@ -15,8 +16,7 @@ use Illuminate\Support\Facades\DB;
  * that locks the user row and then the wallet (lock order C3), writes one insert-only
  * ledger row with the balance before and after, and updates the balance. Called inside an
  * outer transaction (e.g. email verification) it joins it, so all of it commits or rolls
- * back together. `wallets.reserved` belongs to ReservationService (phase 7);
- * `creditForPurchase()` comes with Stripe (phase 9).
+ * back together. `wallets.reserved` belongs to ReservationService (phase 7).
  */
 class CreditLedger
 {
@@ -75,6 +75,22 @@ class CreditLedger
         $type = $cancelledAfterOutput ? CreditTransactionType::GenerationCancelled : CreditTransactionType::Generation;
 
         return $this->change($user, -$cost, $type, 'generation', $generationId, gains: false, checkAvailable: false);
+    }
+
+    /**
+     * Adds a purchase's credits (HLD B3.3 C). Called only by the verified webhook, which has
+     * locked the payment and found it unsettled. The ledger's unique key refuses a second
+     * credit for the same payment.
+     *
+     * @throws CreditException
+     */
+    public function creditForPurchase(User $user, Payment $payment): CreditTransaction
+    {
+        if ($payment->credits <= 0) {
+            throw CreditException::invalidAmount();
+        }
+
+        return $this->change($user, $payment->credits, CreditTransactionType::Purchase, 'payment', (string) $payment->id, gains: true);
     }
 
     /**

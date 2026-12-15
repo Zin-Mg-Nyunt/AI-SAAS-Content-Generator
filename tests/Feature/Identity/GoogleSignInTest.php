@@ -71,7 +71,7 @@ describe('linked Google account', function () {
         fakeGoogle();
 
         $this->get(route('auth.google.callback'))
-            ->assertRedirect(route('login'))
+            ->assertRedirect('/auth?mode=login')
             ->assertSessionHasErrors(['email' => $user->suspensionMessage()]);
 
         $this->assertGuest();
@@ -102,7 +102,7 @@ describe('linked Google account', function () {
         linkedTo($admin);
         fakeGoogle();
 
-        $this->get(route('auth.google.callback'))->assertRedirect(route('two-factor.login'));
+        $this->get(route('auth.google.callback'))->assertRedirect('/auth?mode=two-factor');
         $this->assertGuest();
 
         $code = app(Google2FA::class)->getCurrentOtp(decrypt($admin->two_factor_secret));
@@ -246,7 +246,7 @@ test('a failed Google round trip returns to the login with a message', function 
     Socialite::fake('google', fn () => throw new InvalidStateException);
 
     $this->get(route('auth.google.callback'))
-        ->assertRedirect(route('login'))
+        ->assertRedirect('/auth?mode=login')
         ->assertSessionHasErrors(['email' => GoogleLoginController::FAILED_MESSAGE]);
 
     $this->assertGuest();

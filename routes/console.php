@@ -16,3 +16,7 @@ Schedule::command('app:generation-watchdog')->everyThirtySeconds()->withoutOverl
 
 // Stream events are replayable for 10 minutes after a generation ends (HLD C6.2).
 Schedule::command('app:purge-stream-events')->everyTenMinutes()->withoutOverlapping();
+
+// Payments still Pending after their checkout closed (HLD B3.3 D). In the background: it waits for
+// Stripe, and must not hold up the generation watchdog.
+Schedule::command('payments:reconcile')->everyTenMinutes()->withoutOverlapping(30)->runInBackground();

@@ -14,6 +14,11 @@ import type { AuthMode } from '@/types';
  * Link Google to an existing account (HLD B1.2): never linked automatically; the
  * user proves ownership by entering the account password once.
  */
+const props = defineProps<{
+    /** The account waiting for the link (from the server). */
+    email: string | null;
+}>();
+
 const emit = defineEmits<{
     switchMode: [mode: AuthMode];
 }>();
@@ -32,7 +37,7 @@ async function submit(): Promise<void> {
 
     isLinking.value = true;
 
-    const result = await auth.linkGoogle(password.value);
+    const result = await auth.linkGoogle(props.email ?? '', password.value);
 
     isLinking.value = false;
 

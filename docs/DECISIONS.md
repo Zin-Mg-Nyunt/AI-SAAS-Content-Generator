@@ -533,3 +533,60 @@ Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
 - **`app:setup-provider`:** temporary way to enter the Gemini key (hidden input, stored encrypted) and the three limits (no defaults, D-045), until the admin screen exists.
 - **`composer run dev`:** 4 PHP server workers (a live stream holds one), the `generations` queue and the scheduler. Local only.
 - **Still to do in Stage D:** Dashboard and Quick Generate, Billing, Settings and the other pages; the UI compares the role with `admin` while the server says `superadmin` (fixed only in the Generate form).
+
+## D-052 · 2026-12-11 · Phase 9 steps and Stripe package
+
+- **Owner:** approved the phase 9 plan (9.1 package and tables, 9.2 checkout, 9.3 webhook, 9.4 reconciliation, 9.5 receipt email, 9.6 Billing page, 9.7 checks) and started 9.1. Opus 5.5 for 9.2–9.4, Sonnet 5.5 for the rest.
+- **Package:** `stripe/stripe-php` 23.1 (listed in D-001's dependencies).
+- **Reading of the HLD:** F-06 mentions an "idempotent grant path" for reconciliation; B3.3 D is followed, so only the verified webhook grants credits.
+- **Deleted accounts:** a late payment grants nothing (B3.5); expiring their open sessions comes with account deletion (phases 10–11).
+- **Config:** the app refuses to boot when `STRIPE_MODE` is unknown or a key is of the other mode. Empty keys are allowed; purchases are then unavailable.
+
+## D-053 · 2026-12-11 · Checkout details (phase 9.2)
+
+- **Answer:** `POST /billing/checkout` returns JSON `{checkout_url}`; refusals are `{code, message}`. On `purchase_ended` or `purchase_complete` the page must start the next purchase with a new id (9.6).
+- **Reuse:** a repeated attempt reads its session from Stripe, so the URL isn't stored. A short cache lock per payment makes simultaneous repeats share one session. The same id with another package or Stripe mode is refused.
+- **Session length:** 30 minutes plus a 2-minute margin, because Stripe refuses a session under 30 minutes when the request arrives a little late.
+- **Stripe errors:** a 400/404 refusal of a new session marks the payment Failed (it has no session, so it can't be paid). Any other error leaves it Pending. Logs carry Stripe's codes, never its message.
+- **USD only:** Adaptive Pricing is switched off per session. The user's email address is not sent to Stripe; they enter it on Stripe's page.
+- **For 9.4:** a Pending payment can have no session id (Stripe never answered); reconciliation must handle it.
+- **Tests:** `phpunit.xml` blanks the Stripe keys so tests never use those in `.env`.
+
+## D-054 · 2026-12-11 · Webhook details (phase 9.3)
+
+- **Route:** `POST /stripe/webhook`, outside the `web` group (no session or CSRF token); registered in `bootstrap/app.php`. 400 for a bad signature, 503 while the secret is empty, 200 for handled or ignored events.
+- **Only one path adds purchased credits:** `HandleStripeEvent` → `CreditLedger::creditForPurchase()`.
+- **Critical log, no credits:** session, amount or currency mismatch; unknown payment; money received for a Failed payment; deleted account. The error_logs table and alerts come in phases 10–11.
+- **Suspended users** still get credits they paid for (the HLD is silent on this).
+- **Local:** `stripe listen` needs `--events` with the four `checkout.session.*` events.
+
+## D-055 · 2026-12-11 · Reconciliation details (phase 9.4)
+
+- `payments:reconcile` runs every 10 minutes in the background. It never grants credits.
+- A payment paid at Stripe without a webhook is reported (critical log) once and then left for the webhook.
+- A Pending payment without a session id (Stripe never answered, so the user never got a payment page) is marked Failed without asking Stripe.
+- When Stripe is unavailable the run stops and the rest waits for the next one.
+
+## D-056 · 2026-12-11 · Billing page details (phase 9.6)
+
+- **Date filters:** days are the visitor's own days (D-030). The browser sends its UTC offset in minutes (`?tz=390`), not a zone name as D-050 says: Chrome calls Yangon "Asia/Rangoon", which PHP may not know. Content History still uses UTC days.
+- **Return from Stripe:** the page shows the payment named in the address only when it is the user's own. A cancel address whose payment is already Paid shows it as paid.
+- **Shared prop:** `stripeTestMode` is now on every page (HLD B3.2 notice).
+
+## D-057 · 2026-12-14 · Landing on `/` and the real `/auth` page (Stage D)
+
+- **Decision (user, 2026-12-14):** connect the landing page first, then make the designed `public/Auth` the real `/auth`, in one go; the five starter pages it replaces are deleted.
+- **Fortify stays the back end.** Its form posts (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/two-factor-challenge`) are unchanged; its GET pages redirect to the matching `/auth` mode and keep flashed errors for one more request. The reset email links straight to `/auth?mode=reset&token=…&email=…`; an invalid or used token shows "This link has expired".
+- **Intended page:** taken from `?intended=` when `/auth` opens, only a path on this site (no other host, no `//`, no backslash), and stored as Laravel's intended URL. After the admin 2FA step the same rule applies (intended, else `/admin`).
+- **Modes:** signed-in visitors are sent home, except for the expired-verification mode. The 2FA mode needs a half-finished login and the Google-link mode a waiting link; otherwise login mode opens. Opening any other mode drops a half-finished 2FA login. 2FA setup comes with the admin phases.
+- **Suspension** shows as the login notice with the support email (also after a Google sign-in or a suspension during a session), besides the email field error.
+- **Resend verification** needs a signed-in user: Fortify's verification link already requires login, so the expired-link page is only reached signed in.
+- **Contact form:** `POST /contact` answers JSON to the landing page's request; a 429 shows a friendly toast.
+
+## D-058 · 2026-12-15 · Branded email templates
+
+- **Decision (user, 2026-12-15):** build branded templates for the account and billing emails now; admin emails (critical alert, Settings test email) come with the admin phases.
+- **Look:** Laravel's mail views are published to `resources/views/vendor/mail` and themed with the Design System tokens (primary `#4F46E5`, background `#F7F7FA`, card white with border `#E3E5EC`). No email design exists in the HLD or UI PDFs, so this is a technical choice. Emails stay light; mail apps may adjust them in dark mode.
+- **Branding:** header (logo once uploaded, else site name), sign-off ("The {site} team") and footer (support email, "© {year} {site}") come from Settings → General through `App\Notifications\MailBranding`, never `config('app.name')`.
+- **Emails:** verify email (`QueuedVerifyEmail`), password reset (`ResetPasswordNotification`, replaces Laravel's default; link to `/auth?mode=reset…`), confirm new email, email changed, payment receipt (table view `resources/views/mail/payment-receipt.blade.php`). The verification email does not promise the signup bonus, because an email that already received one gets none (phase 3 rule).
+- **Preview:** `/dev/ui/emails` (preview-only, mock branding, nothing sent or saved).

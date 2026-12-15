@@ -213,6 +213,7 @@ function switchMode(mode: AuthMode): void {
                     />
                     <GoogleLinkForm
                         v-else-if="mode === 'google-link'"
+                        :email="email"
                         @switch-mode="switchMode"
                     />
                     <TwoFactorSetup

@@ -71,7 +71,7 @@ export const mockAuthActions: AuthActions = {
         };
     },
 
-    async linkGoogle(password) {
+    async linkGoogle(_email, password) {
         await delay(600);
 
         if (password === 'wrong') {

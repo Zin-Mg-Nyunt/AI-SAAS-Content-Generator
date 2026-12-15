@@ -25,11 +25,14 @@ use App\Dev\Mock\MockBillingPage;
 use App\Dev\Mock\MockContent;
 use App\Dev\Mock\MockContentHistory;
 use App\Dev\Mock\MockDashboard;
+use App\Dev\Mock\MockEmails;
 use App\Dev\Mock\MockGenerate;
 use App\Dev\Mock\MockLanding;
+use App\Dev\Mock\MockMailBranding;
 use App\Dev\Mock\MockPersonas;
 use App\Dev\Mock\MockSettingsPage;
 use App\Dev\Mock\MockTones;
+use App\Notifications\MailBranding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -41,6 +44,21 @@ Route::middleware(PreviewPersona::class)
         Route::inertia('/', 'dev/Index')->name('index');
         Route::inertia('components', 'dev/Components')->name('tools.components');
         Route::inertia('admin/components', 'dev/admin/Components')->name('tools.admin.components');
+
+        // Emails: every email the app sends, rendered with mock data (nothing is sent).
+        Route::get('emails', function () {
+            $links = collect(MockEmails::EMAILS)
+                ->map(fn (string $label, string $slug): string => '<li><a href="'.e(url("dev/ui/emails/{$slug}")).'">'.e($label).'</a></li>')
+                ->implode('');
+
+            return response('<!doctype html><meta charset="utf-8"><title>Email previews</title><body style="font-family:system-ui;padding:24px"><h1>Email previews</h1><ul>'.$links.'</ul></body>');
+        })->name('tools.emails');
+
+        Route::get('emails/{email}', function (string $email) {
+            app()->instance(MailBranding::class, app(MockMailBranding::class));
+
+            return response(MockEmails::render($email) ?? abort(404));
+        })->name('tools.email');
 
         // A1 · Landing page (HLD A4) → real path "/".
         Route::get('landing', fn (Request $request) => Inertia::render('public/Landing', MockLanding::page(

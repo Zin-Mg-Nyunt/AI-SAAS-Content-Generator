@@ -17,8 +17,9 @@ describe('suspension on every request', function () {
         $user->forceFill(['suspended_permanently' => true])->save();
 
         $this->get('/_test/members')
-            ->assertRedirect(route('login'))
-            ->assertSessionHasErrors(['email' => 'Account suspended.']);
+            ->assertRedirect('/auth?mode=login')
+            ->assertSessionHasErrors(['email' => 'Account suspended.'])
+            ->assertSessionHas('auth_notice.kind', 'suspended');
         $this->assertGuest();
     });
 

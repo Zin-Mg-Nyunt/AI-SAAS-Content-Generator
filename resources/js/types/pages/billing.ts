@@ -36,7 +36,7 @@ export type CheckoutReturn =
           created_at: string;
       };
 
-/** Props for `user/Billing` (HLD U5): BillingController@index in Stage D. */
+/** Props for `user/Billing` (HLD U5), from BillingController. */
 export type BillingPageProps = {
     balance: CreditBalance;
     /** Credits granted from Paid purchases; refunds never subtract (G-38). */

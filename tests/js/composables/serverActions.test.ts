@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useBillingActions } from '@/composables/actions/billing';
+import { useContactActions } from '@/composables/actions/contact';
 import { useContentActions } from '@/composables/actions/content';
 import { useGenerationTransport } from '@/composables/actions/generation';
 import { downloadTextFile } from '@/lib/download';
@@ -41,14 +43,16 @@ class FakeEventSource extends EventTarget {
 }
 
 const reload = vi.fn();
+const assign = vi.fn();
 
 beforeEach(() => {
     fetchMock.mockReset();
     reload.mockReset();
+    assign.mockReset();
     vi.mocked(downloadTextFile).mockReset();
     vi.stubGlobal('fetch', fetchMock);
     vi.stubGlobal('document', { cookie: 'a=1; XSRF-TOKEN=tok%3D' });
-    vi.stubGlobal('window', { location: { reload } });
+    vi.stubGlobal('window', { location: { reload, assign } });
     vi.stubGlobal('EventSource', FakeEventSource);
 });
 
@@ -271,5 +275,108 @@ describe('content actions', () => {
         expect(await actions.remove('c1')).toMatchObject({ ok: true });
         answer(500);
         expect(await actions.remove('c1')).toMatchObject({ ok: false });
+    });
+});
+
+describe('checkout', () => {
+    const buy = () => useBillingActions().checkout(2, 'attempt-1');
+
+    it('sends only the package and the purchase id, then opens Stripe', async () => {
+        answer(200, { checkout_url: 'https://checkout.stripe.com/c/pay/cs_1' });
+
+        expect(await buy()).toMatchObject({ ok: true });
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe('/billing/checkout');
+        expect(JSON.parse(init.body)).toEqual({
+            package_id: 2,
+            purchase_request_id: 'attempt-1',
+        });
+        expect(assign).toHaveBeenCalledWith(
+            'https://checkout.stripe.com/c/pay/cs_1',
+        );
+    });
+
+    it.each(['purchase_ended', 'purchase_complete'])(
+        'needs a new purchase id after %s',
+        async (code) => {
+            answer(409, { code, message: 'Over' });
+
+            expect(await buy()).toEqual({
+                ok: false,
+                message: 'Over',
+                attemptEnded: true,
+            });
+        },
+    );
+
+    it('keeps the purchase id when the try may be repeated', async () => {
+        answer(502, { code: 'stripe_unavailable', message: 'internal' });
+        expect(await buy()).toMatchObject({
+            ok: false,
+            attemptEnded: false,
+            message: expect.stringContaining("haven't been charged"),
+        });
+
+        fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+        expect(await buy()).toMatchObject({ ok: false, attemptEnded: false });
+    });
+
+    it('never follows an address that is not https', async () => {
+        answer(200, { checkout_url: 'javascript:alert(1)' });
+
+        expect(await buy()).toMatchObject({ ok: false });
+        expect(assign).not.toHaveBeenCalled();
+    });
+});
+
+describe('contact', () => {
+    const submission = {
+        name: 'Visitor',
+        email: 'visitor@example.com',
+        subject: 'A question',
+        message: 'How do credits work?',
+        website: '',
+        started_at: 1_700_000_000_000,
+    };
+
+    it('posts the form as JSON and shows the server message', async () => {
+        answer(200, { message: 'Message sent.' });
+
+        const result = await useContactActions().send(submission);
+
+        expect(result).toEqual({ ok: true, message: 'Message sent.' });
+
+        const [url, init] = fetchMock.mock.calls[0];
+
+        expect(url).toBe('/contact');
+        expect(init.method).toBe('POST');
+        expect(JSON.parse(init.body)).toEqual(submission);
+    });
+
+    it('returns field errors, a friendly rate-limit message and a lost connection', async () => {
+        answer(422, {
+            message: 'The email field must be a valid email address.',
+            errors: {
+                email: ['The email field must be a valid email address.'],
+            },
+        });
+        answer(429, { message: 'Too Many Attempts.' });
+        fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+
+        const actions = useContactActions();
+
+        expect(await actions.send(submission)).toEqual({
+            ok: false,
+            message: 'The email field must be a valid email address.',
+            errors: { email: 'The email field must be a valid email address.' },
+        });
+        expect(await actions.send(submission)).toMatchObject({
+            ok: false,
+            message: expect.stringContaining('wait a few minutes'),
+        });
+        expect(await actions.send(submission)).toMatchObject({
+            ok: false,
+            message: expect.stringContaining("couldn't reach the server"),
+        });
     });
 });

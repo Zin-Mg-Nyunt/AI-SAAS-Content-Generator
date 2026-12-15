@@ -4,10 +4,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
 
-test('login screen can be rendered', function () {
-    $response = $this->get(route('login'));
-
-    $response->assertOk();
+test('the login address opens the login mode of /auth', function () {
+    $this->get(route('login'))->assertRedirect('/auth?mode=login');
 });
 
 test('users can authenticate using the login screen', function () {

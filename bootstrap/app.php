@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\EnsureNotSuspended;
 use App\Http\Middleware\EnsureRecentIdentity;
 use App\Http\Middleware\EnsureRole;
@@ -23,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
+            // Outside the `web` group: no session, no CSRF token; the signature is checked instead.
+            Route::post('stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
+
             // Local-only mock UI preview (D-012, D-015). Three independent locks: the local
             // environment, PREVIEW_UI_ENABLED, and routes/dev.php being present at all
             // (it is left out of production artifacts). Never references App\Dev classes.

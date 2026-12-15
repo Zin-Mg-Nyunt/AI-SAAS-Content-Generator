@@ -8,16 +8,18 @@ use Illuminate\Http\Response;
 class SeoController extends Controller
 {
     /**
-     * Only the landing page for now; `/auth` is listed once that page is served for real.
+     * The two public pages (HLD A3): the landing page and `/auth`.
      */
     public function sitemap(): Response
     {
         $url = e(url('/'));
+        $authUrl = e(url('/auth'));
 
         $xml = <<<XML
         <?xml version="1.0" encoding="UTF-8"?>
         <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
             <url><loc>{$url}</loc></url>
+            <url><loc>{$authUrl}</loc></url>
         </urlset>
         XML;
 

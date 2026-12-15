@@ -27,6 +27,12 @@ class PendingGoogleLink
         ]);
     }
 
+    /** The email of the account waiting for the link, shown on the link form; null when none waits. */
+    public static function email(Session $session): ?string
+    {
+        return self::current($session)['email'] ?? null;
+    }
+
     /** Called after the account password was checked for this user. */
     public static function markPasswordProven(Session $session, User $user): void
     {

@@ -93,3 +93,17 @@ it('limits an IP to 3 messages in 10 minutes', function () {
 
     expect(ContactMessage::count())->toBe(4);
 });
+
+it('answers the landing page JSON request with JSON instead of a redirect', function () {
+    $this->postJson('/contact', contactPayload())
+        ->assertOk()
+        ->assertExactJson(['message' => "Message sent. Thanks — we'll reply to your email."]);
+
+    expect(ContactMessage::query()->count())->toBe(1);
+});
+
+it('answers invalid JSON requests with field errors', function () {
+    $this->postJson('/contact', contactPayload(['email' => 'not-an-email']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['email']);
+});

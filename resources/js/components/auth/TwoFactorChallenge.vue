@@ -81,7 +81,10 @@ async function verify(): Promise<void> {
     isVerifying.value = false;
 
     if (result.ok) {
-        toast.success(result.message);
+        // An empty message: the next page (dashboard, intended page) speaks for itself.
+        if (result.message) {
+            toast.success(result.message);
+        }
 
         return;
     }

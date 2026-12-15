@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Domain\Identity\Actions\CreateGoogleUser;
 use App\Domain\Identity\Actions\LinkGoogleAccount;
+use App\Domain\Identity\AuthNotice;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\GoogleIntent;
 use App\Domain\Identity\LoginMethod;
@@ -88,7 +89,7 @@ class GoogleLoginController extends Controller
         }
 
         if (! $registration->isOpen()) {
-            return redirect()->route('login')->withErrors(['email' => 'Registration is closed.']);
+            return redirect('/auth?mode=login')->withErrors(['email' => 'Registration is closed.']);
         }
 
         $raw = $google instanceof GoogleUser ? $google->getRaw() : [];
@@ -114,7 +115,9 @@ class GoogleLoginController extends Controller
         }
 
         if ($user->isSuspended()) {
-            return redirect()->route('login')->withErrors(['email' => $user->suspensionMessage()]);
+            AuthNotice::flashSuspended($request->session(), $user);
+
+            return redirect('/auth?mode=login')->withErrors(['email' => $user->suspensionMessage()]);
         }
 
         if ($user->isSuperAdmin() && $user->two_factor_confirmed_at !== null) {
@@ -124,7 +127,7 @@ class GoogleLoginController extends Controller
                 LoginMethod::SESSION_KEY => LoginMethod::GOOGLE,
             ]);
 
-            return redirect()->route('two-factor.login');
+            return redirect('/auth?mode=two-factor');
         }
 
         $request->session()->forget(LoginMethod::SESSION_KEY);
@@ -191,6 +194,6 @@ class GoogleLoginController extends Controller
 
     private function failed(): RedirectResponse
     {
-        return redirect()->route('login')->withErrors(['email' => self::FAILED_MESSAGE]);
+        return redirect('/auth?mode=login')->withErrors(['email' => self::FAILED_MESSAGE]);
     }
 }

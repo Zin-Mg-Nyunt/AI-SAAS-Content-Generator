@@ -29,7 +29,7 @@ import type {
  *
  * The success return never adds credits: while the returned payment is
  * Pending the page re-reads it with partial reloads; only the verified
- * webhook (Stage D) marks it Paid and grants the credits.
+ * webhook marks it Paid and grants the credits.
  */
 defineOptions({
     layout: { title: 'Credit & Billing' },
@@ -55,9 +55,11 @@ const banner = computed(() =>
 );
 const justUpdated = ref(false);
 let poll: ReturnType<typeof setTimeout> | null = null;
+/** A re-read that ends after the visitor left must not start the next one. */
+let left = false;
 
 function schedulePoll(): void {
-    if (poll !== null || props.checkout?.status !== 'pending') {
+    if (left || poll !== null || props.checkout?.status !== 'pending') {
         return;
     }
 
@@ -109,10 +111,14 @@ onMounted(() => {
         });
     }
 
+    window.addEventListener('pageshow', backFromStripe);
     schedulePoll();
 });
 
 onBeforeUnmount(() => {
+    left = true;
+    window.removeEventListener('pageshow', backFromStripe);
+
     if (poll !== null) {
         clearTimeout(poll);
     }
@@ -136,6 +142,14 @@ const blockReason = computed(() =>
     }),
 );
 
+/** The browser's Back button can restore this page as it was left, buttons disabled. */
+function backFromStripe(event: PageTransitionEvent): void {
+    if (event.persisted) {
+        pendingId.value = null;
+        router.reload();
+    }
+}
+
 async function buy(pack: CreditPackage): Promise<void> {
     if (pendingId.value !== null || blockReason.value !== null) {
         return;
@@ -153,6 +167,13 @@ async function buy(pack: CreditPackage): Promise<void> {
     // On success the browser is on its way to Stripe; keep the buttons disabled.
     if (!result.ok) {
         pendingId.value = null;
+
+        // This attempt is over: the next click is a new purchase (D-053).
+        if (result.attemptEnded) {
+            attempt = null;
+            router.reload();
+        }
+
         toast.error(result.message, { duration: ERROR_TOAST_DURATION_MS });
     }
 }
@@ -164,7 +185,7 @@ function filterTransactions(patch: Partial<TransactionFilters>): void {
     // Keep the rest of the URL (?package, ?checkout) so the return banner stays.
     const params = new URLSearchParams(window.location.search);
 
-    for (const key of ['page', 'type', 'from', 'to']) {
+    for (const key of ['page', 'type', 'from', 'to', 'tz']) {
         params.delete(key);
     }
 
@@ -172,6 +193,14 @@ function filterTransactions(patch: Partial<TransactionFilters>): void {
         if (value) {
             params.set(key, value);
         }
+    }
+
+    // The days are the visitor's own calendar days (D-030).
+    const day = next.from ?? next.to;
+
+    if (day) {
+        const offset = new Date(`${day}T00:00:00`).getTimezoneOffset();
+        params.set('tz', String(-offset));
     }
 
     router.get(window.location.pathname, Object.fromEntries(params.entries()), {

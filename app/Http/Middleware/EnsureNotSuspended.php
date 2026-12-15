@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Identity\AuthNotice;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,8 +28,12 @@ class EnsureNotSuspended
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return $request->expectsJson()
-            ? response()->json(['message' => $message], 403)
-            : redirect()->route('login')->withErrors(['email' => $message]);
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message], 403);
+        }
+
+        AuthNotice::flashSuspended($request->session(), $user);
+
+        return redirect('/auth?mode=login')->withErrors(['email' => $message]);
     }
 }

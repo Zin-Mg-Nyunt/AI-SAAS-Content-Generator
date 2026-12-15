@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domain\Admin\SettingsRepository;
+use App\Domain\Billing\StripeConfig;
 use App\Domain\Identity\Listeners\LinkPendingGoogleAccount;
 use App\Domain\Identity\Listeners\RecordLoginEvents;
 use App\Domain\Identity\Listeners\TrackSuperAdminTwoFactor;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        StripeConfig::assertValid();
         $this->configureDefaults();
         $this->configureDevCommands();
 
@@ -66,6 +68,12 @@ class AppServiceProvider extends ServiceProvider
             ], 429, $headers)));
         RateLimiter::for('content-save', fn ($request) => Limit::perMinute((int) config('content.saves_per_minute'))
             ->by((string) $request->user()?->getAuthIdentifier()));
+        RateLimiter::for('checkout', fn ($request) => Limit::perMinute((int) config('billing.checkouts_per_minute'))
+            ->by((string) $request->user()?->getAuthIdentifier())
+            ->response(fn ($request, array $headers) => response()->json([
+                'code' => 'rate_limited',
+                'message' => 'Too many purchase attempts. Please wait a minute and try again.',
+            ], 429, $headers)));
         RateLimiter::for('password-setup', fn ($request) => Limit::perHour(3)->by((string) $request->user()?->getAuthIdentifier()));
     }
 

@@ -3,8 +3,8 @@
 use App\Domain\Admin\SettingsRepository;
 use App\Models\User;
 use App\Notifications\QueuedVerifyEmail;
+use App\Notifications\ResetPasswordNotification as ResetPassword;
 use Illuminate\Auth\Events\Verified;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;

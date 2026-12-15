@@ -83,7 +83,6 @@ const inertiaApp = createInertiaApp({
     },
     layout: (name) => {
         switch (true) {
-            case name === 'Welcome':
             case name === 'dev/Index':
                 return null;
             case name.startsWith('public/'):

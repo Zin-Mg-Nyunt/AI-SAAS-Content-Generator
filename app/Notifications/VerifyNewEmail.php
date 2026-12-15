@@ -25,10 +25,14 @@ class VerifyNewEmail extends Notification implements ShouldQueue
 
     public function toMail(mixed $notifiable): MailMessage
     {
+        $brand = app(MailBranding::class);
+
         return (new MailMessage)
             ->subject('Confirm your new email address')
-            ->line('Confirm this address to use it for your account. The link works for '.EmailChangeRequest::EXPIRES_MINUTES.' minutes.')
+            ->greeting('Confirm your new email')
+            ->line("Someone asked to use this address for a {$brand->siteName()} account. Confirm it to finish the change.")
             ->action('Confirm email address', route('email-change.confirm', ['token' => $this->token]))
-            ->line('If you did not ask for this, ignore this email. Nothing changes until the link is used.');
+            ->line('The link works for '.EmailChangeRequest::EXPIRES_MINUTES.' minutes. Until it is used, the account keeps its current email.')
+            ->line("If you didn't ask for this, you can ignore this email. Nothing changes.");
     }
 }

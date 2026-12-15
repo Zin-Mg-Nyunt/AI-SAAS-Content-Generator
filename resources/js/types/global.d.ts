@@ -28,7 +28,7 @@ declare module '@inertiajs/core' {
              * Shared from Stage D; in the preview only on some mock states.
              */
             generationTracking?: GenerationTracking;
-            /** Shared from Phase 9 (Stripe); undefined until then. */
+            /** Stripe runs in Test Mode (HLD B3.2): show the "Demo payments" note. */
             stripeTestMode?: boolean;
             /** Maintenance mode (HLD B5.7): shared on every page from Stage C. */
             maintenance?: { enabled: boolean; message: string };

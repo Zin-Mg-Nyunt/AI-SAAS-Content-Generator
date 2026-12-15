@@ -24,10 +24,14 @@ class EmailChangedNotice extends Notification implements ShouldQueue
 
     public function toMail(mixed $notifiable): MailMessage
     {
+        $brand = app(MailBranding::class);
+
         return (new MailMessage)
             ->subject('Your account email was changed')
-            ->line('The email address of your account was changed to '.self::mask($this->newEmail).'.')
-            ->line('This address no longer signs in to the account. If you did not do this, reset your password right away and contact support.');
+            ->greeting('Your email was changed')
+            ->line("The email address of your {$brand->siteName()} account was changed to ".self::mask($this->newEmail).'.')
+            ->line('This address no longer signs in to the account.')
+            ->line("**Didn't do this?** Reset your password right away and contact support.");
     }
 
     /** Keeps the first letter of the name and the whole domain: "j***@example.com". */

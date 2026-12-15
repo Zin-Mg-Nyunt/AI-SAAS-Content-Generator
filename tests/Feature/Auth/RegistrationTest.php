@@ -6,10 +6,8 @@ beforeEach(function () {
     $this->skipUnlessFortifyHas(Features::registration());
 });
 
-test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
-
-    $response->assertOk();
+test('the register address opens the register mode of /auth', function () {
+    $this->get(route('register'))->assertRedirect('/auth?mode=register');
 });
 
 test('new users can register', function () {

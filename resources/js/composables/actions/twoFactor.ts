@@ -1,14 +1,17 @@
 import type { ActionResult } from './types';
+import { postAction } from '@/lib/inertiaAction';
+import { logout as logoutRoute } from '@/routes';
+import { store as twoFactorLogin } from '@/routes/two-factor/login';
 import { notConnected } from './types';
 
 /**
  * Admin two-factor actions (HLD A5, G-22, D-014). No admin page is reachable until
  * the second factor is verified in the session.
  *
- * Stage D: Fortify routes. confirmSetup → `POST /user/confirmed-two-factor-authentication`
- * then `GET /user/two-factor-recovery-codes`; challenge → `POST /two-factor-challenge`
- * (`code` or `recovery_code`, rate limited); finishSetup → continue to `/admin`;
- * logout → `POST /logout`. Remove the register hook.
+ * challenge → `POST /two-factor-challenge` (`code` or `recovery_code`, 5 per
+ * minute); logout → `POST /logout`, which also drops a half-finished login.
+ * Admin phases: confirmSetup → `POST /user/confirmed-two-factor-authentication`
+ * then `GET /user/two-factor-recovery-codes`; finishSetup → continue to `/admin`.
  */
 export type TwoFactorConfirmResult = ActionResult & {
     /** Shown once, on the next step only; never stored in the browser. */
@@ -26,9 +29,22 @@ export type TwoFactorActions = {
 
 let implementation: TwoFactorActions = {
     confirmSetup: async () => notConnected,
-    challenge: async () => notConnected,
+    challenge: (answer) =>
+        postAction(twoFactorLogin.url(), answer, {
+            success: '',
+            failure: "That code didn't work. Please try again.",
+            tooMany: 'Too many attempts. Please wait a minute and try again.',
+        }),
     finishSetup: async () => notConnected,
-    logout: async () => notConnected,
+    logout: () =>
+        postAction(
+            logoutRoute.url(),
+            {},
+            {
+                success: 'Logged out.',
+                failure: "We couldn't log you out. Please try again.",
+            },
+        ),
 };
 
 /** Local UI preview only: the dev bootstrap registers a mock (D-014). */

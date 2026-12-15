@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Billing\Models\CreditTransaction;
+use App\Domain\Billing\Models\Payment;
 use App\Domain\Billing\Models\Wallet;
 use App\Domain\Catalog\Models\CustomTone;
 use App\Domain\Identity\Enums\UserRole;
@@ -11,6 +12,7 @@ use App\Domain\Identity\Models\EmailChangeRequest;
 use App\Domain\Identity\Models\LoginEvent;
 use App\Domain\Identity\Models\SocialAccount;
 use App\Notifications\QueuedVerifyEmail;
+use App\Notifications\ResetPasswordNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -85,6 +87,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
      * @return HasMany<CreditTransaction, $this>
      */
     public function creditTransactions(): HasMany
@@ -141,6 +151,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function sendEmailVerificationNotification(): void
     {
         $this->notify(new QueuedVerifyEmail);
+    }
+
+    /**
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     /** An elapsed temporary suspension no longer counts (HLD B5.4). */

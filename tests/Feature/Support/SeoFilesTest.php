@@ -1,9 +1,10 @@
 <?php
 
-it('serves a sitemap with the public landing page only', function () {
+it('serves a sitemap with the two public pages only', function () {
     $response = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml');
 
     expect($response->getContent())->toContain('<loc>'.url('/').'</loc>')
+        ->toContain('<loc>'.url('/auth').'</loc>')
         ->not->toContain('/admin')
         ->not->toContain('/dashboard');
 });

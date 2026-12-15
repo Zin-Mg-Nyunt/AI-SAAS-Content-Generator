@@ -17,6 +17,8 @@
         "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
+        "resend/resend-php": "^1.20",
+        "stripe/stripe-php": "^23.1",
         "symfony/html-sanitizer": "^8.2"
     },
     "require-dev": {

@@ -4,13 +4,16 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Domain\Identity\AuthNotice;
 use App\Domain\Identity\LoginMethod;
 use App\Domain\Identity\PendingGoogleLink;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\PasswordResetLinkResponse;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,7 +25,7 @@ use Inertia\Inertia;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
-use Laravel\Fortify\Features;
+use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\VerifyEmailController as FortifyVerifyEmailController;
 
@@ -34,6 +37,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
+        $this->app->singleton(TwoFactorLoginResponseContract::class, LoginResponse::class);
         $this->app->bind(FortifyVerifyEmailController::class, VerifyEmailController::class);
         $this->app->singleton(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
         $this->app->singleton(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
@@ -44,6 +48,13 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The emailed reset link opens the reset mode of /auth directly (HLD A3 P2b).
+        ResetPassword::createUrlUsing(fn (User $user, string $token): string => url('/auth?'.http_build_query([
+            'mode' => 'reset',
+            'token' => $token,
+            'email' => $user->getEmailForPasswordReset(),
+        ])));
+
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
@@ -67,6 +78,8 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             if ($user->isSuspended()) {
+                AuthNotice::flashSuspended($request->session(), $user);
+
                 throw ValidationException::withMessages([Fortify::username() => $user->suspensionMessage()]);
             }
 
@@ -87,32 +100,37 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        Fortify::loginView(fn (Request $request) => Inertia::render('auth/Login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
-            'status' => $request->session()->get('status'),
+        // Login, register, forgot, reset and the 2FA challenge are modes of the one /auth page
+        // (HLD A5). Fortify's own GET pages forward there, keeping flashed errors for one more request.
+        Fortify::loginView(fn (Request $request) => $this->toAuthPage($request, ['mode' => 'login']));
+
+        Fortify::registerView(fn (Request $request) => $this->toAuthPage($request, ['mode' => 'register']));
+
+        Fortify::requestPasswordResetLinkView(fn (Request $request) => $this->toAuthPage($request, ['mode' => 'forgot']));
+
+        Fortify::resetPasswordView(fn (Request $request) => $this->toAuthPage($request, [
+            'mode' => 'reset',
+            'token' => (string) $request->route('token'),
+            'email' => (string) $request->query('email', ''),
         ]));
 
-        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/ResetPassword', [
-            'email' => $request->email,
-            'token' => $request->route('token'),
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
-
-        Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('auth/ForgotPassword', [
-            'status' => $request->session()->get('status'),
-        ]));
+        Fortify::twoFactorChallengeView(fn (Request $request) => $this->toAuthPage($request, ['mode' => 'two-factor']));
 
         Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/VerifyEmail', [
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/Register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
-
-        Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/TwoFactorChallenge'));
-
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/ConfirmPassword'));
+    }
+
+    /**
+     * @param  array<string, string>  $query
+     */
+    private function toAuthPage(Request $request, array $query): RedirectResponse
+    {
+        $request->session()->reflash();
+
+        return redirect('/auth?'.http_build_query($query));
     }
 
     /**

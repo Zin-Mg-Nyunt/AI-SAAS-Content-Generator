@@ -277,3 +277,54 @@ After each step: run the affected tests, report real results, give a `git commit
 - Done by Opus 5.5: `/generate` works against the server; Save, TXT export and Delete connected; `app:setup-provider`. Checked end to end on the test database with a stand-in for Gemini (start, live stream, 409, save, export, cancel with charge, delete). Not yet checked in a browser or with the real Gemini.
 - Owner: run `app:setup-provider`, add credits, restart `composer run dev`, try `/generate`.
 - Next: the owner's browser test and commit; then phase 9 (Stripe).
+
+## Update 2026-12-11 — Phase 9.1 done (uncommitted)
+
+- Done by Sonnet 5.5: `stripe/stripe-php`, `services.stripe`, `StripeConfig`, `payments` and `stripe_webhook_events` tables, models, factory, tests.
+- Next: 9.2 checkout (Opus 5.5), after the owner's approval. The dev database needs `php artisan migrate`.
+
+## Update 2026-12-11 — Phase 9.2 done (uncommitted)
+
+- Done by Opus 5.5: checkout (D-053). Not tried against the real Stripe.
+- Next: 9.3 webhook at `/stripe/webhook` (Opus 5.5), after the owner's approval.
+
+## Update 2026-12-11 — Phase 9.3 done (uncommitted)
+
+- Done by Opus 5.5: webhook (D-054). Parallel signed deliveries checked on the test database; not tried against the real Stripe.
+- Next: 9.4 reconciliation (Opus 5.5), after the owner's approval.
+
+## Update 2026-12-11 — Phase 9.4 done (uncommitted)
+
+- Done by Opus 5.5: `payments:reconcile` (D-055). Not tried against the real Stripe.
+- Next: 9.5 receipt email (Sonnet 5.5), after the owner's approval.
+
+## Update 2026-12-11 — Phase 9.5 done (uncommitted)
+
+- Done by Opus 5.5: payment receipt email.
+- Next: 9.6 Billing page (Sonnet 5.5), after the owner's approval. On `purchase_ended` / `purchase_complete` the page must use a new purchase id (D-053).
+
+## Update 2026-12-11 — Phase 9 code complete (9.6–9.7, uncommitted)
+
+- Done by Opus 5.5: Billing page connected (D-056) and full checks.
+- Next: the owner's test purchase in the browser (Stripe Test Mode, `stripe listen` running) and commit; then phases 10–11 (admin).
+
+## Update 2026-12-14 — Landing page connected on `/` (step 1, uncommitted)
+
+- Phase 9 tried by the owner (Stripe Test Mode): two purchases credited. `.env` changes need a restart of `composer run dev`; `stripe listen` must run for credits to arrive.
+- Done by Opus 5.5 (the session model; the plan named Sonnet 5.5): `LandingController` on `/`, `App\Domain\Admin\PublicSiteSettings` (reuse it for `/auth`), contact form connected (JSON answer, 429 toast), tests `tests/Feature/Catalog/LandingPageTest.php` and contact JSON cases.
+- `resources/js/pages/Welcome.vue` deleted (owner approved).
+- Known: every landing account link goes to `/auth?mode=…`, which does not exist yet, so they 404 until step 2. `og:url` is still empty in the SSR HTML (old note).
+- Next: step 2 (Opus 5.5, owner chose it 2026-12-14): make `public/Auth` the real `/auth` page for login and register (Fortify), with `/login` and `/register` leading to it, `intended` kept; then list `/auth` in the sitemap. Plan with the owner first.
+
+## Update 2026-12-14 — Real `/auth` page (step 2, uncommitted)
+
+- Done by Opus 5.5 (D-057): `AuthPageController` on `/auth`, Fortify GET pages redirect there, auth actions connected through `resources/js/lib/inertiaAction.ts` (`postAction`), verification resend connected (also fixes the dashboard banner and the landing pricing "verify first" button), 2FA challenge and logout connected. 2FA setup actions (`confirmSetup`, `finishSetup`) stay "not connected" until the admin phases.
+- The five starter auth pages are deleted. Still starter pages: `auth/VerifyEmail`, `auth/ConfirmPassword`, `auth/ConfirmEmailChange` (signed-in flows, not `/auth` modes).
+- Owner to try in the browser: register, log in (and a landing template card → lands on Generate), forgot/reset password (email in the mail log), Google sign-in.
+- Next: phases 10–11 (admin), plan with the owner first.
+
+## Update 2026-12-15 — Branded email templates (uncommitted)
+
+- Done by Opus 5.5 (D-058). See every email at `/dev/ui/emails` while `composer run dev` runs.
+- Open: `.env` uses `MAIL_MAILER=resend` but `resend/resend-php` is not installed, so sending fails until the owner approves installing it (or switches back to `log`). Resend only delivers to the account owner's address until the sending domain is verified.
+- Admin emails (critical alert G-27, Settings test email, sender from Settings D-037) come with phases 10–11.

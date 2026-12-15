@@ -35,6 +35,16 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
+    // Stripe Checkout, Test Mode (HLD B3.2, C7.7). Keys come from .env only; StripeConfig refuses
+    // to boot when a key does not match the mode.
+    'stripe' => [
+        'mode' => env('STRIPE_MODE', 'test'),
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        'currency' => env('STRIPE_CURRENCY', 'usd'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

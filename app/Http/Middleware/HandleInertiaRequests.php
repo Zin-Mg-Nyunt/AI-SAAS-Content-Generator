@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Domain\Admin\SettingsRepository;
 use App\Domain\Billing\Models\Wallet;
+use App\Domain\Billing\StripeConfig;
 use App\Domain\Generation\GenerationPageData;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -49,6 +50,8 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // The "Demo payments" note (HLD B3.2); false in Live Mode.
+            'stripeTestMode' => ! StripeConfig::livemode(),
             'maintenance' => function (): array {
                 $maintenance = app(SettingsRepository::class)->group('maintenance');
 

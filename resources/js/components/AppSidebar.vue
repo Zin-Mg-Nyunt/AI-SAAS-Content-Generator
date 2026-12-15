@@ -46,7 +46,6 @@ const mainNavItems: NavItem[] = [
         title: 'Credit & Billing',
         href: '/billing',
         icon: CreditCard,
-        comingSoon: true,
     },
     { title: 'Settings', href: '/settings', icon: Settings },
 ];

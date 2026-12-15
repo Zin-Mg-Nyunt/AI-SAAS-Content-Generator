@@ -14,6 +14,7 @@ class StripeCheckout
     /**
      * Opens the payment's session. The idempotency key and parameters depend only on the payment
      * row, so repeating the call returns the same session instead of a second one (HLD B3.3 A).
+     * The purchase request id keeps the key unique when a rebuilt database reuses payment ids (D-062).
      *
      * @throws ApiErrorException
      */
@@ -39,7 +40,7 @@ class StripeCheckout
             'expires_at' => $payment->expires_at?->getTimestamp(),
             'success_url' => url("/billing?checkout=success&payment={$payment->id}"),
             'cancel_url' => url("/billing?checkout=cancel&payment={$payment->id}"),
-        ], ['idempotency_key' => "checkout:{$payment->id}"]);
+        ], ['idempotency_key' => "checkout:{$payment->id}:{$payment->purchase_request_id}"]);
     }
 
     /**

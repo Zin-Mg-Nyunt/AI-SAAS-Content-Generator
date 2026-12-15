@@ -619,3 +619,8 @@ Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
 - **Polling:** props are closures, so the 15 s reload computes only `ops`.
 - **Messages:** a New/Read change is audited as `message.status_changed`, without the message text.
 - **Transactions:** user search (name or email) and dates apply to both tabs; a deleted account shows as "Deleted user (#id)" and isn't linked.
+
+## D-062 · 2026-12-15 · Stripe idempotency key includes the purchase request id
+
+- **Decision (user, 2026-12-15):** the Checkout Session key is `checkout:{payment_id}:{purchase_request_id}` instead of the HLD's `checkout:{payment_id}` (B3.3 A; the HLD text is not changed).
+- **Why:** after the dev database was rebuilt, payment ids restarted at 1 and Stripe refused the reused keys (`IdempotencyException`, 400). The request id is already stored on the payment and never changes, so a retry still sends the same key. No migration.

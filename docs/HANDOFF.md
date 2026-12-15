@@ -357,3 +357,20 @@ After each step: run the affected tests, report real results, give a `git commit
 - AI Providers, Activity Logs and Settings are in the admin sidebar but have no routes yet (404); they are built in phase 11.
 - Full "Test Before Pre-Production" gate (D-016) is not run: it belongs before production, not now.
 - Next: phase 11 (Settings and maintenance, AI providers, error reporting and alerts, Activity Logs, admin 2FA), after approval.
+
+## Update 2026-12-15 — Sidebar links enabled (Sonnet 5.5, uncommitted)
+
+- My Tones and six admin items were still marked `comingSoon`, so they showed disabled in normal mode. Fixed and checked by clicking in Chrome.
+- Phase 11 plan (11.1 Settings, 11.2 AI Providers, 11.3 error reporting and alerts, 11.4 Activity Logs, 11.5 admin 2FA, 11.6 checks) is proposed but NOT approved; the defaults asked about (PNG/JPG/WebP logos up to 2 MB, SVG refused; generation cost at least 1, signup bonus at least 0; API keys encrypted with Crypt) are not confirmed yet.
+- The user dashboard at `/dashboard` is still an empty placeholder (no stat cards or Quick Generate); it is not in the phase 11 plan and needs a decision.
+
+## Update 2026-12-15 — Admin area link (Sonnet 5.5, uncommitted)
+
+- `AppSidebar.vue` and `UserMenuContent.vue` show "Admin area" for the superadmin. The HLD only names an "Admin Panel" button on the landing page (A4); check that button too in phase 11.6.
+- Phase 11 is still waiting for approval (plan and defaults in the 2026-12-15 sidebar update above).
+
+## Update 2026-12-15 — Checkout idempotency fix (Opus 5.5, uncommitted)
+
+- The dev database was rebuilt around 08:54 UTC; reused payment ids made Stripe refuse every checkout. Fixed with D-062. The owner still has to try a test purchase.
+- Local webhook: `stripe listen --forward-to localhost:8000/stripe/webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired`. `payments:reconcile` never grants credits; it only marks Failed or logs Critical.
+- Phase 11 is still waiting for approval.

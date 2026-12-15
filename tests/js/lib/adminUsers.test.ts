@@ -3,6 +3,7 @@ import {
     adjustmentPreview,
     applyUserChange,
     canSuspendOrDelete,
+    isAdminRole,
     changeReason,
     describeChange,
     signInLabel,
@@ -64,6 +65,14 @@ describe('suspension (B5.4)', () => {
         expect(canSuspendOrDelete({ role: 'admin' })).toBe(false);
         expect(canSuspendOrDelete({ role: 'superadmin' })).toBe(false);
         expect(canSuspendOrDelete({ role: 'user' })).toBe(true);
+    });
+});
+
+describe('admin role', () => {
+    it('treats the superadmin as an admin (D-039) and a user as not', () => {
+        expect(isAdminRole('superadmin')).toBe(true);
+        expect(isAdminRole('admin')).toBe(true);
+        expect(isAdminRole('user')).toBe(false);
     });
 });
 

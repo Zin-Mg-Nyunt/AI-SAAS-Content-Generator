@@ -67,7 +67,7 @@ test('it makes a pending payment and a session priced from the database', functi
         ->and($params['line_items'][0]['price_data']['currency'])->toBe('usd')
         ->and($params['metadata']['payment_id'])->toBe((string) $payment->id)
         ->and($params['expires_at'])->toBe(now()->addMinutes(32)->timestamp)
-        ->and(implode("\n", $this->stripe->requests[0]['headers']))->toContain("Idempotency-Key: checkout:{$payment->id}")
+        ->and(implode("\n", $this->stripe->requests[0]['headers']))->toContain("Idempotency-Key: checkout:{$payment->id}:{$this->attempt}")
         ->and(json_encode($params))->not->toContain($this->user->email);
     expect(CreditTransaction::query()->count())->toBe(0);
 });
@@ -116,6 +116,20 @@ test('after a lost answer the retry sends the identical request', function () {
     expect($this->stripe->requests[1]['params'])->toBe($this->stripe->requests[0]['params'])
         ->and($key($this->stripe->requests[1]))->toBe($key($this->stripe->requests[0]))
         ->and(Payment::query()->count())->toBe(1);
+});
+
+test('a payment id reused after a database rebuild gets a new Stripe key', function () {
+    $this->stripe->answers = [stripeSession(), stripeSession(id: 'cs_test_2')];
+    ($this->buy)()->assertOk();
+
+    $paymentId = Payment::query()->sole()->id;
+    Payment::query()->delete();
+    Payment::creating(fn (Payment $payment) => $payment->id = $paymentId);
+    ($this->buy)(['purchase_request_id' => (string) Str::uuid()])->assertOk();
+
+    $key = fn (array $request) => collect($request['headers'])->first(fn ($header) => str_starts_with((string) $header, 'Idempotency-Key'));
+    expect(Payment::query()->sole()->id)->toBe($paymentId)
+        ->and($key($this->stripe->requests[1]))->not->toBe($key($this->stripe->requests[0]));
 });
 
 test('two deliberate purchases are separate payments', function () {

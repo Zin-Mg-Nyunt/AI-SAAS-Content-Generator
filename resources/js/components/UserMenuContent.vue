@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
-import { LogOut, Settings } from '@lucide/vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { LogOut, Settings, ShieldCheck } from '@lucide/vue';
 import { computed } from 'vue';
 import {
     DropdownMenuGroup,
@@ -9,6 +9,7 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
+import { isAdminRole } from '@/lib/adminUsers';
 import { useNavTarget } from '@/lib/navigation';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
@@ -22,10 +23,17 @@ const handleLogout = () => {
     router.flushAll();
 };
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const navTarget = useNavTarget();
 const settingsTarget = computed(() => navTarget(edit()));
+
+/** The superadmin's way into /admin from the user area; hidden inside the admin area. */
+const page = usePage();
+const adminTarget = computed(() => navTarget('/admin'));
+const showAdminLink = computed(
+    () => isAdminRole(props.user.role) && !page.url.startsWith('/admin'),
+);
 </script>
 
 <template>
@@ -36,6 +44,19 @@ const settingsTarget = computed(() => navTarget(edit()));
     </DropdownMenuLabel>
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
+        <DropdownMenuItem
+            v-if="showAdminLink && adminTarget.available"
+            :as-child="true"
+        >
+            <Link
+                class="block w-full cursor-pointer"
+                :href="adminTarget.href"
+                data-test="admin-area-menu-link"
+            >
+                <ShieldCheck class="mr-2 h-4 w-4" />
+                Admin area
+            </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem v-if="!settingsTarget.available" disabled>
             <Settings class="mr-2 h-4 w-4" />
             Settings

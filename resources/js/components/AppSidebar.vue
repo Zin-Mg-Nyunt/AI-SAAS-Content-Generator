@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
+    ArrowRight,
     CreditCard,
     History,
     LayoutDashboard,
@@ -22,13 +23,21 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { isAdminRole } from '@/lib/adminUsers';
 import { useNavTarget } from '@/lib/navigation';
 import type { NavItem } from '@/types';
 
 const navTarget = useNavTarget();
 const homeTarget = computed(() => navTarget(dashboard()));
 
-/** User area navigation (HLD A6). Items marked comingSoon go live in later phases. */
+/** The superadmin uses the user area too (G-21); this is the way back to /admin. */
+const page = usePage();
+const isAdmin = computed(() =>
+    isAdminRole(page.props.auth.user?.role ?? 'user'),
+);
+const adminTarget = computed(() => navTarget('/admin'));
+
+/** User area navigation (HLD A6). */
 const mainNavItems: NavItem[] = [
     { title: 'Dashboard', href: dashboard(), icon: LayoutDashboard },
     {
@@ -41,7 +50,7 @@ const mainNavItems: NavItem[] = [
         href: '/content',
         icon: History,
     },
-    { title: 'My Tones', href: '/tones', icon: Palette, comingSoon: true },
+    { title: 'My Tones', href: '/tones', icon: Palette },
     {
         title: 'Credit & Billing',
         href: '/billing',
@@ -77,6 +86,33 @@ const mainNavItems: NavItem[] = [
         </SidebarContent>
 
         <SidebarFooter class="px-3 pb-4">
+            <SidebarMenu v-if="isAdmin">
+                <SidebarMenuItem>
+                    <SidebarMenuButton
+                        v-if="!adminTarget.available"
+                        tooltip="Admin area"
+                        aria-disabled="true"
+                        class="h-9 gap-2.5 text-muted-foreground"
+                    >
+                        <ArrowRight />
+                        <span>Admin area</span>
+                    </SidebarMenuButton>
+                    <SidebarMenuButton
+                        v-else
+                        as-child
+                        tooltip="Admin area"
+                        class="h-9 gap-2.5 text-muted-foreground"
+                    >
+                        <Link
+                            :href="adminTarget.href"
+                            data-test="admin-area-link"
+                        >
+                            <ArrowRight />
+                            <span>Admin area</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
             <SidebarCreditsCard />
         </SidebarFooter>
     </Sidebar>

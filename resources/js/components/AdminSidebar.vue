@@ -29,16 +29,15 @@ import { useNavTarget } from '@/lib/navigation';
 import type { NavItem } from '@/types';
 
 const navTarget = useNavTarget();
-const homeTarget = computed(() => navTarget('/admin', true));
+const homeTarget = computed(() => navTarget('/admin'));
 const workspaceTarget = computed(() => navTarget(dashboard()));
 
-/** Admin area: 9 sidebar sections (HLD A7). Items go live in Phases 10–11. */
+/** Admin area: 9 sidebar sections (HLD A7). AI Providers, Activity Logs and Settings go live in phase 11. */
 const adminNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         href: '/admin',
         icon: LayoutDashboard,
-        comingSoon: true,
         // Contact Messages is a Dashboard sub-page, not a sidebar section.
         activeFor: ['/admin/messages'],
     },
@@ -46,27 +45,23 @@ const adminNavItems: NavItem[] = [
         title: 'Users',
         href: '/admin/users',
         icon: Users,
-        comingSoon: true,
         activeOnChildren: true,
     },
     {
         title: 'Templates',
         href: '/admin/templates',
         icon: LayoutTemplate,
-        comingSoon: true,
     },
-    { title: 'Tones', href: '/admin/tones', icon: Palette, comingSoon: true },
+    { title: 'Tones', href: '/admin/tones', icon: Palette },
     {
         title: 'Credit Packages',
         href: '/admin/packages',
         icon: Package,
-        comingSoon: true,
     },
     {
         title: 'Transactions',
         href: '/admin/transactions',
         icon: ArrowLeftRight,
-        comingSoon: true,
     },
     {
         title: 'AI Providers',

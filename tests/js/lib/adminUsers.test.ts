@@ -62,6 +62,7 @@ describe('suspension (B5.4)', () => {
 
     it('offers no suspend or delete for admins (G-23)', () => {
         expect(canSuspendOrDelete({ role: 'admin' })).toBe(false);
+        expect(canSuspendOrDelete({ role: 'superadmin' })).toBe(false);
         expect(canSuspendOrDelete({ role: 'user' })).toBe(true);
     });
 });

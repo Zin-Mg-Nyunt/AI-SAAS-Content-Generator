@@ -12,6 +12,7 @@ import {
     USER_DETAIL_TABS,
     applyUserChange,
     canSuspendOrDelete,
+    isAdminRole,
     userStatusLabel,
 } from '@/lib/adminUsers';
 import { detailDate } from '@/lib/contentHistory';
@@ -124,7 +125,7 @@ function applied(_id: number, change: UserChange): void {
                     :label="userStatusLabel(user, now !== null)"
                 />
                 <StatusBadge
-                    v-if="user.role === 'admin'"
+                    v-if="isAdminRole(user.role)"
                     domain="account"
                     status="admin"
                 />

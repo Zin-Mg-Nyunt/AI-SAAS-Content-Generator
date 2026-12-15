@@ -350,3 +350,10 @@ After each step: run the affected tests, report real results, give a `git commit
 - `/admin` works now, so the superadmin's login redirect no longer ends in a 404. 10.4 is uncommitted too.
 - Open: dashboard ranges and transaction date filters use UTC days; the pages were tested with Pest only, not in a browser.
 - Next: 10.6 checks (including a browser pass of the admin pages), then phase 11, after approval.
+
+## Update 2026-12-15 — Admin 10.6 checks done (Sonnet 5.5, uncommitted)
+
+- Phase 10 is complete. Admin pages checked read-only in Chrome; writes are covered by Pest only.
+- AI Providers, Activity Logs and Settings are in the admin sidebar but have no routes yet (404); they are built in phase 11.
+- Full "Test Before Pre-Production" gate (D-016) is not run: it belongs before production, not now.
+- Next: phase 11 (Settings and maintenance, AI providers, error reporting and alerts, Activity Logs, admin 2FA), after approval.

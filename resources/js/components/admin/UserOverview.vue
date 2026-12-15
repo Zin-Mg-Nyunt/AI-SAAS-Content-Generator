@@ -2,7 +2,7 @@
 import { Lock } from '@lucide/vue';
 import { computed } from 'vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { signInLabel } from '@/lib/adminUsers';
+import { isAdminRole, signInLabel } from '@/lib/adminUsers';
 import { detailDate } from '@/lib/contentHistory';
 import type { AdminUserDetail, Suspension } from '@/types';
 
@@ -42,7 +42,7 @@ const facts = computed(() => [
         term: 'Email',
         value: `${props.user.email} · ${props.user.email_verified ? 'Verified' : 'Not verified'}`,
     },
-    { term: 'Role', value: props.user.role === 'admin' ? 'Admin' : 'User' },
+    { term: 'Role', value: isAdminRole(props.user.role) ? 'Admin' : 'User' },
     {
         term: 'Sign-in methods',
         value: signInLabel(

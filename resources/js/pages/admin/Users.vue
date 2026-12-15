@@ -31,6 +31,7 @@ import {
     USER_STATUS_TABS,
     applyUserChange,
     canSuspendOrDelete,
+    isAdminRole,
     signInLabel,
     userStatusLabel,
 } from '@/lib/adminUsers';
@@ -263,7 +264,7 @@ const heading =
                             </td>
                             <td class="px-3 py-2.5">
                                 <span
-                                    v-if="user.role === 'admin'"
+                                    v-if="isAdminRole(user.role)"
                                     class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs"
                                 >
                                     <ShieldCheck

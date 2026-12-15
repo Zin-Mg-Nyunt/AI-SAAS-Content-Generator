@@ -104,9 +104,14 @@ export function signInLabel(
     return twoFactor ? `${names} · 2FA` : names;
 }
 
-/** Admin accounts get no Suspend or Delete (G-23). */
+/** The superadmin (D-039); mocks still say `admin`. */
+export function isAdminRole(role: AdminUserRow['role']): boolean {
+    return role === 'superadmin' || role === 'admin';
+}
+
+/** Admin accounts get no Suspend or Delete (G-23, D-039). */
 export function canSuspendOrDelete(user: Pick<AdminUserRow, 'role'>): boolean {
-    return user.role !== 'admin';
+    return !isAdminRole(user.role);
 }
 
 export type Adjustment = 'add' | 'deduct';

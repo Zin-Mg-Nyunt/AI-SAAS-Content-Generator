@@ -600,3 +600,22 @@ Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
 - **Suspension and generations:** only a queued, unclaimed generation is cancelled (credit released, acknowledged); processing and streaming ones finish (B5.4).
 - **Admin user actions** answer JSON: 409 with a message for a refused action (superadmin target, not suspended), 422 for field errors (amount, reason, end date). A deleted account returns 404.
 - **Self-deletion:** a superadmin gets 403; during maintenance the request is refused with the maintenance message.
+
+## D-060 · 2026-12-15 · Admin catalog (10.4)
+
+- **Decision (user, 2026-12-15):** build 10.4 only (the `app:create-superadmin` fixes were declined for now). Technical choices:
+- **Routes:** create/update per kind (`/admin/templates`, `/categories`, `/tones`, `/packages`); shared `PATCH /admin/{kind}/{id}/active`, `POST /admin/{kind}/reorder`, `DELETE /admin/{kind}/{id}`. Answers are JSON; the page reloads its props after a change.
+- **Slugs** are made from the name on create (`-2`, `-3` when taken) and never change on rename, so existing links keep working.
+- **"Updated by"** has no column (HLD C2); it is the admin of the latest audit entry for the item. **"Used (30 days)"** counts generations by `template_id`.
+- **Audit actions:** `{template|category|tone|package}.created|updated|activated|deactivated|deleted|reordered`; a template's system prompt is in before/after (B5.1).
+- **Limits:** template description 200 and prompt 20,000 characters, icon from the picker list; tone description 300, style instructions and sample 5,000; package credits 1–1,000,000, price 1 cent–$999,999.99, one highlighted package (highlighting one clears the rest).
+- **Delete:** templates and system tones are removed (history keeps snapshots; generations keep their snapshot with `template_id` cleared); a category only without templates (409); packages are soft-deleted. A reorder must list exactly the current items (409 otherwise).
+
+## D-061 · 2026-12-15 · Admin Dashboard, Messages and Transactions (10.5)
+
+- **Decision (user, 2026-12-15):** build 10.5. Technical choices:
+- **Dashboard:** user counts leave deleted accounts out; revenue counts Paid payments by `paid_at`; credits sold sums purchase ledger rows; a custom range covers at most 366 days. Days are UTC days.
+- **Provider tiles:** success rate is completed / (completed + incomplete + failed) user calls in the last hour, leaving cancelled and test calls out; empty when there were none.
+- **Polling:** props are closures, so the 15 s reload computes only `ops`.
+- **Messages:** a New/Read change is audited as `message.status_changed`, without the message text.
+- **Transactions:** user search (name or email) and dates apply to both tabs; a deleted account shows as "Deleted user (#id)" and isn't linked.

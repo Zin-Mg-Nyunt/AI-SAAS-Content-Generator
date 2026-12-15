@@ -12,7 +12,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One provider call, for monitoring (HLD C2). `generation_id` is null for admin test calls. */
+/**
+ * One provider call, for monitoring (HLD C2). `generation_id` is null for admin test calls.
+ *
+ * @property int $id
+ * @property string|null $generation_id
+ * @property int $provider_model_id
+ * @property AttemptOutcome|null $outcome
+ * @property int|null $first_token_ms
+ * @property int|null $input_tokens
+ * @property int|null $output_tokens
+ * @property string|null $error_class
+ */
 #[UseFactory(GenerationAttemptFactory::class)]
 class GenerationAttempt extends Model
 {

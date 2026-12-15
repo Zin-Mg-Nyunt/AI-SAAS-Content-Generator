@@ -337,3 +337,16 @@ After each step: run the affected tests, report real results, give a `git commit
 - The migration already ran on the dev database (batch 7). `php artisan schedule:work` (or cron) must run for `app:close-expired-suspensions`; access never depends on it.
 - Open: User Detail date filters use UTC days (Content History uses the user's local day); the Admin Actions and Account Activity tabs show the latest 100 entries without paging.
 - Next: 10.4 Catalog (templates, categories, tones, packages), after approval.
+
+## Update 2026-12-15 — Admin 10.4 Catalog built (Opus 5.5, D-060, uncommitted)
+
+- Templates, Categories, Tones and Credit Packages pages use real data; all changes go through `AdminCatalog` and are in the Admin Activity Log.
+- Open: a package price below Stripe's minimum ($0.50) is accepted by the form but Stripe Checkout will refuse it (HLD sets no minimum); a template's or category's slug stays as created when it is renamed; "Updated by" comes from the latest audit entry ("—" for seeded rows).
+- `app:create-superadmin` still prints "Set up 2FA at the first login" and uses only min 8 for the password; the owner chose not to change it now.
+- Next: 10.5 Dashboard, Messages and Transactions, after approval.
+
+## Update 2026-12-15 — Admin 10.5 Dashboard, Messages, Transactions built (Opus 5.5, D-061, uncommitted)
+
+- `/admin` works now, so the superadmin's login redirect no longer ends in a 404. 10.4 is uncommitted too.
+- Open: dashboard ranges and transaction date filters use UTC days; the pages were tested with Pest only, not in a browser.
+- Next: 10.6 checks (including a browser pass of the admin pages), then phase 11, after approval.

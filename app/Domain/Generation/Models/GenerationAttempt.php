@@ -6,6 +6,7 @@ use App\Domain\Generation\Enums\AttemptOutcome;
 use App\Domain\Generation\Enums\AttemptPurpose;
 use App\Domain\Providers\Enums\ErrorClass;
 use App\Domain\Providers\Models\AiProviderModel;
+use Carbon\CarbonInterface;
 use Database\Factories\GenerationAttemptFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,11 +19,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property string|null $generation_id
  * @property int $provider_model_id
+ * @property AttemptPurpose $purpose
+ * @property CarbonInterface $started_at
  * @property AttemptOutcome|null $outcome
  * @property int|null $first_token_ms
  * @property int|null $input_tokens
  * @property int|null $output_tokens
- * @property string|null $error_class
+ * @property ErrorClass|null $error_class
+ * @property int|null $total_ms
+ * @property int|null $http_status
+ * @property string|null $message
  */
 #[UseFactory(GenerationAttemptFactory::class)]
 class GenerationAttempt extends Model

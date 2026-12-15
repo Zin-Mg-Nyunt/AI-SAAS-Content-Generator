@@ -8,6 +8,8 @@ use App\Domain\Catalog\Models\SystemTone;
 use App\Domain\Catalog\Models\Template;
 use App\Domain\Catalog\Models\TemplateCategory;
 use App\Domain\Identity\Enums\UserStatus;
+use App\Domain\Providers\Models\AiProvider;
+use App\Domain\Providers\Models\AiProviderModel;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -25,6 +27,8 @@ class ActivityLabels
         'category' => [TemplateCategory::class, 'Category'],
         'tone' => [SystemTone::class, 'Tone'],
         'package' => [CreditPackage::class, 'Package'],
+        'ai_provider' => [AiProvider::class, 'Provider'],
+        'ai_provider_model' => [AiProviderModel::class, 'Model'],
     ];
 
     /** Targets that are one thing, not a list of rows. */
@@ -78,7 +82,7 @@ class ActivityLabels
         return match (true) {
             $model instanceof User && $model->status === UserStatus::Deleted => "Deleted user #{$log->target_id}",
             $model === null => 'Deleted '.mb_strtolower($prefix)." #{$log->target_id}",
-            default => trim("{$prefix} #{$log->target_id} ".(string) $model->getAttribute('name')),
+            default => trim("{$prefix} #{$log->target_id} ".(string) ($model->getAttribute('name') ?? $model->getAttribute('label') ?? '')),
         };
     }
 }

@@ -3,9 +3,19 @@
 namespace App\Domain\Providers\Models;
 
 use App\Domain\Providers\Enums\HealthStatus;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
-/** One health status change, kept as cooldown history (HLD C2). Insert-only. */
+/**
+ * One health status change, kept as cooldown history (HLD C2). Insert-only.
+ *
+ * @property int $id
+ * @property HealthStatus $from_status
+ * @property HealthStatus $to_status
+ * @property string $reason
+ * @property CarbonInterface|null $cooldown_until
+ * @property CarbonInterface $created_at
+ */
 class ProviderHealthEvent extends Model
 {
     public const UPDATED_AT = null;

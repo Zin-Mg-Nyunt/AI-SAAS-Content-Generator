@@ -382,3 +382,8 @@ After each step: run the affected tests, report real results, give a `git commit
 - Connected: `Admin\SettingsController`, `UpdateSiteSettings`, `MaintenanceReadOnly`, `ApplyConfiguredMailSender`, `SettingsTestMail`; `resources/js/composables/actions/adminSettings.ts` (`sendForm` added to `lib/http.ts`). Admin Settings sidebar link enabled. Details in D-064.
 - Owner to do: `php artisan storage:link` (logo and favicon files are served from `/storage`), then try upload, Send test email (the queue worker must run) and Maintenance in the browser.
 - Next: 11.2 AI Providers (Sonnet 5.5), 11.3 error reporting and alerts (Opus 5.5), 11.4 Activity Logs, 11.5 admin 2FA (Opus 5.5), 11.6 checks.
+
+## Update 2026-12-16 — Phase 11.2 AI Providers done (Sonnet 5.5, uncommitted)
+- Backend: `app/Domain/Providers/{AdminProviderPage,ManageProviders}.php`, `Exceptions/ProviderChangeRefused.php`, `ProviderController`, `ProviderRequest`, `ProviderModelRequest`, routes under `admin/providers`; front end `composables/actions/adminProviders.ts` is real (dev mock still registers under `/dev/ui`); sidebar link enabled. See D-065 (rollup job deliberately not built).
+- Tests: `tests/Feature/Admin/AdminProvidersTest.php` (15).
+- Next: 11.3 error reporting and alerts (Opus 5.5), 11.4 Activity Logs, 11.5 admin 2FA (Opus 5.5), 11.6 checks.

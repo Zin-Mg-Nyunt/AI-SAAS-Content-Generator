@@ -2,6 +2,7 @@
 
 use App\Domain\Catalog\AdminCatalog;
 use App\Http\Controllers\Admin\CatalogController;
+use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\RecordsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
@@ -26,6 +27,19 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('admin')->name('admin.')-
         Route::put('email', 'updateEmail')->name('email');
         Route::put('maintenance', 'updateMaintenance')->name('maintenance');
         Route::post('email/test', 'sendTestEmail')->middleware('throttle:6,1')->name('email.test');
+    });
+
+    // AI Providers (A7, B5.5): configuration, the active model and Test Connection; every change audited.
+    Route::prefix('providers')->name('providers.')->controller(ProviderController::class)->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::post('/', 'storeProvider')->name('store');
+        Route::put('{provider}', 'updateProvider')->whereNumber('provider')->name('update');
+        Route::put('{provider}/enabled', 'setProviderEnabled')->whereNumber('provider')->name('enabled');
+        Route::post('{provider}/test', 'test')->whereNumber('provider')->middleware('throttle:6,1')->name('test');
+        Route::post('models', 'storeModel')->name('models.store');
+        Route::put('models/{model}', 'updateModel')->whereNumber('model')->name('models.update');
+        Route::put('models/{model}/enabled', 'setModelEnabled')->whereNumber('model')->name('models.enabled');
+        Route::put('models/{model}/active', 'activateModel')->whereNumber('model')->name('models.active');
     });
 
     // Users (B5.3, B5.4): actions refuse a superadmin target (D-039).

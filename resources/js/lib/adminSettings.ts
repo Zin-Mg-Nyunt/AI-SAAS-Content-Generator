@@ -122,29 +122,33 @@ export function maintenanceMessageError(
 
 export type ImageKind = 'logo' | 'favicon';
 
+/** The server refuses larger files (2 MB, D-064). */
+export const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+
 export const IMAGE_RULES: Record<
     ImageKind,
     { types: string[]; accept: string; minSize: number; hint: string }
 > = {
     logo: {
-        types: ['image/png', 'image/svg+xml'],
-        accept: '.png,.svg',
+        types: ['image/png', 'image/jpeg', 'image/webp'],
+        accept: '.png,.jpg,.jpeg,.webp',
         minSize: 256,
-        hint: 'PNG or SVG, at least 256 px.',
+        hint: 'PNG, JPG or WebP, at least 256 px, up to 2 MB.',
     },
     favicon: {
         types: ['image/png', 'image/x-icon', 'image/vnd.microsoft.icon'],
         accept: '.png,.ico',
         minSize: 32,
-        hint: 'ICO or PNG, 32×32 or larger.',
+        hint: 'ICO or PNG, 32×32 or larger, up to 2 MB.',
     },
 };
 
-/** Checks the file type, and the pixel size where the image has one (not SVG). */
+/** Checks the file type, its size in bytes and its pixel size. SVG is refused: it can carry script. */
 export function imageError(
     kind: ImageKind,
     type: string,
     size: { width: number; height: number } | null,
+    bytes: number = 0,
 ): string | undefined {
     const rules = IMAGE_RULES[kind];
 
@@ -152,8 +156,8 @@ export function imageError(
         return `Wrong file type. ${rules.hint}`;
     }
 
-    if (type === 'image/svg+xml') {
-        return undefined;
+    if (bytes > IMAGE_MAX_BYTES) {
+        return `File is too large. ${rules.hint}`;
     }
 
     if (

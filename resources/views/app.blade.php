@@ -30,9 +30,18 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        @php
+            $site = app(\App\Domain\Admin\PublicSiteSettings::class)->toArray();
+        @endphp
+        {{-- The favicon and website name from Settings → General (HLD A7); the files in public/ are the default. --}}
+        @if ($site['favicon_url'])
+            <link rel="icon" href="{{ $site['favicon_url'] }}">
+        @else
+            <link rel="icon" href="/favicon.ico" sizes="any">
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+            <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        @endif
+        <meta name="site-name" content="{{ $site['site_name'] }}">
 
         @fonts
 
@@ -62,7 +71,7 @@
                 @endif
                 <meta name="twitter:card" content="summary" data-inertia="twitter:card">
             @else
-                <title>{{ config('app.name', 'Laravel') }}</title>
+                <title>{{ $site['site_name'] }}</title>
             @endif
         </x-inertia::head>
     </head>

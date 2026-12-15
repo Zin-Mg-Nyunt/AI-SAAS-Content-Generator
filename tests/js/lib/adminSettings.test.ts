@@ -72,11 +72,28 @@ describe('admin settings validation', () => {
         expect(maintenanceMessageError('a'.repeat(301), false)).toBeDefined();
     });
 
-    it('checks image type and pixel size', () => {
-        expect(imageError('logo', 'image/svg+xml', null)).toBeUndefined();
+    it('checks image type, size in bytes and pixel size', () => {
+        expect(imageError('logo', 'image/svg+xml', null)).toBeDefined();
+        expect(imageError('logo', 'image/gif', null)).toBeDefined();
+        expect(
+            imageError('logo', 'image/jpeg', { width: 256, height: 256 }),
+        ).toBeUndefined();
+        expect(
+            imageError('logo', 'image/webp', { width: 300, height: 300 }),
+        ).toBeUndefined();
         expect(
             imageError('logo', 'image/png', { width: 128, height: 128 }),
         ).toBeDefined();
+        expect(
+            imageError(
+                'logo',
+                'image/png',
+                { width: 256, height: 256 },
+                3_000_000,
+            ),
+        ).toBe(
+            'File is too large. PNG, JPG or WebP, at least 256 px, up to 2 MB.',
+        );
         expect(
             imageError('favicon', 'image/png', { width: 32, height: 32 }),
         ).toBeUndefined();

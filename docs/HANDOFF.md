@@ -373,4 +373,12 @@ After each step: run the affected tests, report real results, give a `git commit
 
 - The dev database was rebuilt around 08:54 UTC; reused payment ids made Stripe refuse every checkout. Fixed with D-062. The owner still has to try a test purchase.
 - Local webhook: `stripe listen --forward-to localhost:8000/stripe/webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired`. Without it, `payments:reconcile` adds the credits at most about 47 minutes after the checkout started (D-063).
-- Phase 11 is still waiting for approval.
+- Phase 11 plan approved by the owner (2026-12-15): 11.1 Settings and maintenance (Sonnet 5.5), 11.2 AI Providers (Sonnet), 11.3 error reporting and alerts (Opus 5.5), 11.4 Activity Logs (Sonnet), 11.5 admin 2FA (Opus), 11.6 checks (Sonnet). Ask before each step.
+- Approved defaults: PNG/JPG/WebP logos up to 2 MB, SVG refused; generation cost at least 1; signup bonus at least 0; API keys encrypted with Laravel Crypt.
+- Next: 11.1. The user `/dashboard` is still a placeholder and needs its own step.
+
+## Update 2026-12-15 — Phase 11.1 Settings done (Sonnet 5.5, uncommitted)
+
+- Connected: `Admin\SettingsController`, `UpdateSiteSettings`, `MaintenanceReadOnly`, `ApplyConfiguredMailSender`, `SettingsTestMail`; `resources/js/composables/actions/adminSettings.ts` (`sendForm` added to `lib/http.ts`). Admin Settings sidebar link enabled. Details in D-064.
+- Owner to do: `php artisan storage:link` (logo and favicon files are served from `/storage`), then try upload, Send test email (the queue worker must run) and Maintenance in the browser.
+- Next: 11.2 AI Providers (Sonnet 5.5), 11.3 error reporting and alerts (Opus 5.5), 11.4 Activity Logs, 11.5 admin 2FA (Opus 5.5), 11.6 checks.

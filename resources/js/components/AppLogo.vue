@@ -14,10 +14,19 @@ const props = defineProps<{
 
 const page = usePage();
 const displayName = computed(() => props.name ?? page.props.name);
+/** The logo from Settings → General; the pen icon is the default. */
+const logoUrl = computed(() => page.props.logoUrl ?? null);
 </script>
 
 <template>
+    <img
+        v-if="logoUrl"
+        :src="logoUrl"
+        alt=""
+        class="aspect-square size-8 shrink-0 rounded-md object-contain"
+    />
     <div
+        v-else
         class="flex aspect-square size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground"
     >
         <PenLine class="size-4" />

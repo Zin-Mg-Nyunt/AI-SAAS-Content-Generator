@@ -27,6 +27,9 @@ class ActivityLabels
         'package' => [CreditPackage::class, 'Package'],
     ];
 
+    /** Targets that are one thing, not a list of rows. */
+    private const array SINGLES = ['settings' => 'Site settings'];
+
     /**
      * @param  Collection<int, AdminActivityLog>  $logs
      * @return array<int, string> keyed by log id
@@ -58,6 +61,12 @@ class ActivityLabels
      */
     private function label(AdminActivityLog $log, Collection $found): string
     {
+        $type = (string) $log->target_type;
+
+        if (isset(self::SINGLES[$type])) {
+            return self::SINGLES[$type];
+        }
+
         $prefix = self::TARGETS[$log->target_type][1] ?? ucfirst((string) ($log->target_type ?? 'System'));
 
         if ($log->target_id === null) {

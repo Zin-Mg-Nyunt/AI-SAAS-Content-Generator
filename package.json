@@ -9,7 +9,8 @@
         "check": "vp check",
         "check:fix": "vp check --fix",
         "types:check": "vue-tsc --noEmit",
-        "test:js": "vp test run"
+        "test:js": "vp test run",
+        "stripe:listen": "stripe listen --forward-to localhost:8000/stripe/webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired"
     },
     "dependencies": {
         "@inertiajs/vite": "^3.0.0",

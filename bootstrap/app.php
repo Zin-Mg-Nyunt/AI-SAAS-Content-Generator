@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureTwoFactorComplete;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\MaintenanceReadOnly;
 use App\Http\Middleware\RequirePasswordIfSet;
 use App\Http\Middleware\RestrictTwoFactorRoutes;
 use App\Http\Middleware\ThrottleAuthRoutes;
@@ -44,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
             'recent-identity' => EnsureRecentIdentity::class,
             'password-if-set' => RequirePasswordIfSet::class,
+            'maintenance-readonly' => MaintenanceReadOnly::class,
         ]);
 
         $middleware->web(append: [

@@ -24,6 +24,32 @@ export async function sendJson(
     url: string,
     body?: Record<string, unknown>,
 ): Promise<HttpAnswer | null> {
+    return send(
+        method,
+        url,
+        body ? JSON.stringify(body) : undefined,
+        body ? { 'Content-Type': 'application/json' } : {},
+    );
+}
+
+/**
+ * Like sendJson, but the body is a form with files. The browser sets the multipart
+ * Content-Type, so none is given here.
+ */
+export async function sendForm(
+    method: string,
+    url: string,
+    body: FormData,
+): Promise<HttpAnswer | null> {
+    return send(method, url, body, {});
+}
+
+async function send(
+    method: string,
+    url: string,
+    body: BodyInit | undefined,
+    headers: Record<string, string>,
+): Promise<HttpAnswer | null> {
     try {
         const response = await fetch(url, {
             method: method.toUpperCase(),
@@ -32,9 +58,9 @@ export async function sendJson(
                 Accept: 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
                 'X-XSRF-TOKEN': csrfToken(),
-                ...(body ? { 'Content-Type': 'application/json' } : {}),
+                ...headers,
             },
-            body: body ? JSON.stringify(body) : undefined,
+            body,
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
         const isJson = (response.headers.get('Content-Type') ?? '').includes(

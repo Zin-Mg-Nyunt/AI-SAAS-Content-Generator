@@ -32,7 +32,7 @@ const navTarget = useNavTarget();
 const homeTarget = computed(() => navTarget('/admin'));
 const workspaceTarget = computed(() => navTarget(dashboard()));
 
-/** Admin area: 9 sidebar sections (HLD A7). AI Providers, Activity Logs and Settings go live in phase 11. */
+/** Admin area: 9 sidebar sections (HLD A7). AI Providers and Activity Logs go live in phase 11. */
 const adminNavItems: NavItem[] = [
     {
         title: 'Dashboard',
@@ -79,7 +79,6 @@ const adminNavItems: NavItem[] = [
         title: 'Settings',
         href: '/admin/settings',
         icon: Settings,
-        comingSoon: true,
     },
 ];
 </script>

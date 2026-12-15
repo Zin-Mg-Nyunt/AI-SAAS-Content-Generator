@@ -19,6 +19,8 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            /** The logo from Settings → General (HLD A7); null until one is uploaded. */
+            logoUrl?: string | null;
             auth: Auth;
             sidebarOpen: boolean;
             /** Shared from Phase 3 (wallets); undefined until then. */

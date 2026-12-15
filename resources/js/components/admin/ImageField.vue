@@ -47,7 +47,12 @@ async function pick(): Promise<void> {
     }
 
     const url = URL.createObjectURL(file);
-    error.value = imageError(props.kind, file.type, await measure(url));
+    error.value = imageError(
+        props.kind,
+        file.type,
+        await measure(url),
+        file.size,
+    );
     // The same file can be chosen again after a problem.
     input.value!.value = '';
 

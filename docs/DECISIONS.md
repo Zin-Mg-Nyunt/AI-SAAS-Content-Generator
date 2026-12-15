@@ -622,13 +622,23 @@ Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
 
 ## D-062 · 2026-12-15 · Stripe idempotency key includes the purchase request id
 
-- **Decision (user, 2026-12-15):** the Checkout Session key is `checkout:{payment_id}:{purchase_request_id}` instead of the HLD's `checkout:{payment_id}` (B3.3 A; the HLD text is not changed).
+- **Decision (user, 2026-12-15):** the Checkout Session key is `checkout:{payment_id}:{purchase_request_id}` instead of the HLD's `checkout:{payment_id}` (B3.3 A; the HLD was updated on 15 Dec 2026 with the owner's approval).
 - **Why:** after the dev database was rebuilt, payment ids restarted at 1 and Stripe refused the reused keys (`IdempotencyException`, 400). The request id is already stored on the payment and never changes, so a retry still sends the same key. No migration.
 
 ## D-063 · 2026-12-15 · Reconciliation credits paid payments whose webhook never arrived
 
-- **Decision (user, 2026-12-15):** when `payments:reconcile` reads from the Stripe API that a Pending payment's session is paid, it marks it Paid and adds the credits. This replaces the webhook-only rule (HLD G-31, B3.3 C-D), D-054's "only one path" wording and D-055's "never grants credits". With the owner's approval, HLD G-31 and B3.3 and `CLAUDE.md` were updated on 15 Dec 2026.
+- **Decision (user, 2026-12-15):** when `payments:reconcile` reads from the Stripe API that a Pending payment's session is paid, it marks it Paid and adds the credits. This replaces the webhook-only rule (HLD G-31, B3.3 C-D), D-054's "only one path" wording and D-055's "never grants credits". With the owner's approval, every HLD place stating the old rule and `CLAUDE.md` were updated on 15 Dec 2026.
 - **One shared path:** `SettlePaidPayment`, used by the webhook and the reconciliation: same session, mode, amount, currency and paid checks, same locks, Pending only, unique ledger key. A late webhook adds nothing more. The receipt email is sent once.
 - **Still never credited from the browser:** the success return only reads the status.
 - **Critical log:** still written when reconciliation had to add credits, because the webhook needs fixing. A paid session that doesn't match the purchase is not credited; it stays Pending with `stripe_paid_detected_at` and is reported once.
 - **Waiting time:** session 30 min + 2 min margin + 5 min grace + up to 10 min until the next run, so at most about 47 minutes after the checkout started.
+
+## D-064 · 2026-12-15 · Admin Settings and maintenance middleware (11.1)
+
+- **Decision (user, 2026-12-15):** plan and defaults approved: logos PNG, JPG or WebP; generation cost at least 1; signup bonus at least 0 (key storage for 11.2).
+- **Images:** logo PNG/JPG/WebP at least 256 px; favicon PNG/ICO at least 32 px; both up to 2 MB. **SVG is refused** (it can carry script). Files are stored on the `public` disk under `branding/` with a random name; replacing or removing an image deletes the old file after the new settings are committed. `php artisan storage:link` is needed once per machine for the images to show.
+- **Limits** (mine, not in the HLD): name 100, description 300, maintenance message 300 characters; bonus and cost at most 1,000,000 (as the largest package, D-060); social links must be `https://`.
+- **Audit:** `settings.{general|registration|credits|email|maintenance}_updated`, target type `settings`, shown as "Site settings"; a save that changes nothing writes no entry. A test email is not audited and its address is not stored.
+- **Email:** the saved sender replaces `MAIL_FROM_*` on every outgoing message when it is sent (so queued emails follow a change); Send test email queues one email. SMTP stays in `.env` (D-037).
+- **Maintenance middleware** `maintenance-readonly` (`:purchases` for checkout): refuses ordinary users, and the superadmin only for purchases. JSON requests get 423 `{code, message}`; page requests go back with the message as a toast. Applied to: start generation, checkout, save/delete content, profile update, email change request, custom tone create/update/delete. Left open: webhook, login/logout, verification, password reset and change, set password, email-change confirmation, appearance, reading and export. Account deletion keeps its own refusal inside the password dialog. The checks inside the controllers and actions stay as a second line.
+- **Shared props:** `name` is the website name from Settings and `logoUrl` the logo; the favicon, `<title>` fallback and a `site-name` meta tag (used for page titles) come from Settings in the page head. A changed name shows in the browser tab title after the next full page load.

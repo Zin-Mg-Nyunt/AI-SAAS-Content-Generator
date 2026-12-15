@@ -3,6 +3,7 @@
 use App\Domain\Catalog\AdminCatalog;
 use App\Http\Controllers\Admin\CatalogController;
 use App\Http\Controllers\Admin\RecordsController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +15,17 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('admin')->name('admin.')-
         Route::get('messages', 'messages')->name('messages.index');
         Route::patch('messages/{message}', 'updateMessage')->whereNumber('message')->name('messages.update');
         Route::get('transactions', 'transactions')->name('transactions.index');
+    });
+
+    // Settings (A7, B5.7): one save per tab, each audited; the logo and favicon go with General.
+    Route::prefix('settings')->name('settings.')->controller(SettingsController::class)->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::post('general', 'updateGeneral')->name('general');
+        Route::put('registration', 'updateRegistration')->name('registration');
+        Route::put('credits', 'updateCredits')->name('credits');
+        Route::put('email', 'updateEmail')->name('email');
+        Route::put('maintenance', 'updateMaintenance')->name('maintenance');
+        Route::post('email/test', 'sendTestEmail')->middleware('throttle:6,1')->name('email.test');
     });
 
     // Users (B5.3, B5.4): actions refuse a superadmin target (D-039).

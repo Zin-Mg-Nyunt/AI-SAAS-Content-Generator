@@ -40,14 +40,14 @@ Route::middleware(['auth'])->group(function () {
 
 // Generation endpoints (HLD A3, B2.1). Only starting a generation counts against the 6/min limit (C5).
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::post('generations', [GenerationController::class, 'store'])->middleware('throttle:generate')->name('generations.store');
+    Route::post('generations', [GenerationController::class, 'store'])->middleware(['maintenance-readonly', 'throttle:generate'])->name('generations.store');
 });
 
 // Balance, packages and history (HLD A6 U5); buying needs `verified`.
 Route::get('billing', BillingController::class)->middleware('auth')->name('billing');
 
-// Starts a Stripe Checkout purchase (HLD A3, B3.2); credits come only from the webhook.
-Route::post('billing/checkout', CheckoutController::class)->middleware(['auth', 'verified', 'throttle:checkout'])->name('billing.checkout');
+// Starts a Stripe Checkout purchase (HLD A3, B3.2); credits are added only once Stripe confirms the payment (D-063).
+Route::post('billing/checkout', CheckoutController::class)->middleware(['auth', 'verified', 'maintenance-readonly:purchases', 'throttle:checkout'])->name('billing.checkout');
 
 // Following a generation: owner only, shared tracking limit (HLD C6.5, D-026).
 Route::middleware(['auth', 'throttle:generation-tracking'])->prefix('generations/{generation}')->name('generations.')->controller(GenerationController::class)->group(function () {
@@ -61,8 +61,8 @@ Route::middleware(['auth', 'throttle:generation-tracking'])->prefix('generations
 Route::middleware(['auth'])->prefix('content')->name('content.')->controller(ContentController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('{content}', 'show')->name('show');
-    Route::patch('{content}', 'update')->middleware('throttle:content-save')->name('update');
-    Route::delete('{content}', 'destroy')->name('destroy');
+    Route::patch('{content}', 'update')->middleware(['maintenance-readonly', 'throttle:content-save'])->name('update');
+    Route::delete('{content}', 'destroy')->middleware('maintenance-readonly')->name('destroy');
     Route::get('{content}/export/txt', 'export')->name('export');
 });
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Admin\PublicSiteSettings;
 use App\Domain\Admin\SettingsRepository;
 use App\Domain\Billing\Models\Wallet;
 use App\Domain\Billing\StripeConfig;
@@ -45,7 +46,9 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            // The website name and logo from Settings → General (HLD A7).
+            'name' => fn (): string => app(PublicSiteSettings::class)->toArray()['site_name'],
+            'logoUrl' => fn (): ?string => app(PublicSiteSettings::class)->toArray()['logo_url'],
             'auth' => [
                 'user' => $user,
             ],

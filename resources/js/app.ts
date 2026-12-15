@@ -8,7 +8,11 @@ import PublicLayout from '@/layouts/PublicLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+/** The website name from Settings → General, printed in the page head; the build-time name is the fallback. */
+const siteName = (): string =>
+    document.querySelector('meta[name="site-name"]')?.getAttribute('content') ||
+    import.meta.env.VITE_APP_NAME ||
+    'Laravel';
 
 /**
  * Page resolver (replaces the one @inertiajs/vite would inject). Production builds
@@ -64,7 +68,7 @@ if (import.meta.env.DEV && !import.meta.env.SSR) {
 const inertiaApp = createInertiaApp({
     // A page titled with the app name (the landing page) is not suffixed twice.
     title: (title) =>
-        title && title !== appName ? `${title} - ${appName}` : appName,
+        title && title !== siteName() ? `${title} - ${siteName()}` : siteName(),
     resolve: async (name) => {
         // Development only: preview mocks (D-014 `register…` setters) must be
         // registered before any page mounts, because some pages call an action on

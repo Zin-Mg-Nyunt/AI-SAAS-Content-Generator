@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Admin\ApplyConfiguredMailSender;
 use App\Domain\Admin\SettingsRepository;
 use App\Domain\Billing\StripeConfig;
 use App\Domain\Identity\Listeners\LinkPendingGoogleAccount;
@@ -12,6 +13,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -114,5 +116,7 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(RecordLoginEvents::class);
         Event::subscribe(TrackSuperAdminTwoFactor::class);
         Event::listen(Login::class, LinkPendingGoogleAccount::class);
+        // The sender from Settings → Email (D-037).
+        Event::listen(MessageSending::class, ApplyConfiguredMailSender::class);
     }
 }

@@ -46,6 +46,16 @@ class CreditTransaction extends Model
     }
 
     /**
+     * The admin of an adjustment (HLD B5.3).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function admin(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'admin_id');
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

@@ -6,6 +6,7 @@ use App\Domain\Billing\Models\CreditTransaction;
 use App\Domain\Billing\Models\Payment;
 use App\Domain\Billing\Models\Wallet;
 use App\Domain\Catalog\Models\CustomTone;
+use App\Domain\Generation\Models\Generation;
 use App\Domain\Identity\Enums\UserRole;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\EmailChangeRequest;
@@ -28,7 +29,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 /**
  * @property int $id
  * @property string $name
- * @property string $email
+ * @property string|null $email null once the account is deleted (tombstone)
  * @property Carbon|null $email_verified_at
  * @property string|null $password
  * @property UserRole $role
@@ -124,6 +125,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function loginEvents(): HasMany
     {
         return $this->hasMany(LoginEvent::class);
+    }
+
+    /**
+     * @return HasMany<Generation, $this>
+     */
+    public function generations(): HasMany
+    {
+        return $this->hasMany(Generation::class);
     }
 
     /**

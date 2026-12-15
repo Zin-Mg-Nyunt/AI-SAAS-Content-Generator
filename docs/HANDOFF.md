@@ -328,3 +328,12 @@ After each step: run the affected tests, report real results, give a `git commit
 - Done by Opus 5.5 (D-058). See every email at `/dev/ui/emails` while `composer run dev` runs.
 - Open: `.env` uses `MAIL_MAILER=resend` but `resend/resend-php` is not installed, so sending fails until the owner approves installing it (or switches back to `log`). Resend only delivers to the account owner's address until the sending domain is verified.
 - Admin emails (critical alert G-27, Settings test email, sender from Settings D-037) come with phases 10–11.
+
+## Update 2026-12-15 — Admin 10.1–10.3 built (Opus 5.5, D-059, uncommitted)
+
+- Resend is installed now; the line above about the missing package is out of date. The domain still needs verifying in Resend.
+- `/admin/users` and `/admin/users/{id}` serve real data; suspend, unsuspend, credit adjustment and delete answer JSON (`routes/admin.php`). `/admin` (Dashboard) still 404 until 10.5.
+- Settings → Delete account now runs `DeleteAccount` (tombstone, forfeit, checkout expiry job). Google-only users' deletion with Google re-authentication is still the earlier phase 5 path; check it in Stage D.
+- The migration already ran on the dev database (batch 7). `php artisan schedule:work` (or cron) must run for `app:close-expired-suspensions`; access never depends on it.
+- Open: User Detail date filters use UTC days (Content History uses the user's local day); the Admin Actions and Account Activity tabs show the latest 100 entries without paging.
+- Next: 10.4 Catalog (templates, categories, tones, packages), after approval.

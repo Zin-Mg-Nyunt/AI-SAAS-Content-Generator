@@ -32,6 +32,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonInterface|null $queued_at
  * @property CarbonInterface|null $ended_at
  * @property CarbonInterface|null $heartbeat_at
+ * @property CarbonInterface|null $completed_at
+ * @property string|null $model_id
+ * @property string $language
+ * @property int|null $template_id
  */
 #[UseFactory(GenerationFactory::class)]
 class Generation extends Model

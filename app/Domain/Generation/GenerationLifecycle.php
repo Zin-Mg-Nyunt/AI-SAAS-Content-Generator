@@ -64,6 +64,30 @@ class GenerationLifecycle
         ])->save();
     }
 
+    /**
+     * A suspension cancels a queued generation that no worker has claimed (HLD B5.4): credit
+     * released once and acknowledged in the same transaction, because the suspension is itself
+     * the notice. Processing and streaming ones finish. Runs inside the caller's transaction after
+     * it locked user -> wallet.
+     */
+    public function cancelQueuedForSuspension(int $userId): bool
+    {
+        $generation = Generation::query()
+            ->where('active_user_id', $userId)
+            ->lockForUpdate()
+            ->first();
+
+        if ($generation === null || $generation->status !== GenerationStatus::Queued) {
+            return false;
+        }
+
+        $this->reservations->release($generation);
+        $this->end($generation, GenerationStatus::Cancelled, ['outcome_acknowledged_at' => now()]);
+        $this->events->append($generation, StreamEventType::Cancelled, ['credit' => 'released']);
+
+        return true;
+    }
+
     /** Queue Wait Expiry (HLD B2.1 step 11): a still-queued generation becomes Expired, credit released. */
     public function expire(string $generationId): bool
     {

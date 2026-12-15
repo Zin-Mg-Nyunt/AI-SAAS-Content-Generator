@@ -590,3 +590,13 @@ Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
 - **Branding:** header (logo once uploaded, else site name), sign-off ("The {site} team") and footer (support email, "© {year} {site}") come from Settings → General through `App\Notifications\MailBranding`, never `config('app.name')`.
 - **Emails:** verify email (`QueuedVerifyEmail`), password reset (`ResetPasswordNotification`, replaces Laravel's default; link to `/auth?mode=reset…`), confirm new email, email changed, payment receipt (table view `resources/views/mail/payment-receipt.blade.php`). The verification email does not promise the signup bonus, because an email that already received one gets none (phase 3 rule).
 - **Preview:** `/dev/ui/emails` (preview-only, mock branding, nothing sent or saved).
+
+## D-059 · 2026-12-15 · Admin foundation, account deletion and Users (10.1–10.3)
+
+- **Decision (user, 2026-12-15):** build 10.1–10.3 in one go. Technical choices, none of which changes an HLD rule:
+- **Tombstone:** `users.email` becomes nullable so a deleted account keeps no email (B1.4). Name is set to an empty string, password, 2FA and suspension fields are cleared; open suspension rows are closed with "Account deleted."
+- **`user_suspensions.ended_by`** holds the admin id when an admin ended it early, and null when the end date passed (closed by `app:close-expired-suspensions`, `ended_at` = `ends_at`). A new suspension closes any open one ("Replaced by a new suspension.").
+- **Audit:** `AdminAudit` stores before/after JSON with keys containing password, secret, token, api key, authorization or recovery codes replaced by `[redacted]`; `admin_id` null means a server command (`app:reset-admin-2fa`). Action names: `user.suspended`, `user.unsuspended`, `user.credits_adjusted`, `user.deleted`, `admin.two_factor_reset`.
+- **Suspension and generations:** only a queued, unclaimed generation is cancelled (credit released, acknowledged); processing and streaming ones finish (B5.4).
+- **Admin user actions** answer JSON: 409 with a message for a refused action (superadmin target, not suspended), 422 for field errors (amount, reason, end date). A deleted account returns 404.
+- **Self-deletion:** a superadmin gets 403; during maintenance the request is refused with the maintenance message.

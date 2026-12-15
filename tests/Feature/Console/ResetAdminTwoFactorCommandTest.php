@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Admin\Models\AdminActivityLog;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -15,6 +16,10 @@ test('removes the 2FA secret, recovery codes and confirmation', function () {
     $this->artisan('app:reset-admin-2fa', ['email' => $admin->email, '--force' => true])->assertSuccessful();
 
     $admin->refresh();
+    expect(AdminActivityLog::query()->sole())
+        ->admin_id->toBeNull()
+        ->action->toBe('admin.two_factor_reset')
+        ->target_id->toBe($admin->id);
     expect($admin->two_factor_secret)->toBeNull()
         ->and($admin->two_factor_recovery_codes)->toBeNull()
         ->and($admin->two_factor_confirmed_at)->toBeNull();

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Admin\SettingsRepository;
+use App\Domain\Identity\Actions\DeleteAccount;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
@@ -9,6 +11,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,16 +44,31 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    /**
+     * Deletes the user's own account (HLD B1.4) through the same DeleteAccount process an admin
+     * uses. A superadmin has no Delete Account option; ordinary users can't delete during
+     * maintenance (read-only, B5.7).
+     */
+    public function destroy(ProfileDeleteRequest $request, DeleteAccount $deleteAccount, SettingsRepository $settings): RedirectResponse
     {
         $user = $request->user();
 
-        Auth::logout();
+        abort_if($user->isSuperAdmin(), 403);
 
-        $user->delete();
+        $maintenance = $settings->group('maintenance');
+
+        if (filter_var($maintenance['enabled'], FILTER_VALIDATE_BOOL)) {
+            throw ValidationException::withMessages(['password' => (string) $maintenance['message']]);
+        }
+
+        $deleteAccount->handle($user);
+
+        Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Your account was deleted.']);
 
         return redirect('/');
     }

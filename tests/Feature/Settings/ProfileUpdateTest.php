@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Identity\Enums\UserStatus;
 use App\Models\User;
 
 test('profile page is displayed', function () {
@@ -55,7 +56,7 @@ test('email verification status is unchanged when the email address is unchanged
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
 
-test('user can delete their account', function () {
+test('user can delete their account, which leaves a tombstone', function () {
     $user = User::factory()->create();
 
     $response = $this
@@ -69,7 +70,10 @@ test('user can delete their account', function () {
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
-    expect($user->fresh())->toBeNull();
+    expect($user->fresh())
+        ->status->toBe(UserStatus::Deleted)
+        ->email->toBeNull()
+        ->deleted_at->not->toBeNull();
 });
 
 test('correct password must be provided to delete account', function () {

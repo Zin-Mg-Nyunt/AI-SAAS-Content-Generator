@@ -20,3 +20,6 @@ Schedule::command('app:purge-stream-events')->everyTenMinutes()->withoutOverlapp
 // Payments still Pending after their checkout closed (HLD B3.3 D). In the background: it waits for
 // Stripe, and must not hold up the generation watchdog.
 Schedule::command('payments:reconcile')->everyTenMinutes()->withoutOverlapping(30)->runInBackground();
+
+// Expired suspensions are written to the Account Activity history (HLD B5.4).
+Schedule::command('app:close-expired-suspensions')->everyMinute()->withoutOverlapping();

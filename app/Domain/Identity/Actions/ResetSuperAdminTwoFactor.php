@@ -2,6 +2,7 @@
 
 namespace App\Domain\Identity\Actions;
 
+use App\Domain\Admin\AdminAudit;
 use App\Domain\Identity\Exceptions\AdminRoleException;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Log;
  */
 class ResetSuperAdminTwoFactor
 {
-    public function __construct(private RevokeUserSessions $revokeSessions) {}
+    public function __construct(private RevokeUserSessions $revokeSessions, private AdminAudit $audit) {}
 
     /**
      * @throws AdminRoleException
@@ -25,11 +26,16 @@ class ResetSuperAdminTwoFactor
             throw AdminRoleException::notAnAdmin();
         }
 
-        DB::transaction(fn () => $user->forceFill([
-            'two_factor_secret' => null,
-            'two_factor_recovery_codes' => null,
-            'two_factor_confirmed_at' => null,
-        ])->save());
+        DB::transaction(function () use ($user): void {
+            $user->forceFill([
+                'two_factor_secret' => null,
+                'two_factor_recovery_codes' => null,
+                'two_factor_confirmed_at' => null,
+            ])->save();
+
+            // HLD A5: every reset is in the Admin Activity Log (run by a server operator, so no admin).
+            $this->audit->record(null, 'admin.two_factor_reset', 'user', $user->id);
+        });
 
         $this->revokeSessions->handle($user);
 

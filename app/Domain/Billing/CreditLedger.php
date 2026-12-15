@@ -36,7 +36,7 @@ class CreditLedger
 
     /**
      * Admin adjustment (HLD B5.3): a reason is required, and a deduction may not exceed the
-     * available credits. The admin activity log entry comes with phases 10-11.
+     * available credits. The caller writes the admin activity log entry in the same transaction.
      *
      * @throws CreditException
      */

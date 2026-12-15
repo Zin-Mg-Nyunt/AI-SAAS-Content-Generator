@@ -64,7 +64,7 @@ export function creditOutcome(payment: AdminPayment): CreditOutcome {
 
     if (payment.status === 'pending') {
         return payment.stripe_paid_detected_at
-            ? { text: 'Stripe reports paid · webhook missing', tone: 'danger' }
+            ? { text: 'Stripe reports paid · needs review', tone: 'danger' }
             : { text: 'Not yet', tone: 'muted' };
     }
 

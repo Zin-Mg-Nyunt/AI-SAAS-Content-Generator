@@ -2,23 +2,19 @@
 
 namespace App\Domain\Billing\Actions;
 
-use App\Domain\Billing\CreditLedger;
-use App\Domain\Billing\Enums\CreditOutcome;
 use App\Domain\Billing\Enums\PaymentStatus;
 use App\Domain\Billing\Models\Payment;
 use App\Domain\Billing\Models\StripeWebhookEvent;
 use App\Domain\Billing\ReservationService;
 use App\Domain\Billing\StripeConfig;
-use App\Domain\Identity\Enums\UserStatus;
-use App\Notifications\PaymentReceipt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Stripe\Checkout\Session;
 use Stripe\Event;
 
 /**
- * Applies one Stripe event whose signature has been verified (HLD B3.2, B3.3 B-C, B3.5); the only
- * path that adds purchased credits. One transaction records the event id, then locks
+ * Applies one Stripe event whose signature has been verified (HLD B3.2, B3.3 B-C, B3.5).
+ * SettlePaidPayment adds the credits. One transaction records the event id, then locks
  * user -> wallet -> payment (C3) and settles the payment. A repeated event does nothing, and a
  * payment is settled only while Pending, so its credits are added at most once. Any exception rolls
  * everything back, so Stripe's next delivery is processed from the start.
@@ -33,7 +29,7 @@ class HandleStripeEvent
     ];
 
     public function __construct(
-        private CreditLedger $ledger,
+        private SettlePaidPayment $settle,
         private ReservationService $reservations,
     ) {}
 
@@ -96,65 +92,23 @@ class HandleStripeEvent
             return null;
         }
 
-        $userId = ctype_digit($paymentId) ? Payment::query()->whereKey($paymentId)->value('user_id') : null;
+        $payment = ctype_digit($paymentId) ? Payment::query()->whereKey($paymentId)->first() : null;
 
-        if ($userId === null) {
+        if ($payment === null) {
             return $isPaid ? 'Stripe payment for an unknown purchase' : null;
         }
 
-        [$user] = $this->reservations->lockWallet((int) $userId);
+        if ($isPaid) {
+            return $this->settle->handle($payment, $session, $event->livemode)->problem();
+        }
+
+        $this->reservations->lockWallet($payment->user_id);
         $payment = Payment::query()->whereKey($paymentId)->lockForUpdate()->firstOrFail();
 
-        if (! $isPaid) {
-            if ($payment->status === PaymentStatus::Pending && $payment->stripe_session_id === $session->id) {
-                $payment->forceFill(['status' => PaymentStatus::Failed])->save();
-            }
-
-            return null;
+        if ($payment->status === PaymentStatus::Pending && $payment->stripe_session_id === $session->id) {
+            $payment->forceFill(['status' => PaymentStatus::Failed])->save();
         }
-
-        if (! $this->matches($payment, $session, $event->livemode)) {
-            return 'Stripe payment does not match the purchase';
-        }
-
-        if ($payment->status === PaymentStatus::Paid) {
-            return null;
-        }
-
-        if ($payment->status === PaymentStatus::Failed) {
-            return 'Stripe payment received for a failed purchase';
-        }
-
-        $intent = $session->payment_intent;
-
-        $payment->forceFill([
-            'status' => PaymentStatus::Paid,
-            'paid_at' => now(),
-            'stripe_payment_intent_id' => is_string($intent) ? $intent : $intent?->id,
-        ]);
-
-        if ($user->status === UserStatus::Deleted) {
-            $payment->forceFill(['credit_outcome' => CreditOutcome::NotGrantedAccountDeleted])->save();
-
-            return 'Payment received for a deleted account';
-        }
-
-        $this->ledger->creditForPurchase($user, $payment);
-        $payment->forceFill(['credit_outcome' => CreditOutcome::Granted, 'credited_at' => now()])->save();
-
-        // A receipt that can't be sent must not undo the credits or make Stripe retry.
-        DB::afterCommit(fn () => rescue(fn () => $user->notify(new PaymentReceipt($payment))));
 
         return null;
-    }
-
-    /** What Stripe was paid is exactly what the app asked for (HLD B3.3 C). */
-    private function matches(Payment $payment, Session $session, bool $livemode): bool
-    {
-        return $payment->stripe_session_id === $session->id
-            && $payment->livemode === $livemode
-            && $session->payment_status === Session::PAYMENT_STATUS_PAID
-            && $session->amount_total === $payment->amount_cents
-            && strtolower((string) $session->currency) === strtolower($payment->currency);
     }
 }

@@ -53,7 +53,7 @@ Template-based AI writing SaaS (training/portfolio project). Users pick an admin
 
 - Admins never see users' prompts or generated content (HLD G-9, A7 privacy boundary).
 - Credits change only through `CreditLedger` / reservations with lock order user → wallet → payment/generation → reservation (HLD C3).
-- At most one Gemini call per generation (HLD C5.1). Credits from Stripe only via verified webhook (HLD B3.2–B3.3).
+- At most one Gemini call per generation (HLD C5.1). Credits from Stripe only after Stripe confirms the payment: verified webhook, or `payments:reconcile` through the Stripe API (HLD B3.3, D-063); never from the browser.
 - 2FA is optional for the superadmin (D-040; HLD A5, C7.1): required at login only while the superadmin has it on.
 
 ===

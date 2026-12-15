@@ -28,8 +28,8 @@ import type {
  * the payment return and the unified transaction history.
  *
  * The success return never adds credits: while the returned payment is
- * Pending the page re-reads it with partial reloads; only the verified
- * webhook marks it Paid and grants the credits.
+ * Pending the page re-reads it with partial reloads; the server marks it
+ * Paid once Stripe confirms it (webhook, or payments:reconcile; D-063).
  */
 defineOptions({
     layout: { title: 'Credit & Billing' },

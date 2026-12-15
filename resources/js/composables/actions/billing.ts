@@ -16,7 +16,8 @@ export type CheckoutResult =
  * `checkout` starts one purchase attempt: `purchaseRequestId` is created once
  * per attempt, so a double click or a retry sends the same id and the server
  * reuses the same payment and Checkout Session. On success the browser leaves
- * the page for Stripe. Credits are added only by the verified webhook.
+ * the page for Stripe. Credits are added only on the server, once
+ * Stripe confirms the payment (webhook, or payments:reconcile; D-063).
  */
 export type BillingActions = {
     checkout(

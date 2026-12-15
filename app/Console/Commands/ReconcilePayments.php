@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Billing\Actions\SettlePaidPayment;
 use App\Domain\Billing\Enums\PaymentStatus;
+use App\Domain\Billing\Enums\SettlementResult;
 use App\Domain\Billing\Models\Payment;
 use App\Domain\Billing\StripeCheckout;
 use App\Domain\Billing\StripeConfig;
@@ -12,18 +14,19 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Stripe\Checkout\Session;
 use Stripe\Exception\ApiErrorException;
+use Throwable;
 
 /**
- * Asks Stripe about payments still Pending after their checkout closed (HLD B3.3 D). It never adds
- * credits or marks a payment Paid: when Stripe was paid but no webhook arrived, an operator is told
- * to resend the event. Each change is one conditional update, so a webhook arriving at the same
- * moment always wins.
+ * Asks Stripe about payments still Pending after their checkout closed (HLD B3.3 D). When Stripe was
+ * paid but no webhook arrived, the payment is settled the same way the webhook does it (D-063), and
+ * an operator is told to fix the webhook. Every change applies only while the payment is Pending, so
+ * a webhook arriving at the same moment never leads to a second grant.
  */
 #[Signature('payments:reconcile')]
-#[Description('Close abandoned checkouts and report payments whose webhook never arrived (HLD B3.3)')]
+#[Description('Close abandoned checkouts and credit payments whose webhook never arrived (HLD B3.3)')]
 class ReconcilePayments extends Command
 {
-    public function handle(StripeCheckout $stripe): int
+    public function handle(StripeCheckout $stripe, SettlePaidPayment $settle): int
     {
         if (blank(config('services.stripe.secret'))) {
             $this->components->info('Stripe is not configured; nothing to do.');
@@ -35,7 +38,7 @@ class ReconcilePayments extends Command
             ->where('status', PaymentStatus::Pending)
             ->where('livemode', StripeConfig::livemode())
             ->where('expires_at', '<=', now()->subMinutes((int) config('billing.reconcile_grace_minutes')))
-            // Already reported; only the webhook can settle it now.
+            // Paid, but it doesn't match the purchase: reported once, a person must look into it.
             ->whereNull('stripe_paid_detected_at')
             ->lazyById(100);
 
@@ -43,7 +46,7 @@ class ReconcilePayments extends Command
 
         foreach ($payments as $payment) {
             try {
-                $this->reconcile($payment, $stripe);
+                $this->reconcile($payment, $stripe, $settle);
                 $checked++;
             } catch (ApiErrorException $exception) {
                 // Stripe's own message is left out: it can quote part of a key.
@@ -61,6 +64,9 @@ class ReconcilePayments extends Command
 
                     return self::FAILURE;
                 }
+            } catch (Throwable $exception) {
+                // Rolled back; the next run tries again. The other payments must not wait for it.
+                report($exception);
             }
         }
 
@@ -72,7 +78,7 @@ class ReconcilePayments extends Command
     /**
      * @throws ApiErrorException
      */
-    private function reconcile(Payment $payment, StripeCheckout $stripe): void
+    private function reconcile(Payment $payment, StripeCheckout $stripe, SettlePaidPayment $settle): void
     {
         // Stripe never answered when the checkout was opened, so the user got no payment page.
         if ($payment->stripe_session_id === null) {
@@ -101,8 +107,18 @@ class ReconcilePayments extends Command
             return;
         }
 
-        if ($this->updateUnsettled($payment, ['stripe_paid_detected_at' => now()])) {
-            Log::critical('Stripe was paid but no webhook arrived: fix the webhook and resend the event from the Stripe Dashboard', [
+        $result = $settle->handle($payment, $session, StripeConfig::livemode());
+
+        if ($result === SettlementResult::Mismatch && ! $this->updateUnsettled($payment, ['stripe_paid_detected_at' => now()])) {
+            return;
+        }
+
+        $message = $result === SettlementResult::Credited
+            ? 'Stripe was paid but no webhook arrived: the credits were added by reconciliation, check the webhook'
+            : $result->problem();
+
+        if ($message !== null) {
+            Log::critical($message, [
                 'payment_id' => $payment->id,
                 'stripe_session_id' => $payment->stripe_session_id,
             ]);

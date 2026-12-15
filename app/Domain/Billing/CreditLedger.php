@@ -78,7 +78,7 @@ class CreditLedger
     }
 
     /**
-     * Adds a purchase's credits (HLD B3.3 C). Called only by the verified webhook, which has
+     * Adds a purchase's credits (HLD B3.3 C). Called only by SettlePaidPayment, which has
      * locked the payment and found it unsettled. The ledger's unique key refuses a second
      * credit for the same payment.
      *

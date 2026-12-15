@@ -24,7 +24,7 @@ use Stripe\Exception\InvalidRequestException;
  * Starts or resumes one purchase attempt and returns its Stripe Checkout URL (HLD B3.2, B3.3 A).
  * One attempt (user + purchase_request_id) is one payment and one session, however often it is
  * sent. The price and credits come from the package in the database and are copied to the payment.
- * Nothing here grants credits or marks a payment Paid; only the verified webhook does.
+ * Nothing here grants credits or marks a payment Paid; only SettlePaidPayment does.
  */
 class StartCheckout
 {

@@ -1,11 +1,18 @@
 <?php
 
+use App\Domain\Billing\Actions\HandleStripeEvent;
+use App\Domain\Billing\Enums\CreditOutcome;
 use App\Domain\Billing\Enums\PaymentStatus;
 use App\Domain\Billing\Models\CreditTransaction;
 use App\Domain\Billing\Models\Payment;
+use App\Domain\Billing\Models\Wallet;
+use App\Domain\Identity\Enums\UserStatus;
+use App\Notifications\PaymentReceipt;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Stripe\ApiRequestor;
+use Stripe\Event;
 use Stripe\Exception\ApiConnectionException;
 use Stripe\HttpClient\CurlClient;
 use Tests\Support\FakeStripeServer;
@@ -27,6 +34,20 @@ function overduePayment(array $attributes = []): Payment
 function sessionState(string $status, string $paymentStatus = 'unpaid'): array
 {
     return [['id' => 'cs_x', 'object' => 'checkout.session', 'status' => $status, 'payment_status' => $paymentStatus], 200];
+}
+
+/**
+ * @param  array<string, mixed>  $overrides
+ * @return array{0: array<string, mixed>, 1: int}
+ */
+function paidSession(Payment $payment, array $overrides = []): array
+{
+    return [[
+        'id' => $payment->stripe_session_id, 'object' => 'checkout.session', 'status' => 'complete',
+        'payment_status' => 'paid', 'payment_intent' => 'pi_1',
+        'amount_total' => $payment->amount_cents, 'currency' => $payment->currency,
+        ...$overrides,
+    ], 200];
 }
 
 /** @return array{0: array<string, mixed>, 1: int} */
@@ -55,9 +76,40 @@ test('a checkout still open past its time is closed, and checked again next run'
     expect($this->payment->fresh()->status)->toBe(PaymentStatus::Failed);
 });
 
-test('a paid checkout without a webhook is reported once and never credited', function () {
+test('a paid checkout without a webhook is credited once and reported', function () {
     Log::spy();
-    $this->stripe->answers = [sessionState('complete', 'paid')];
+    Notification::fake();
+    $this->stripe->answers = [paidSession($this->payment)];
+
+    $this->artisan('payments:reconcile')->assertSuccessful();
+    $this->artisan('payments:reconcile')->assertSuccessful();
+
+    $payment = $this->payment->fresh();
+    expect($payment->status)->toBe(PaymentStatus::Paid)
+        ->and($payment->credit_outcome)->toBe(CreditOutcome::Granted)
+        ->and($payment->stripe_payment_intent_id)->toBe('pi_1')
+        ->and(CreditTransaction::query()->sole()->amount)->toBe($payment->credits)
+        ->and(Wallet::query()->where('user_id', $payment->user_id)->value('balance'))->toBe($payment->credits);
+    Log::shouldHaveReceived('critical')->once();
+    Notification::assertSentToTimes($payment->user, PaymentReceipt::class, 1);
+});
+
+test('a webhook that arrives after the reconciliation adds nothing more', function () {
+    $this->stripe->answers = [paidSession($this->payment)];
+    $this->artisan('payments:reconcile');
+
+    app(HandleStripeEvent::class)->handle(Event::constructFrom([
+        'id' => 'evt_late', 'object' => 'event', 'type' => 'checkout.session.completed', 'livemode' => false,
+        'data' => ['object' => [...paidSession($this->payment)[0], 'metadata' => ['payment_id' => (string) $this->payment->id]]],
+    ]));
+
+    expect(CreditTransaction::query()->count())->toBe(1)
+        ->and(Wallet::query()->where('user_id', $this->payment->user_id)->value('balance'))->toBe($this->payment->credits);
+});
+
+test('a paid checkout that does not match the purchase is reported once and not credited', function (array $session) {
+    Log::spy();
+    $this->stripe->answers = [paidSession($this->payment, $session)];
 
     $this->artisan('payments:reconcile');
     $this->artisan('payments:reconcile');
@@ -65,6 +117,23 @@ test('a paid checkout without a webhook is reported once and never credited', fu
     $payment = $this->payment->fresh();
     expect($payment->status)->toBe(PaymentStatus::Pending)
         ->and($payment->stripe_paid_detected_at)->not->toBeNull()
+        ->and(CreditTransaction::query()->count())->toBe(0);
+    Log::shouldHaveReceived('critical')->once();
+})->with([
+    'amount' => [['amount_total' => 1]],
+    'currency' => [['currency' => 'eur']],
+    'session' => [['id' => 'cs_other']],
+]);
+
+test('a paid checkout of a deleted account is marked paid without credits', function () {
+    Log::spy();
+    $this->payment->user->forceFill(['status' => UserStatus::Deleted])->save();
+    $this->stripe->answers = [paidSession($this->payment)];
+
+    $this->artisan('payments:reconcile');
+
+    expect($this->payment->fresh()->status)->toBe(PaymentStatus::Paid)
+        ->and($this->payment->fresh()->credit_outcome)->toBe(CreditOutcome::NotGrantedAccountDeleted)
         ->and(CreditTransaction::query()->count())->toBe(0);
     Log::shouldHaveReceived('critical')->once();
 });
@@ -129,7 +198,7 @@ test('when Stripe is unavailable the run stops, nothing changes and no key is lo
 test('a webhook that lands during the check wins', function (string $state) {
     $payment = $this->payment;
     $this->stripe->answers = [[[
-        'id' => 'cs_x', 'object' => 'checkout.session', 'status' => $state, 'payment_status' => 'paid',
+        ...paidSession($payment, ['status' => $state])[0],
         // Runs while the request is "on its way".
         'x' => new class($payment) implements JsonSerializable
         {
@@ -147,7 +216,8 @@ test('a webhook that lands during the check wins', function (string $state) {
     $this->artisan('payments:reconcile');
 
     expect($payment->fresh()->status)->toBe(PaymentStatus::Paid)
-        ->and($payment->fresh()->stripe_paid_detected_at)->toBeNull();
+        ->and($payment->fresh()->stripe_paid_detected_at)->toBeNull()
+        ->and(CreditTransaction::query()->count())->toBe(0);
 })->with(['expired', 'complete']);
 
 test('without a Stripe key it does nothing', function () {

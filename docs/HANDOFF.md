@@ -372,5 +372,5 @@ After each step: run the affected tests, report real results, give a `git commit
 ## Update 2026-12-15 — Checkout idempotency fix (Opus 5.5, uncommitted)
 
 - The dev database was rebuilt around 08:54 UTC; reused payment ids made Stripe refuse every checkout. Fixed with D-062. The owner still has to try a test purchase.
-- Local webhook: `stripe listen --forward-to localhost:8000/stripe/webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired`. `payments:reconcile` never grants credits; it only marks Failed or logs Critical.
+- Local webhook: `stripe listen --forward-to localhost:8000/stripe/webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired`. Without it, `payments:reconcile` adds the credits at most about 47 minutes after the checkout started (D-063).
 - Phase 11 is still waiting for approval.

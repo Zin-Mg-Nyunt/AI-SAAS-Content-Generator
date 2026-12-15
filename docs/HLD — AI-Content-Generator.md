@@ -128,7 +128,7 @@ v0.7 applies the owner's answers to the three audit questions and resolves all 1
 | # | Change | Sections updated |
 | --- | --- | --- |
 | G-30 | **Exactly one Gemini API call per generation request** in MVP/v1. No backup call to another model on failure; a failed request releases the reserved credit. The driver and scheduler stay able to support several models, backup calls or fallback strategies in a later version | A1, A4, A6, A7, A8, B2, B3, C1, C2, C4, C5, C9, C10, E, F, G |
-| G-31 | **Stripe Test Mode** for the portfolio project. Test and Live Mode are selected only through environment configuration (keys, webhook secret, mode flag), with separated data and the same signature checks and idempotency in both. Credits are added only after a verified payment webhook, never from the success redirect | A8, B3.2, C2, C3, C7.3, C7.7 (new), C9, C10, E, G |
+| G-31 | **Stripe Test Mode** for the portfolio project. Test and Live Mode are selected only through environment configuration (keys, webhook secret, mode flag), with separated data and the same signature checks and idempotency in both. Credits are added only after Stripe itself confirms the payment: a verified webhook, or the reconciliation job reading it from the Stripe API (amended 15 Dec 2026, D-063); never from the success redirect | A8, B3.2, C2, C3, C7.3, C7.7 (new), C9, C10, E, G |
 | G-32 | **Incomplete output.** The developer sets the technical `maxOutputTokens` per Gemini model (no admin or user length setting). If Gemini stops because that limit was reached (finish reason `MAX_TOKENS`), the generation is **Incomplete**: the partial text streamed so far stays on screen with a clear notice, it is not saved to Content History, the credit is released, and nothing retries automatically | A6, A7, A8, B2, B3.1, B4, C2, C4, C6, C9, E, G |
 | Prod | **Production deployment responsibility is undecided and deferred.** The owner may deploy production personally or ask Claude to help; that choice is made later. Production work is not part of the current build | C7.6, C10 (new), D, G |
 | Review | Removed v0.2 leftovers that conflicted: model fallback, a second model call, a server-side character cap, admin-editable max output tokens. Part G regrouped into must-decide-now, decide-during-build, Claude's technical decisions, and future production decisions | Whole document |
@@ -1169,7 +1169,7 @@ flowchart TD
   CHK -->|No| NO[Grant nothing: duplicate ignored, mismatch logged as Critical]
   GR --> ONCE[Credits granted exactly once]
   REC[Reconciliation every 10 min: Pending past session expiry] -.->|Stripe says expired| FL[Mark Failed, no credits]
-  REC -.->|Stripe says paid| AL[Stay Pending; Critical alert; operator resends the event so the verified webhook grants]
+  REC -.->|Stripe says paid| AL[Same checks and locks as the webhook: mark Paid, grant once; Critical alert to fix the webhook]
 ```
 
 **A. Duplicate checkout prevention**
@@ -1190,18 +1190,18 @@ flowchart TD
 
 **C. Credit grant protection**
 
-- Only `CreditLedger::creditForPurchase()`, called from the verified webhook path, can grant purchased credits. **\[Confirmed\]**
+- Only `CreditLedger::creditForPurchase()` can grant purchased credits. It is called from one shared settlement step, used by the verified webhook and by the reconciliation job (part D). **\[Confirmed; amended D-063\]**
 - The success redirect (`/billing?checkout=success`) only reads and displays the payment status; it never grants credits. **\[Confirmed\]**
-- The webhook finds the payment by the `payment_id` in the session metadata **and** checks that the session id, amount, currency and `payment_status = paid` match the stored snapshot. A mismatch grants nothing and logs a Critical error.
+- The webhook finds the payment by the `payment_id` in the session metadata (reconciliation already holds the payment and reads its session from the Stripe API). Both check that the session id, amount, currency and `payment_status = paid` match the stored snapshot. A mismatch grants nothing and logs a Critical error.
 - Pending, failed, expired or duplicate events never grant credits; a failed payment is marked Failed and stays at 0 credits. **\[Confirmed\]**
 
-**D. Delayed or missing webhooks** **\[Technical decision v0.7: F-06\]**
+**D. Delayed or missing webhooks** **\[Technical decision v0.7: F-06; amended 15 Dec 2026: D-063\]**
 
 - *Known expiry:* every Checkout Session is created with `expires_at` = 30 minutes \[Starting value; Stripe's minimum\], so an abandoned checkout ends on a known schedule.
-- *Late webhooks:* Stripe retries failed deliveries automatically (for up to three days in Live Mode, fewer times in Test Mode). Until a verified webhook arrives, the payment stays Pending and grants nothing.
-- *Reconciliation job* (`payments:reconcile`, every 10 minutes \[Starting value\]): for each Pending payment whose session expiry has passed by 5 minutes, it fetches the Checkout Session from Stripe, outside any database lock. If Stripe reports `expired`, which is final because an expired session can never be paid, the payment is marked Failed with no credits. If Stripe reports it paid, the payment **stays Pending**, is marked `stripe_paid_detected_at`, and a Critical alert asks the operator to fix the webhook and resend the event from the Stripe Dashboard; the verified webhook then grants the credits exactly once. A session still open past its expiry is expired through the API and checked again on the next run. An API error leaves the payment untouched until the next run.
-- *Credits stay webhook-only:* reconciliation never grants credits, so the confirmed rule that credits come only from a verified webhook (G-31) is unchanged. It does not read or act on refunds (B3.4).
-- *Limitation:* if webhook delivery is broken (wrong secret after a key change, endpoint down for longer than Stripe retries), a paying user waits until the operator resends the event. The alert makes this visible quickly; it is not automatic.
+- *Late webhooks:* Stripe retries failed deliveries automatically (for up to three days in Live Mode, fewer times in Test Mode). Until a verified webhook arrives or the reconciliation job confirms the payment with Stripe, the payment stays Pending and grants nothing.
+- *Reconciliation job* (`payments:reconcile`, every 10 minutes \[Starting value\]): for each Pending payment whose session expiry has passed by 5 minutes, it fetches the Checkout Session from Stripe, outside any database lock. If Stripe reports `expired`, which is final because an expired session can never be paid, the payment is marked Failed with no credits. If Stripe reports it paid, the job settles the payment exactly as the webhook would (the checks of part C, the lock order of C3, only while Pending): it is marked **Paid**, the credits are granted once, and a Critical alert asks the operator to fix the webhook. If the paid session does not match the purchase, nothing is granted: the payment stays Pending, is marked `stripe_paid_detected_at`, and one Critical alert asks the operator to look into it. A session still open past its expiry is expired through the API and checked again on the next run. An API error leaves the payment untouched until the next run.
+- *Never twice:* a webhook that arrives after the reconciliation finds the payment already Paid and adds nothing, and the unique ledger key refuses a second grant (G-31, D-063). Reconciliation does not read or act on refunds (B3.4).
+- *Limitation:* if webhook delivery is broken (wrong secret after a key change, endpoint down for longer than Stripe retries), a paying user waits for the reconciliation job, at most about 47 minutes after starting the checkout with the starting values. The alert tells the operator to fix the webhook.
 
 ### B3.4 Refunds: not supported in the MVP
 
@@ -2336,7 +2336,7 @@ All MVP business decisions are confirmed. The v0.8 generation points first liste
 | G-24 | Server size | $6 droplet, 1 vCPU / 1 GB / 25 GB (training) | v0.2 |
 | G-25 | Package prices | Starter 50 / $4.99, Standard 150 / $9.99, Business 400 / $19.99 (portfolio pricing) | v0.2 |
 | G-30 | Backup model call | Exactly one Gemini API call per request in MVP/v1 | v0.3 |
-| G-31 | Stripe mode | Test Mode now; Live Mode by configuration; credits only from verified webhooks | v0.3 |
+| G-31 | Stripe mode | Test Mode now; Live Mode by configuration; credits only after Stripe confirms the payment, by verified webhook or by reconciliation through the Stripe API (D-063) | v0.3, amended D-063 |
 | G-32 | Output that hits the token limit | Incomplete: shown, not saved, credit released, no auto-retry | v0.3 |
 | G-10, G-16, G-17, G-29 | Google linking flow, queue expiry, rate limit, Gemini model | Claude's technical decisions (G.4) | v0.3 |
 | G-9 | Admin access to user content | C: no access; metadata only | v0.4 |

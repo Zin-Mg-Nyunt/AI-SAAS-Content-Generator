@@ -624,3 +624,11 @@ Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
 
 - **Decision (user, 2026-12-15):** the Checkout Session key is `checkout:{payment_id}:{purchase_request_id}` instead of the HLD's `checkout:{payment_id}` (B3.3 A; the HLD text is not changed).
 - **Why:** after the dev database was rebuilt, payment ids restarted at 1 and Stripe refused the reused keys (`IdempotencyException`, 400). The request id is already stored on the payment and never changes, so a retry still sends the same key. No migration.
+
+## D-063 · 2026-12-15 · Reconciliation credits paid payments whose webhook never arrived
+
+- **Decision (user, 2026-12-15):** when `payments:reconcile` reads from the Stripe API that a Pending payment's session is paid, it marks it Paid and adds the credits. This replaces the webhook-only rule (HLD G-31, B3.3 C-D), D-054's "only one path" wording and D-055's "never grants credits". With the owner's approval, HLD G-31 and B3.3 and `CLAUDE.md` were updated on 15 Dec 2026.
+- **One shared path:** `SettlePaidPayment`, used by the webhook and the reconciliation: same session, mode, amount, currency and paid checks, same locks, Pending only, unique ledger key. A late webhook adds nothing more. The receipt email is sent once.
+- **Still never credited from the browser:** the success return only reads the status.
+- **Critical log:** still written when reconciliation had to add credits, because the webhook needs fixing. A paid session that doesn't match the purchase is not credited; it stays Pending with `stripe_paid_detected_at` and is reported once.
+- **Waiting time:** session 30 min + 2 min margin + 5 min grace + up to 10 min until the next run, so at most about 47 minutes after the checkout started.

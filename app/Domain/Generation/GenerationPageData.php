@@ -24,7 +24,7 @@ class GenerationPageData
     /**
      * The active generation and the outcomes not yet shown to the user.
      *
-     * @return array{active: array{id: string, status: string, created_at: string|null}|null, notices: list<array{id: string, status: string, ended_at: string|null, content_id: string|null}>}
+     * @return array{active: array{id: string, status: string, created_at: string|null}|null, notices: list<array{id: string, status: string, ended_at: string|null, content_id: string|null, failure_message: string|null}>}
      */
     public function tracking(User $user): array
     {
@@ -39,7 +39,7 @@ class GenerationPageData
             ->where('status', '!=', GenerationStatus::Cancelled->value)
             ->with('content:id,generation_id')
             ->orderBy('ended_at')
-            ->get(['id', 'status', 'ended_at']);
+            ->get(['id', 'status', 'ended_at', 'failure_code']);
 
         return [
             'active' => $active === null ? null : [
@@ -52,6 +52,7 @@ class GenerationPageData
                 'status' => $generation->status->value,
                 'ended_at' => $generation->ended_at?->toJSON(),
                 'content_id' => $generation->content?->id,
+                'failure_message' => $generation->failureMessage(),
             ])->all()),
         ];
     }

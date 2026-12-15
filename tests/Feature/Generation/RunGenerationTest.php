@@ -15,6 +15,7 @@ use App\Domain\Generation\Models\Generation;
 use App\Domain\Generation\Models\GenerationAttempt;
 use App\Domain\Generation\Run\RunGeneration;
 use App\Domain\Providers\Enums\HealthStatus;
+use App\Domain\Providers\Exceptions\FirstTokenTimeout;
 use App\Domain\Providers\Models\AiProviderModel;
 use App\Domain\Providers\Models\ProviderHealthState;
 use App\Domain\Providers\Models\ProviderLease;
@@ -24,8 +25,10 @@ use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use GuzzleHttp\Psr7\Utils;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /** @param list<array{0: string, 1?: string|null}> $parts text and optional finish reason per event */
 function geminiSse(array $parts, ?array $usage = ['promptTokenCount' => 20, 'candidatesTokenCount' => 10]): string
@@ -66,7 +69,7 @@ function queuedRun(int $credits = 5, array $attributes = []): Generation
 {
     $user = User::factory()->create();
     app(CreditLedger::class)->grant($user, $credits);
-    $generation = Generation::factory()->for($user)->create($attributes);
+    $generation = Generation::factory()->for($user)->create(['provider_model_id' => test()->model->id, ...$attributes]);
 
     DB::transaction(function () use ($user, $generation) {
         [, $wallet] = app(ReservationService::class)->lockWallet($user);
@@ -83,7 +86,7 @@ function storedEvents(Generation $generation): array
 }
 
 beforeEach(function () {
-    $this->model = AiProviderModel::factory()->active()->withLimits()->create();
+    $this->model = AiProviderModel::factory()->withLimits()->create();
     config([
         'ai.gemini.models' => [$this->model->model_id => ['max_output_tokens' => 100, 'thinking_level' => null]],
         'generation.cancel_check_ms' => 0,
@@ -159,7 +162,7 @@ test('MAX_TOKENS with text is Incomplete: shown, not saved, credit released', fu
         ->and(GenerationAttempt::query()->sole()->outcome)->toBe(AttemptOutcome::Incomplete);
 });
 
-test('technical failures are Failed with the right code and the credit released', function (Closure $fake, string $code) {
+test('failures are Failed with the code of their real reason and the credit released', function (Closure $fake, string $code) {
     $generation = queuedRun();
     $fake();
 
@@ -171,19 +174,61 @@ test('technical failures are Failed with the right code and the credit released'
         ->and($generation->active_user_id)->toBeNull()
         ->and($generation->reservation->status)->toBe(ReservationStatus::Released)
         ->and(CreditTransaction::query()->where('reference_id', $generation->id)->exists())->toBeFalse()
-        ->and(collect(storedEvents($generation))->last())->toBe(['error', json_encode(GenerationEvents::errorPayload($code))])
+        ->and(collect(storedEvents($generation))->last())->toBe(['error', json_encode(GenerationEvents::errorPayload($code), JSON_UNESCAPED_UNICODE)])
         ->and(GenerationAttempt::query()->sole()->outcome)->toBe(AttemptOutcome::Failed);
 
-    Http::assertSentCount(1);
+    // The fake doesn't record a request that never got an answer.
+    if (! in_array($code, ['timeout', 'unreachable'], true)) {
+        Http::assertSentCount(1);
+    }
 })->with([
     'blocked' => [fn () => Http::fake(['*' => Http::response(geminiSse([['', 'SAFETY']]))]), 'blocked'],
     'empty output' => [fn () => Http::fake(['*' => Http::response(geminiSse([['', 'STOP']]))]), 'empty_output'],
     'max tokens without text' => [fn () => Http::fake(['*' => Http::response(geminiSse([['', 'MAX_TOKENS']]))]), 'empty_output'],
     'server error' => [fn () => Http::fake(['*' => Http::response(['error' => ['code' => 500]], 500)]), 'provider_error'],
-    'rate limited' => [fn () => Http::fake(['*' => Http::response(['error' => ['code' => 429]], 429)]), 'provider_error'],
+    'overloaded' => [fn () => Http::fake(['*' => Http::response(['error' => ['code' => 503]], 503)]), 'provider_busy'],
+    'overloaded after text' => [fn () => Http::fake(['*' => Http::response(geminiSse([['Half', null]], null).'data: {"error":{"code":503}}'."\n\n")]), 'provider_busy'],
+    'bad key' => [fn () => Http::fake(['*' => Http::response(['error' => ['code' => 403]], 403)]), 'model_unavailable'],
+    'refused request' => [fn () => Http::fake(['*' => Http::response(['error' => ['code' => 400]], 400)]), 'request_rejected'],
+    'daily quota' => [fn () => Http::fake(['*' => Http::response(['error' => ['code' => 'quota_exceeded']], 429)]), 'daily_quota'],
+    'slow to start' => [fn () => Http::fake(fn () => throw new FirstTokenTimeout), 'timeout'],
+    'no connection' => [fn () => Http::fake(fn () => throw new ConnectionException('Could not connect')), 'unreachable'],
+    'rate limited' => [fn () => Http::fake(['*' => Http::response(['error' => ['code' => 429]], 429)]), 'rate_limited'],
     'interrupted after text' => [fn () => Http::fake(['*' => Http::response(geminiSse([['Half', null]], null))]), 'interrupted'],
     'unknown finish reason' => [fn () => Http::fake(['*' => Http::response(geminiSse([['x', 'OTHER']]))]), 'malformed'],
 ]);
+
+test('the provider\'s own words reach the log, and the user only when the model is busy', function (int $status, string $text, ?string $logged, bool $shown) {
+    $generation = queuedRun(attributes: ['prompt' => 'My secret topic']);
+    Http::fake(['*' => Http::response(['error' => ['code' => $status, 'message' => $text]], $status)]);
+    Log::spy();
+
+    app(RunGeneration::class)->run($generation->id);
+
+    $message = json_decode(collect(storedEvents($generation))->last()[1], true)['message'];
+    expect(str_contains($message, 'The AI service said'))->toBe($shown)
+        ->and(strtolower($message))->not->toContain('technical');
+
+    Log::shouldHaveReceived('log')->once()->withArgs(fn (string $level, string $line, array $context): bool => $level === ($status === 400 ? 'error' : 'warning')
+        && str_ends_with($line, $logged === null ? 'request_rejected' : "Provider: {$logged}")
+        && $context['generation_id'] === $generation->id
+        && $context['http_status'] === $status);
+})->with([
+    'busy' => [503, 'This model is currently experiencing high demand.', 'This model is currently experiencing high demand.', true],
+    'quota' => [429, "You exceeded your current quota.\nLimit: 20", 'You exceeded your current quota.', false],
+    'key is masked' => [403, 'Consumer api_key:AIzaSyA1234567890abcdefgh has been suspended', 'Consumer api_key:[id] has been suspended', false],
+    'a refused request can echo the topic' => [400, 'Invalid text: My secret topic', null, false],
+]);
+
+test('a blocked request is not logged as an error', function () {
+    $generation = queuedRun();
+    Http::fake(['*' => Http::response(geminiSse([['', 'SAFETY']]))]);
+    Log::spy();
+
+    app(RunGeneration::class)->run($generation->id);
+
+    Log::shouldNotHaveReceived('log');
+});
 
 test('a provider failure updates model health; a 429 cools the model down', function () {
     $generation = queuedRun();
@@ -246,7 +291,8 @@ test('the job waits when an older generation is queued, the model is missing, un
     Http::assertNothingSent();
 })->with([
     'older queued' => [fn () => queuedRun(attributes: ['queued_at' => now()->subSecond()]), 'older_waiting'],
-    'no active model' => [fn ($generation, $model) => $model->update(['is_active_for_generation' => false]), 'no_active_model'],
+    'model turned off' => [fn ($generation, $model) => $model->update(['is_enabled' => false]), 'disabled'],
+    'no model' => [fn ($generation) => $generation->update(['provider_model_id' => null]), 'no_model'],
     'no api key' => [fn ($generation, $model) => $model->provider->update(['credentials' => null]), 'not_configured'],
     'limits not set' => [fn ($generation, $model) => $model->update(['rpm_limit' => null]), 'limits_not_set'],
     'rpm reached' => [fn ($generation, $model) => $model->update(['rpm_limit' => 1, 'max_concurrency' => 5]) && app(ProviderSlots::class)->acquire($model, 'user', null, 1), 'rpm'],

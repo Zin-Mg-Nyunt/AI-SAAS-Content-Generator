@@ -3,6 +3,8 @@ import { WandSparkles } from '@lucide/vue';
 import { watch } from 'vue';
 import FieldError from '@/components/FieldError.vue';
 import LanguageToggle from '@/components/generate/LanguageToggle.vue';
+import LengthPicker from '@/components/generate/LengthPicker.vue';
+import ModelPicker from '@/components/generate/ModelPicker.vue';
 import TonePicker from '@/components/generate/TonePicker.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -28,6 +30,7 @@ const props = defineProps<{
 const {
     form,
     language,
+    lengthChoices,
     errors,
     isSending,
     blockReason,
@@ -91,9 +94,7 @@ watch(
             <FieldError id="workspace-prompt-error" :message="errors.prompt" />
         </div>
 
-        <div
-            class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-end"
-        >
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div class="flex min-w-0 flex-col gap-1.5">
                 <Label for="workspace-tone">Tone</Label>
                 <TonePicker
@@ -107,6 +108,27 @@ watch(
                 />
                 <FieldError id="workspace-tone-error" :message="errors.tone" />
             </div>
+            <ModelPicker
+                id="workspace-model"
+                v-model="form.modelId"
+                :models="options.models"
+                :language="language"
+                :error="errors.modelId"
+                @update:model-value="clearError('modelId')"
+            />
+        </div>
+
+        <div
+            class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
+        >
+            <LengthPicker
+                id="workspace-length"
+                v-model="form.outputLength"
+                class="md:flex-1"
+                :choices="lengthChoices"
+                :error="errors.outputLength"
+                @update:model-value="clearError('outputLength')"
+            />
             <div class="flex flex-col gap-1.5">
                 <span class="text-sm font-medium">Output language</span>
                 <LanguageToggle v-model="language" />

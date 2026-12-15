@@ -26,6 +26,7 @@ function modelFields(array $overrides = []): array
         'model_id' => 'flash-test',
         'label' => 'Flash test',
         'is_enabled' => true,
+        'user_description' => '',
         'max_concurrency' => 2,
         'rpm_limit' => 10,
         'tpm_limit' => 250_000,
@@ -44,7 +45,7 @@ it('keeps the page away from guests and ordinary users', function () {
 
 it('shows providers, models and health without ever sending the key', function () {
     $provider = AiProvider::factory()->create(['credentials' => ['api_key' => PROVIDER_KEY]]);
-    $model = AiProviderModel::factory()->for($provider, 'provider')->active()->withLimits()->create(['model_id' => 'flash-test']);
+    $model = AiProviderModel::factory()->for($provider, 'provider')->withLimits()->create(['model_id' => 'flash-test']);
 
     $response = $this->actingAs($this->admin)->get(route('admin.providers.show', ['tab' => 'configuration']));
 
@@ -107,11 +108,13 @@ it('adds a model only when its developer settings exist and the id is new', func
     $this->postJson(route('admin.providers.models.store'), modelFields())->assertUnprocessable()->assertJsonValidationErrors('model_id');
 });
 
-it('lets the limits stay blank and checks the other model fields', function () {
+it('lets the limits stay blank only while the model is off and checks the other model fields', function () {
     AiProvider::factory()->create();
     $this->actingAs($this->admin);
 
-    $this->postJson(route('admin.providers.models.store'), modelFields(['rpm_limit' => '', 'tpm_limit' => null, 'rpd_limit' => '']))->assertOk();
+    $this->postJson(route('admin.providers.models.store'), modelFields(['rpm_limit' => '', 'tpm_limit' => null, 'rpd_limit' => '']))
+        ->assertUnprocessable()->assertJsonValidationErrors(['rpm_limit', 'tpm_limit', 'rpd_limit']);
+    $this->postJson(route('admin.providers.models.store'), modelFields(['is_enabled' => false, 'rpm_limit' => '', 'tpm_limit' => null, 'rpd_limit' => '']))->assertOk();
     expect(AiProviderModel::query()->firstOrFail()->only(['rpm_limit', 'tpm_limit', 'rpd_limit']))->toBe(['rpm_limit' => null, 'tpm_limit' => null, 'rpd_limit' => null]);
 
     $this->postJson(route('admin.providers.models.store'), modelFields(['model_id' => 'flash-two', 'first_token_timeout_s' => 99, 'max_concurrency' => 0, 'languages' => []]))
@@ -119,7 +122,7 @@ it('lets the limits stay blank and checks the other model fields', function () {
 });
 
 it('keeps health in step with the model switch', function () {
-    $model = AiProviderModel::factory()->create(['model_id' => 'flash-test']);
+    $model = AiProviderModel::factory()->withLimits()->create(['model_id' => 'flash-test']);
     $this->actingAs($this->admin);
 
     $this->putJson(route('admin.providers.models.enabled', $model), ['enabled' => false])->assertOk();
@@ -141,29 +144,25 @@ it('turns a provider off and on with an audit entry each time', function () {
         ->and(AdminActivityLog::query()->where('action', 'provider.disabled')->count())->toBe(1);
 });
 
-it('makes exactly one model active and refuses a model that is off', function () {
+it('keeps several models on at once and refuses to turn on one without limits', function () {
     $provider = AiProvider::factory()->create();
-    $first = AiProviderModel::factory()->for($provider, 'provider')->active()->create();
-    $second = AiProviderModel::factory()->for($provider, 'provider')->create();
-    $off = AiProviderModel::factory()->for($provider, 'provider')->create(['is_enabled' => false]);
+    [$first, $second] = AiProviderModel::factory()->for($provider, 'provider')->withLimits()->count(2)->create(['is_enabled' => false]);
+    $blank = AiProviderModel::factory()->for($provider, 'provider')->create(['is_enabled' => false]);
     $this->actingAs($this->admin);
 
-    $this->putJson(route('admin.providers.models.active', $off))->assertUnprocessable();
-    expect($first->fresh()->is_active_for_generation)->toBeTrue();
+    $this->putJson(route('admin.providers.models.enabled', $first), ['enabled' => true])->assertOk();
+    $this->putJson(route('admin.providers.models.enabled', $second), ['enabled' => true])->assertOk();
+    $this->putJson(route('admin.providers.models.enabled', $blank), ['enabled' => true])->assertUnprocessable();
 
-    $this->putJson(route('admin.providers.models.active', $second))->assertOk();
-
-    expect($first->fresh()->is_active_for_generation)->toBeFalse()
-        ->and($second->fresh()->is_active_for_generation)->toBeTrue()
-        ->and(AiProviderModel::query()->where('is_active_for_generation', true)->count())->toBe(1);
-    $log = AdminActivityLog::query()->where('action', 'model.activated')->firstOrFail();
-    expect($log->before['active_model_id'])->toBe($first->id)->and($log->after['active_model_id'])->toBe($second->id);
+    expect($first->fresh()->is_enabled)->toBeTrue()
+        ->and($second->fresh()->is_enabled)->toBeTrue()
+        ->and($blank->fresh()->is_enabled)->toBeFalse();
 });
 
 it('tests the connection with one real request kept out of user metrics and health', function () {
     config(['ai.gemini.models' => ['flash-test' => ['max_output_tokens' => 2048, 'thinking_level' => 'minimal']]]);
     $provider = AiProvider::factory()->create(['credentials' => ['api_key' => PROVIDER_KEY]]);
-    $model = AiProviderModel::factory()->for($provider, 'provider')->active()->create(['model_id' => 'flash-test']);
+    $model = AiProviderModel::factory()->for($provider, 'provider')->create(['model_id' => 'flash-test']);
     Http::fake(['*' => Http::response('data: '.json_encode(['candidates' => [['content' => ['parts' => [['text' => 'OK']]], 'finishReason' => 'STOP']]])."\r\n\r\n")]);
 
     $this->actingAs($this->admin)->postJson(route('admin.providers.test', $provider))
@@ -187,7 +186,7 @@ it('tests the connection with one real request kept out of user metrics and heal
 it('reports a failed test as a normal answer and leaves health alone', function () {
     config(['ai.gemini.models' => ['flash-test' => ['max_output_tokens' => 2048]]]);
     $provider = AiProvider::factory()->create();
-    $model = AiProviderModel::factory()->for($provider, 'provider')->active()->create(['model_id' => 'flash-test']);
+    $model = AiProviderModel::factory()->for($provider, 'provider')->create(['model_id' => 'flash-test']);
     Http::fake(['*' => Http::response(['error' => ['message' => 'API key not valid']], 403)]);
 
     $this->actingAs($this->admin)->postJson(route('admin.providers.test', $provider))
@@ -216,7 +215,7 @@ it('refuses to test a provider with no key, no model or switched off', function 
 
 it('builds monitoring from user attempts only', function () {
     $provider = AiProvider::factory()->create();
-    $model = AiProviderModel::factory()->for($provider, 'provider')->active()->create(['model_id' => 'flash-test']);
+    $model = AiProviderModel::factory()->for($provider, 'provider')->create(['model_id' => 'flash-test']);
     $attempt = fn (array $state) => GenerationAttempt::factory()->create(['provider_model_id' => $model->id, 'purpose' => AttemptPurpose::User, 'started_at' => now()->subMinutes(10), ...$state]);
 
     $attempt(['first_token_ms' => 800, 'total_ms' => 4000]);
@@ -240,7 +239,7 @@ it('builds monitoring from user attempts only', function () {
 });
 
 it('lists cooldowns with what ended them and counts bars per range', function () {
-    $model = AiProviderModel::factory()->active()->create(['model_id' => 'flash-test']);
+    $model = AiProviderModel::factory()->create(['model_id' => 'flash-test']);
     $model->healthEvents()->create(['from_status' => 'healthy', 'to_status' => 'cooling_down', 'reason' => 'failures', 'cooldown_until' => now()->addMinute()]);
     $model->healthEvents()->create(['from_status' => 'cooling_down', 'to_status' => 'healthy', 'reason' => 'recovered']);
     $this->actingAs($this->admin);
@@ -259,10 +258,50 @@ it('lists cooldowns with what ended them and counts bars per range', function ()
 });
 
 it('never puts a prompt or output into the provider page', function () {
-    $model = AiProviderModel::factory()->active()->create(['model_id' => 'flash-test']);
+    $model = AiProviderModel::factory()->create(['model_id' => 'flash-test']);
     GenerationAttempt::factory()->create(['provider_model_id' => $model->id, 'purpose' => AttemptPurpose::User, 'message' => 'redacted']);
 
     $props = $this->actingAs($this->admin)->get(route('admin.providers.show', ['tab' => 'configuration']))->viewData('page')['props'];
 
     expect(array_keys($props['attempts'][0]))->not->toContain('prompt', 'output', 'content');
+});
+
+it('lists config models without a row as not set up', function () {
+    $this->actingAs($this->admin);
+    $available = fn (): array => $this->get(route('admin.providers.show', ['tab' => 'configuration']))->viewData('page')['props']['availableModels'];
+    expect($available())->toBe([]);
+
+    AiProviderModel::factory()->for(AiProvider::factory(), 'provider')->create(['model_id' => 'flash-test']);
+    expect($available())->toBe([['model_id' => 'flash-two', 'default_description' => null, 'max_output_tokens' => 1024]]);
+
+    $this->postJson(route('admin.providers.models.store'), modelFields(['model_id' => 'flash-two']))->assertOk();
+    expect($available())->toBe([]);
+});
+
+it('gives every configured model a sensible output limit', function () {
+    // Written as 65,536, PHP reads 65 and drops the rest.
+    $models = (require config_path('ai.php'))['gemini']['models'];
+
+    foreach ($models as $settings) {
+        expect($settings['max_output_tokens'])->toBeGreaterThanOrEqual(1024)
+            ->and(array_filter(array_keys($settings), 'is_int'))->toBe([]);
+    }
+});
+
+it('saves the description users see, trimmed, or none', function () {
+    $provider = AiProvider::factory()->create(['credentials' => ['api_key' => PROVIDER_KEY]]);
+    $model = AiProviderModel::factory()->for($provider, 'provider')->create(['model_id' => 'flash-test']);
+    $this->actingAs($this->admin);
+
+    $this->putJson(route('admin.providers.models.update', $model), modelFields(['user_description' => ' Fast ']))->assertOk();
+    expect($model->fresh()->user_description)->toBe('Fast');
+
+    $this->putJson(route('admin.providers.models.update', $model), modelFields(['user_description' => '']))->assertOk();
+    expect($model->fresh()->user_description)->toBeNull();
+});
+
+it('has a default description for users on every model in the real config', function () {
+    $models = (require config_path('ai.php'))['gemini']['models'];
+
+    expect(collect($models)->filter(fn (array $model) => ($model['description'] ?? '') === '')->keys()->all())->toBe([]);
 });

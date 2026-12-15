@@ -97,6 +97,7 @@ useAdminPolling(() => {
         v-else-if="tab === 'configuration'"
         :providers="providers"
         :models="models"
+        :available-models="availableModels"
         :health="health"
         :attempts="attempts"
         :limits="limits"

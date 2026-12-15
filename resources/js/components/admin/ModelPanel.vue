@@ -11,11 +11,13 @@ import { useAdminProviderActions } from '@/composables/actions/adminProviders';
 import type { ModelFields } from '@/lib/adminOps';
 import { validateModel } from '@/lib/adminOps';
 import { ERROR_TOAST_DURATION_MS } from '@/lib/flashToast';
-import type { AiModel } from '@/types';
+import type { AiModel, AvailableModel } from '@/types';
 
 /** Add or edit a model in the side panel (HLD A7 Configuration, D-036). */
 const props = defineProps<{
     editing: AiModel | null;
+    /** The config model to create when `editing` is null. */
+    settingUp: AvailableModel | null;
     models: AiModel[];
     limits: { timeoutMin: number; timeoutMax: number };
 }>();
@@ -30,9 +32,10 @@ const actions = useAdminProviderActions();
 const text = (value: number | null | undefined) =>
     value === null || value === undefined ? '' : String(value);
 const fields = reactive<ModelFields>({
-    model_id: props.editing?.model_id ?? '',
+    model_id: props.editing?.model_id ?? props.settingUp?.model_id ?? '',
     label: props.editing?.label ?? '',
     is_enabled: props.editing?.is_enabled ?? true,
+    user_description: props.editing?.user_description ?? '',
     max_concurrency: text(props.editing?.max_concurrency ?? 1),
     rpm_limit: text(props.editing?.rpm_limit),
     tpm_limit: text(props.editing?.tpm_limit),
@@ -81,8 +84,9 @@ async function submit(): Promise<void> {
         model_id: fields.model_id.trim(),
         label: fields.label.trim() || fields.model_id.trim(),
         is_enabled: fields.is_enabled,
-        is_active_for_generation:
-            props.editing?.is_active_for_generation ?? false,
+        user_description: fields.user_description.trim() || null,
+        default_description:
+            (props.editing ?? props.settingUp)?.default_description ?? null,
         max_concurrency: Number(fields.max_concurrency),
         rpm_limit: limit(fields.rpm_limit),
         tpm_limit: limit(fields.tpm_limit),
@@ -92,7 +96,10 @@ async function submit(): Promise<void> {
             ...(fields.en ? (['en'] as const) : []),
             ...(fields.my ? (['my'] as const) : []),
         ],
-        max_output_tokens: props.editing?.max_output_tokens ?? 8192,
+        max_output_tokens:
+            props.editing?.max_output_tokens ??
+            props.settingUp?.max_output_tokens ??
+            0,
     });
 }
 </script>
@@ -100,7 +107,7 @@ async function submit(): Promise<void> {
 <template>
     <EditPanel
         id="model-panel"
-        :title="editing ? `Edit model · ${editing.model_id}` : 'New model'"
+        :title="editing ? `Edit model · ${editing.model_id}` : 'Set up model'"
         save-label="Save model"
         :saving="saving"
         :can-delete="false"
@@ -112,6 +119,7 @@ async function submit(): Promise<void> {
             <Input
                 id="model-id"
                 v-model="fields.model_id"
+                :readonly="editing === null"
                 :aria-invalid="Boolean(errors.model_id)"
                 aria-describedby="model-id-error"
             />
@@ -192,8 +200,8 @@ async function submit(): Promise<void> {
             </div>
         </div>
         <p class="text-xs text-muted-foreground">
-            RPM, TPM and RPD are this app's own scheduling limits. Blank means
-            no limit.
+            RPM, TPM and RPD are this app's own scheduling limits. An active
+            model needs all three.
         </p>
         <fieldset class="flex flex-col gap-1.5 text-[13px]">
             <legend class="mb-1.5 text-sm font-medium">Languages</legend>
@@ -212,8 +220,32 @@ async function submit(): Promise<void> {
             (developer-configured)
         </p>
         <div class="flex items-center gap-2 text-[13px]">
-            <ActiveSwitch v-model="fields.is_enabled" label="Enabled" />
-            <span>Enabled</span>
+            <ActiveSwitch v-model="fields.is_enabled" label="Active" />
+            <span>Active: users can choose this model</span>
+        </div>
+        <div class="flex flex-col gap-1.5">
+            <Label for="model-user_description">Description for users</Label>
+            <Input
+                id="model-user_description"
+                v-model="fields.user_description"
+                maxlength="150"
+                :placeholder="
+                    (editing ?? settingUp)?.default_description ?? undefined
+                "
+                :aria-invalid="Boolean(errors.user_description)"
+                aria-describedby="model-user_description-hint model-user_description-error"
+            />
+            <p
+                id="model-user_description-hint"
+                class="text-xs text-muted-foreground"
+            >
+                Shown under the model id on the Generate page. Leave it blank to
+                use the default text above.
+            </p>
+            <FieldError
+                id="model-user_description-error"
+                :message="errors.user_description"
+            />
         </div>
     </EditPanel>
 </template>

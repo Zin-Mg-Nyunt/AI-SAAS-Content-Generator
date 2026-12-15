@@ -2,7 +2,6 @@ import type {
     ActiveGenerationStatus,
     FinalGenerationStatus,
     GenerationCancelCredit,
-    GenerationFailureCode,
     GenerationStatus,
     GenerationStreamEvent,
 } from '@/types';
@@ -41,7 +40,8 @@ export type GenerationState = {
     restored: boolean;
     contentId: string | null;
     contentHtml: string | null;
-    failureCode: GenerationFailureCode | null;
+    /** Why it failed, in the server's words (D-072). */
+    failureMessage: string | null;
     cancelCredit: GenerationCancelCredit | null;
 };
 
@@ -64,7 +64,7 @@ export function initialGenerationState(
         restored: false,
         contentId: null,
         contentHtml: null,
-        failureCode: null,
+        failureMessage: null,
         cancelCredit: null,
         ...patch,
     };
@@ -176,7 +176,7 @@ export function applyStreamEvent(
                 ...base,
                 phase: 'ended',
                 serverStatus: 'failed',
-                failureCode: event.code,
+                failureMessage: event.message,
             };
         case 'cancelled':
             return {
@@ -198,8 +198,8 @@ export const GENERATION_MESSAGES = {
     completed: 'Saved to your Content History.',
     incomplete:
         'This response was cut off because it reached the maximum length. It was not saved and no credit was used. You can copy it or start a new generation.',
-    failed: 'Generation failed because of a technical problem. No credit was used. Please try again.',
-    blocked: "This request couldn't be completed. No credit was used.",
+    /** Only when the server gave no reason. */
+    failed: 'The generation stopped before it could finish. No credit was used. Please try again.',
     cancelledReleased: 'Generation cancelled. No credit was used.',
     cancelledCharged:
         'Generation cancelled. The credit was used because output had already started. The partial text was not saved.',
@@ -219,7 +219,7 @@ export const CANCEL_DIALOG = {
 /** Background / unseen outcome toasts (HLD A6 U2, C6.4). Cancelled has none. */
 export const GENERATION_NOTICE_TOASTS = {
     completed: 'Your earlier generation is ready and saved to Content History.',
-    failed: 'Your earlier generation failed because of a technical problem. No credit was used.',
+    failed: "Your earlier generation didn't finish.",
     incomplete:
         "Your earlier generation was cut off at the maximum length and wasn't saved. No credit was used.",
     expired:
@@ -258,9 +258,7 @@ export function outputMessage(state: GenerationState): string | null {
         case 'incomplete':
             return GENERATION_MESSAGES.incomplete;
         case 'failed':
-            return state.failureCode === 'blocked'
-                ? GENERATION_MESSAGES.blocked
-                : GENERATION_MESSAGES.failed;
+            return state.failureMessage ?? GENERATION_MESSAGES.failed;
         case 'cancelled':
             return state.cancelCredit === 'charged'
                 ? GENERATION_MESSAGES.cancelledCharged

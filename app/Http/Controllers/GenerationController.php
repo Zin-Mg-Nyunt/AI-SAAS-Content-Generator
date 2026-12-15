@@ -40,7 +40,7 @@ class GenerationController extends Controller
         ], 202);
     }
 
-    /** HLD C6.5: `{id, status, ended_at, replay_available, content_id, failure_code}`, no text. */
+    /** HLD C6.5: `{id, status, ended_at, replay_available, content_id, failure_code, failure_message}`, no text. */
     public function status(Request $request, string $generation): JsonResponse
     {
         $found = $this->owned($request, $generation, ['id', 'status', 'ended_at', 'failure_code']);
@@ -52,6 +52,7 @@ class GenerationController extends Controller
             'replay_available' => GenerationStream::replayAvailable($found),
             'content_id' => $found->content()->value('id'),
             'failure_code' => $found->failure_code,
+            'failure_message' => $found->failureMessage(),
         ]);
     }
 

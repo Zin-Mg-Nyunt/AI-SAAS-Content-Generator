@@ -215,7 +215,7 @@ class GenerationStream
             GenerationStatus::Cancelled => $write($this->frame($id, 'cancelled', [
                 'credit' => $generation->reservation()->value('status') === ReservationStatus::Finalized ? 'charged' : 'released',
             ])),
-            GenerationStatus::Failed => $write($this->frame($id, 'error', GenerationEvents::errorPayload((string) ($generation->failure_code ?? 'provider_error')))),
+            GenerationStatus::Failed => $write($this->frame($id, 'error', GenerationEvents::errorPayload((string) ($generation->failure_code ?? 'stopped')))),
             default => null,
         };
     }

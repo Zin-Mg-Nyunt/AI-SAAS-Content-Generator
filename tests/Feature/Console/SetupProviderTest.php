@@ -22,8 +22,8 @@ test('it creates the provider, stores the key encrypted, and turns generation on
 
     $model = AiProviderModel::query()->sole();
 
-    expect($model->only(['rpm_limit', 'tpm_limit', 'rpd_limit', 'is_enabled', 'is_active_for_generation']))
-        ->toBe(['rpm_limit' => 15, 'tpm_limit' => 250000, 'rpd_limit' => 1000, 'is_enabled' => true, 'is_active_for_generation' => true])
+    expect($model->only(['rpm_limit', 'tpm_limit', 'rpd_limit', 'is_enabled']))
+        ->toBe(['rpm_limit' => 15, 'tpm_limit' => 250000, 'rpd_limit' => 1000, 'is_enabled' => true])
         ->and(AiProvider::query()->sole()->is_enabled)->toBeTrue()
         ->and(AiProvider::query()->sole()->credentials)->toBe(['api_key' => 'test-key-123'])
         ->and(DB::table('ai_providers')->value('credentials'))->not->toContain('test-key-123');
@@ -51,7 +51,7 @@ test('a limit that is not a positive number saves nothing', function (string $li
         ->assertFailed();
 
     expect(AiProvider::query()->sole()->credentials)->toBeNull()
-        ->and(AiProviderModel::query()->sole()->is_active_for_generation)->toBeFalse();
+        ->and(AiProviderModel::query()->sole()->is_enabled)->toBeFalse();
 })->with(['0', '-1', 'many', '']);
 
 test('the key is required the first time', function () {

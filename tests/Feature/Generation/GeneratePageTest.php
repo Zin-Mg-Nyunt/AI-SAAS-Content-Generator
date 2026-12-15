@@ -7,6 +7,7 @@ use App\Domain\Catalog\Models\SystemTone;
 use App\Domain\Catalog\Models\Template;
 use App\Domain\Content\Models\Content;
 use App\Domain\Generation\Enums\GenerationStatus;
+use App\Domain\Generation\GenerationEvents;
 use App\Domain\Generation\Models\Generation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,7 @@ test('the page has the active templates, the tones, the cost and no system promp
         ->where('options.systemTones.0.name', 'Professional')
         ->has('options.customTones', 1)
         ->where('options.customTones.0.name', 'Mine')
+        ->where('options.models', [])
         ->where('options.generationCost', 1)
         ->where('options.promptMaxLength', 2000)
         ->where('selectedTemplateId', $template->id)
@@ -93,7 +95,7 @@ test('notices list only the own, recent, unacknowledged outcomes', function () {
     $content = Content::factory()->create();
     $user = $content->user;
     $ended = fn (GenerationStatus $status, array $attributes = []) => Generation::factory()->for($user)->ended($status)->create($attributes);
-    $failed = $ended(GenerationStatus::Failed, ['ended_at' => now()->addSecond()]);
+    $failed = $ended(GenerationStatus::Failed, ['ended_at' => now()->addSecond(), 'failure_code' => 'timeout']);
     $ended(GenerationStatus::Cancelled);
     $ended(GenerationStatus::Failed, ['outcome_acknowledged_at' => now()]);
     $ended(GenerationStatus::Failed, ['ended_at' => now()->subHours(25)]);
@@ -104,5 +106,7 @@ test('notices list only the own, recent, unacknowledged outcomes', function () {
         ->has('generationTracking.notices', 2)
         ->where('generationTracking.notices.0.content_id', $content->id)
         ->where('generationTracking.notices.1.id', $failed->id)
+        ->where('generationTracking.notices.0.failure_message', null)
+        ->where('generationTracking.notices.1.failure_message', GenerationEvents::failureMessage('timeout'))
         ->where('generationTracking.notices.1.content_id', null));
 });

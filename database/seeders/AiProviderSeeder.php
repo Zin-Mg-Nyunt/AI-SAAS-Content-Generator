@@ -28,7 +28,6 @@ class AiProviderSeeder extends Seeder
             'model_id' => (string) config('ai.gemini.default_model'),
             'label' => 'Gemini Flash-Lite',
             'is_enabled' => false,
-            'is_active_for_generation' => false,
             'max_concurrency' => 2,
             'languages' => ['en', 'my'],
         ]);

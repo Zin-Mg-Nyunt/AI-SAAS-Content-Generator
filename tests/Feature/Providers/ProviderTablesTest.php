@@ -38,29 +38,13 @@ test('a model starts with no limits, which mean not set', function () {
         ->and($model->tpm_limit)->toBeNull()
         ->and($model->rpd_limit)->toBeNull()
         ->and($model->is_enabled)->toBeFalse()
-        ->and($model->is_active_for_generation)->toBeFalse()
         ->and($model->languages)->toBe(['en']);
 });
 
-test('at most one model can be active for generation', function () {
-    AiProviderModel::factory()->active()->create();
-    AiProviderModel::factory()->count(2)->create();
+test('several models can be switched on at once', function () {
+    AiProviderModel::factory()->count(3)->create();
 
-    expect(fn () => AiProviderModel::factory()->active()->create())->toThrow(QueryException::class);
-    expect(AiProviderModel::where('is_active_for_generation', true)->count())->toBe(1);
-});
-
-test('the active model can be switched by clearing the old one first', function () {
-    $first = AiProviderModel::factory()->active()->create();
-    $second = AiProviderModel::factory()->create();
-
-    DB::transaction(function () use ($first, $second) {
-        $first->update(['is_active_for_generation' => false]);
-        $second->update(['is_active_for_generation' => true]);
-    });
-
-    expect($second->fresh()->is_active_for_generation)->toBeTrue()
-        ->and($first->fresh()->is_active_for_generation)->toBeFalse();
+    expect(AiProviderModel::where('is_enabled', true)->count())->toBe(3);
 });
 
 test('a model id is unique within its provider', function () {
@@ -135,13 +119,13 @@ test('deleting a model removes its health, leases and usage', function () {
 
 test('the tables have the HLD columns', function () {
     expect(Schema::getColumnListing('ai_providers'))->toContain('driver', 'label', 'credentials', 'base_url', 'is_enabled', 'priority')
-        ->and(Schema::getColumnListing('ai_provider_models'))->toContain('provider_id', 'model_id', 'is_active_for_generation', 'max_concurrency', 'rpm_limit', 'tpm_limit', 'rpd_limit', 'first_token_timeout_s', 'languages')
+        ->and(Schema::getColumnListing('ai_provider_models'))->toContain('provider_id', 'model_id', 'is_enabled', 'max_concurrency', 'rpm_limit', 'tpm_limit', 'rpd_limit', 'first_token_timeout_s', 'languages')
         ->and(Schema::getColumnListing('ai_provider_models'))->not->toContain('max_output_tokens')
         ->and(Schema::getColumnListing('provider_health_states'))->toContain('cooldown_until', 'cooldown_level', 'last_observed_at')
         ->and(Schema::getColumnListing('provider_usage_windows'))->toContain('window', 'window_start', 'requests', 'tokens');
 });
 
-test('the seeder creates only the free-tier model from config: off, no key, no limits, not active', function () {
+test('the seeder creates only the free-tier model from config: off, no key, no limits', function () {
     config(['ai.gemini.default_model' => 'configured-model-id']);
 
     $this->seed(AiProviderSeeder::class);
@@ -154,7 +138,6 @@ test('the seeder creates only the free-tier model from config: off, no key, no l
         ->and($provider->is_enabled)->toBeFalse()
         ->and($model->model_id)->toBe('configured-model-id')
         ->and($model->is_enabled)->toBeFalse()
-        ->and($model->is_active_for_generation)->toBeFalse()
         ->and([$model->rpm_limit, $model->tpm_limit, $model->rpd_limit])->toBe([null, null, null]);
 });
 

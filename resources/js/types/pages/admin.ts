@@ -65,7 +65,6 @@ export type RecentPayment = {
 
 export type ModelHealthTile = {
     model_id: string;
-    is_active_model: boolean;
     status: HealthStatus;
     last_observed_at: string | null;
     /** Null when there was no traffic in the last hour. */

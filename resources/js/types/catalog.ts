@@ -28,6 +28,14 @@ export type TemplateSummary = {
     category_name: string;
 };
 
+export type OutputLength = 'short' | 'medium' | 'long';
+
+/** One output length a template offers (D-071), e.g. "600–800 words". */
+export type LengthChoice = { value: OutputLength; amount: string };
+
+/** A template on the generate forms. */
+export type GenerateTemplate = TemplateSummary & { lengths: LengthChoice[] };
+
 /** Admin view (Template Management). */
 export type AdminTemplate = TemplateSummary & {
     system_prompt: string;

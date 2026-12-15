@@ -7,7 +7,8 @@ use App\Domain\Providers\Enums\FinishKind;
 
 /**
  * The outcome of one call (HLD C4.2). `errorCode` is a short technical reason for logs and
- * monitoring (never provider text that could echo the prompt). For a daily quota, `retryAfterSeconds`
+ * monitoring. `providerMessage` is the provider's own error text: mask it before it is logged or
+ * shown, and it is never set for a refused request (400), whose text could echo the prompt. For a daily quota, `retryAfterSeconds`
  * runs to the quota reset.
  */
 final readonly class ProviderResult
@@ -25,6 +26,7 @@ final readonly class ProviderResult
         public ?int $retryAfterSeconds = null,
         public bool $dailyQuota = false,
         public ?string $errorCode = null,
+        public ?string $providerMessage = null,
     ) {}
 
     public static function failed(
@@ -36,6 +38,7 @@ final readonly class ProviderResult
         ?int $httpStatus = null,
         ?int $retryAfterSeconds = null,
         bool $dailyQuota = false,
+        ?string $providerMessage = null,
     ): self {
         return new self(
             text: $text,
@@ -50,6 +53,7 @@ final readonly class ProviderResult
             retryAfterSeconds: $retryAfterSeconds,
             dailyQuota: $dailyQuota,
             errorCode: $errorCode,
+            providerMessage: $class === ErrorClass::InvalidRequest ? null : $providerMessage,
         );
     }
 

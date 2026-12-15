@@ -62,7 +62,7 @@ class ManageProviders
     }
 
     /**
-     * @param  array{model_id: string, label: string, is_enabled: bool, max_concurrency: int, rpm_limit: ?int, tpm_limit: ?int, rpd_limit: ?int, first_token_timeout_s: int, languages: list<string>}  $fields
+     * @param  array{model_id: string, label: string, is_enabled: bool, user_description: ?string, max_concurrency: int, rpm_limit: ?int, tpm_limit: ?int, rpd_limit: ?int, first_token_timeout_s: int, languages: list<string>}  $fields
      */
     public function saveModel(User $admin, ?AiProviderModel $model, array $fields): AiProviderModel
     {
@@ -117,6 +117,11 @@ class ManageProviders
                 return;
             }
 
+            // Every model that is on is offered to users, and one without limits could not run (D-070).
+            if ($enabled && ($locked->rpm_limit === null || $locked->tpm_limit === null || $locked->rpd_limit === null)) {
+                throw new ProviderChangeRefused('Fill in the RPM, TPM and RPD limits before turning this model on.');
+            }
+
             $locked->is_enabled = $enabled;
             $locked->save();
             $this->syncHealth($locked, $enabled);
@@ -124,41 +129,13 @@ class ManageProviders
         });
     }
 
-    /** Exactly one model is active for generation (HLD C2, G-30): the old one is cleared first. */
-    public function setActiveModel(User $admin, AiProviderModel $model): void
-    {
-        DB::transaction(function () use ($admin, $model): void {
-            $locked = AiProviderModel::query()->lockForUpdate()->findOrFail($model->id);
-
-            if (! $locked->is_enabled) {
-                throw new ProviderChangeRefused('Turn this model on before making it the active model.');
-            }
-
-            if ($locked->is_active_for_generation) {
-                return;
-            }
-
-            $previous = AiProviderModel::query()->where('is_active_for_generation', true)->lockForUpdate()->first();
-            $previous?->forceFill(['is_active_for_generation' => false])->save();
-            $locked->forceFill(['is_active_for_generation' => true])->save();
-            $this->audit->record(
-                $admin,
-                'model.activated',
-                'ai_provider_model',
-                $locked->id,
-                ['active_model_id' => $previous?->id],
-                ['active_model_id' => $locked->id],
-            );
-        });
-    }
-
     /**
      * One tiny real request, stored as a test attempt and kept out of user metrics; the model's
-     * health is not touched (HLD B5.5, C4.4). Uses the active model, else the first enabled one.
+     * health is not touched (HLD B5.5, C4.4). Uses the first enabled model, else the first one.
      */
     public function testConnection(User $admin, AiProvider $provider): TestResult
     {
-        $model = $provider->models()->orderByDesc('is_active_for_generation')->orderByDesc('is_enabled')->orderBy('id')->first()
+        $model = $provider->models()->orderByDesc('is_enabled')->orderBy('id')->first()
             ?? throw new ProviderChangeRefused('Add a model to this provider before testing it.');
 
         try {
@@ -233,6 +210,6 @@ class ManageProviders
      */
     private function snapshotModel(AiProviderModel $model): array
     {
-        return $model->only(['model_id', 'label', 'is_enabled', 'max_concurrency', 'rpm_limit', 'tpm_limit', 'rpd_limit', 'first_token_timeout_s', 'languages']);
+        return $model->only(['model_id', 'label', 'is_enabled', 'user_description', 'max_concurrency', 'rpm_limit', 'tpm_limit', 'rpd_limit', 'first_token_timeout_s', 'languages']);
     }
 }

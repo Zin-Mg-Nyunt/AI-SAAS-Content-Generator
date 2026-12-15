@@ -12,10 +12,27 @@ use App\Domain\Generation\Models\GenerationStreamChunk;
  */
 class GenerationEvents
 {
-    /** User-facing failure texts (HLD A6 U2 message table). */
-    public const string FAILED_MESSAGE = 'Generation failed because of a technical problem. No credit was used. Please try again.';
-
-    public const string BLOCKED_MESSAGE = "This request couldn't be completed. No credit was used.";
+    /**
+     * What the user reads for each failure code (D-072): the real reason, then what to do. The
+     * wording never blames "a technical problem"; most failures are the AI service's.
+     */
+    private const array FAILURES = [
+        'provider_busy' => ['This AI model is very busy: too many people are using it right now.', 'Choose another model, or try again in a few minutes.'],
+        'rate_limited' => ['This AI model has reached its limit of requests for the moment.', 'Choose another model, or try again in a minute.'],
+        'daily_quota' => ['This AI model has reached its limit for today.', 'Choose another model, or try again tomorrow.'],
+        'timeout' => ['The AI model took too long to answer, so we stopped waiting.', 'Choose another model, or try again in a few minutes.'],
+        'unreachable' => ["We couldn't connect to the AI service.", 'Please try again in a moment.'],
+        'provider_error' => ["The AI service had a problem on its side and couldn't answer.", 'Choose another model, or try again in a few minutes.'],
+        'model_unavailable' => ["This AI model isn't available right now.", 'Choose another model.'],
+        'request_rejected' => ["The AI service didn't accept this request.", 'Choose another model, or change your topic.'],
+        'too_large' => ['This request is too large for this AI model.', 'Shorten your topic, or choose another model.'],
+        'interrupted' => ['The AI service stopped before the text was finished.', 'Please try again.'],
+        'malformed' => ["The AI model sent an answer we couldn't use.", 'Please try again, or choose another model.'],
+        'empty_output' => ['The AI model returned no text.', 'Please try again, or choose another model.'],
+        'blocked' => ["This request couldn't be completed.", ''],
+        // Our own worker stopped (restart or crash) before any text arrived.
+        'stopped' => ['The generation stopped before it could finish.', 'Please try again.'],
+    ];
 
     /**
      * Appends one event; the caller holds the generation row lock.
@@ -39,14 +56,19 @@ class GenerationEvents
 
     public static function failureMessage(string $code): string
     {
-        return $code === 'blocked' ? self::BLOCKED_MESSAGE : self::FAILED_MESSAGE;
+        [$reason, $advice] = self::FAILURES[$code] ?? self::FAILURES['stopped'];
+
+        return trim("{$reason} No credit was used. {$advice}");
     }
 
     /**
+     * @param  string|null  $providerMessage  the AI service's own words, already masked and safe for the user
      * @return array{code: string, message: string}
      */
-    public static function errorPayload(string $code): array
+    public static function errorPayload(string $code, ?string $providerMessage = null): array
     {
-        return ['code' => $code, 'message' => self::failureMessage($code)];
+        $message = self::failureMessage($code);
+
+        return ['code' => $code, 'message' => $providerMessage === null ? $message : "{$message} The AI service said: “{$providerMessage}”"];
     }
 }

@@ -5,6 +5,7 @@ namespace App\Domain\Providers;
 use App\Domain\Generation\Enums\AttemptOutcome;
 use App\Domain\Generation\Enums\AttemptPurpose;
 use App\Domain\Generation\Enums\GenerationStatus;
+use App\Domain\Generation\ModelChoices;
 use App\Domain\Generation\Models\Generation;
 use App\Domain\Generation\Models\GenerationAttempt;
 use App\Domain\Providers\Enums\ErrorClass;
@@ -51,6 +52,7 @@ class AdminProviderPage
             'tab' => $tab,
             'providers' => fn () => $this->providers(),
             'models' => fn () => $models->map(fn (AiProviderModel $model): array => $this->model($model))->all(),
+            'availableModels' => fn () => $this->availableModels($models),
             'health' => fn () => $this->health($models),
             'queue' => fn () => $this->queue(),
             'attempts' => fn () => $tab === 'configuration' ? $this->recentAttempts() : [],
@@ -107,8 +109,6 @@ class AdminProviderPage
      */
     private function model(AiProviderModel $model): array
     {
-        $all = (array) config('ai.gemini.models', []);
-        $settings = (array) ($all[$model->model_id] ?? []);
 
         return [
             'id' => $model->id,
@@ -116,15 +116,45 @@ class AdminProviderPage
             'model_id' => $model->model_id,
             'label' => $model->label,
             'is_enabled' => $model->is_enabled,
-            'is_active_for_generation' => $model->is_active_for_generation,
+            'user_description' => $model->user_description,
+            'default_description' => ModelChoices::defaultDescription($model->model_id),
             'max_concurrency' => $model->max_concurrency,
             'rpm_limit' => $model->rpm_limit,
             'tpm_limit' => $model->tpm_limit,
             'rpd_limit' => $model->rpd_limit,
             'first_token_timeout_s' => $model->first_token_timeout_s,
             'languages' => $model->languages,
-            'max_output_tokens' => (int) (config('ai.gemini.max_output_tokens') ?: ($settings['max_output_tokens'] ?? 0)),
+            'max_output_tokens' => self::maxOutputTokens($model->model_id),
         ];
+    }
+
+    /**
+     * Models listed in config/ai.php that have no row yet: shown as "Not set up" until the admin
+     * types in their limits (D-045, D-067).
+     *
+     * @param  EloquentCollection<int, AiProviderModel>  $models
+     * @return array<int, array{model_id: string, default_description: string|null, max_output_tokens: int}>
+     */
+    private function availableModels(EloquentCollection $models): array
+    {
+        if (! AiProvider::query()->exists()) {
+            return [];
+        }
+
+        return collect(array_keys((array) config('ai.gemini.models', [])))
+            ->map(fn (int|string $id): string => (string) $id)
+            ->diff($models->pluck('model_id'))
+            ->map(fn (string $id): array => ['model_id' => $id, 'default_description' => ModelChoices::defaultDescription($id), 'max_output_tokens' => self::maxOutputTokens($id)])
+            ->values()
+            ->all();
+    }
+
+    /** Developer config (G-32); ids contain dots, so the list is read whole. */
+    private static function maxOutputTokens(string $modelId): int
+    {
+        $all = (array) config('ai.gemini.models', []);
+
+        return (int) (config('ai.gemini.max_output_tokens') ?: ($all[$modelId]['max_output_tokens'] ?? 0));
     }
 
     /**
@@ -228,7 +258,7 @@ class AdminProviderPage
             [$unit, $count, $size] = ['week', 5, 7 * 86_400];
         }
 
-        $model = $models->firstWhere('id', $modelId) ?? $models->firstWhere('is_active_for_generation', true) ?? $models->first();
+        $model = $models->firstWhere('id', $modelId) ?? $models->firstWhere('is_enabled', true) ?? $models->first();
 
         if ($model === null) {
             return $this->emptyMonitoring($range, $unit);

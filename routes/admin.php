@@ -39,7 +39,6 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('admin')->name('admin.')-
         Route::post('models', 'storeModel')->name('models.store');
         Route::put('models/{model}', 'updateModel')->whereNumber('model')->name('models.update');
         Route::put('models/{model}/enabled', 'setModelEnabled')->whereNumber('model')->name('models.enabled');
-        Route::put('models/{model}/active', 'activateModel')->whereNumber('model')->name('models.active');
     });
 
     // Users (B5.3, B5.4): actions refuse a superadmin target (D-039).

@@ -121,7 +121,7 @@ class GenerationLifecycle
                 return false;
             }
 
-            $code = $generation->status === GenerationStatus::Streaming ? 'interrupted' : 'provider_error';
+            $code = $generation->status === GenerationStatus::Streaming ? 'interrupted' : 'stopped';
 
             $this->reservations->release($generation);
             $this->end($generation, GenerationStatus::Failed, ['failure_code' => $code]);

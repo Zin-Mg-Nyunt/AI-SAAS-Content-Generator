@@ -2,6 +2,8 @@
 
 namespace App\Dev\Mock;
 
+use App\Domain\Generation\GenerationEvents;
+
 /**
  * Props for the Generate preview (shape: GeneratePageProps in
  * resources/js/types/pages/generate.ts). Server-side states only: the Output
@@ -59,7 +61,7 @@ final class MockGenerate
         return [
             'active' => $active,
             'notices' => $state === 'owner-failed'
-                ? [['id' => $owner['id'], 'status' => 'failed', 'ended_at' => $owner['ended_at'], 'content_id' => null]]
+                ? [['id' => $owner['id'], 'status' => 'failed', 'ended_at' => $owner['ended_at'], 'content_id' => null, 'failure_message' => GenerationEvents::failureMessage('provider_busy')]]
                 : [],
         ];
     }
@@ -70,7 +72,7 @@ final class MockGenerate
     public static function props(string $state, ?string $templateSlug): array
     {
         $state = in_array($state, self::STATES, true) ? $state : 'default';
-        $templates = MockCatalog::templates();
+        $templates = MockCatalog::generateTemplates();
         $selected = null;
 
         foreach ($templates as $template) {
@@ -93,6 +95,7 @@ final class MockGenerate
                     fn (array $tone): array => ['id' => $tone['id'], 'name' => $tone['name']],
                     MockCatalog::customTones(),
                 ),
+                'models' => MockProviders::userChoices(),
                 'generationCost' => 1,
                 'promptMaxLength' => 2000,
             ],

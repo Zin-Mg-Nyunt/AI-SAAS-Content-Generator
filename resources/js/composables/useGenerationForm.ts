@@ -1,6 +1,6 @@
-import { usePage } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import type { ComputedRef, Ref } from 'vue';
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import type { PageGeneration } from '@/composables/useGeneration';
 import type { FieldErrors } from '@/lib/auth';
@@ -10,11 +10,17 @@ import {
     characterCount,
     generateBlockReason,
     generationRequestErrors,
+    lengthFor,
+    modelError,
     parseToneValue,
     toneValue,
     validateQuickGenerate,
 } from '@/lib/quickGenerate';
-import type { OutputLanguage, QuickGenerateOptions } from '@/types';
+import type {
+    LengthChoice,
+    OutputLanguage,
+    QuickGenerateOptions,
+} from '@/types';
 
 export type GenerationFormSource = {
     options: () => QuickGenerateOptions;
@@ -45,6 +51,8 @@ export type GenerationFormSource = {
 export function useGenerationForm(source: GenerationFormSource): {
     form: QuickGenerateFields;
     language: Ref<OutputLanguage>;
+    /** The lengths the chosen template offers; empty until one is chosen (D-071). */
+    lengthChoices: ComputedRef<LengthChoice[]>;
     errors: Ref<FieldErrors<QuickGenerateFields>>;
     isSending: ComputedRef<boolean>;
     blockReason: ComputedRef<string | null>;
@@ -61,10 +69,39 @@ export function useGenerationForm(source: GenerationFormSource): {
     const form = reactive<QuickGenerateFields>({
         templateId: source.initialTemplateId,
         tone: firstSystemTone ? toneValue('system', firstSystemTone.id) : null,
+        // Nothing is preselected: the user always chooses (D-070).
+        modelId: null,
+        outputLength: 'medium',
         prompt: '',
     });
     const language = ref<OutputLanguage>('en');
+    const lengthChoices = computed(
+        () =>
+            source
+                .options()
+                .templates.find((template) => template.id === form.templateId)
+                ?.lengths ?? [],
+    );
     const errors = ref<FieldErrors<QuickGenerateFields>>({});
+    watch(lengthChoices, (choices) => {
+        form.outputLength = lengthFor(form.outputLength, choices);
+        clearError('outputLength');
+    });
+    /** Shown at once when the language changes, not only after Generate. */
+    watch(language, () => {
+        if (form.modelId === null) {
+            return;
+        }
+
+        errors.value = {
+            ...errors.value,
+            modelId: modelError(
+                form.modelId,
+                source.options().models,
+                language.value,
+            ),
+        };
+    });
     /** The POST is on its way: Generate is already disabled (D-028), with a spinner. */
     const isSending = computed(
         () => generation.state.value.phase === 'starting',
@@ -110,16 +147,18 @@ export function useGenerationForm(source: GenerationFormSource): {
             return;
         }
 
-        errors.value = validateQuickGenerate(
-            form,
-            source.options().promptMaxLength,
-        );
+        const models = source.options().models;
+        errors.value = {
+            ...validateQuickGenerate(form, source.options().promptMaxLength),
+            modelId: modelError(form.modelId, models, language.value),
+        };
         const tone = form.tone ? parseToneValue(form.tone) : null;
 
         if (
             Object.values(errors.value).some(Boolean) ||
             !tone ||
-            form.templateId === null
+            form.templateId === null ||
+            form.modelId === null
         ) {
             return;
         }
@@ -134,6 +173,8 @@ export function useGenerationForm(source: GenerationFormSource): {
             tone_type: tone.type,
             tone_id: tone.id,
             language: language.value,
+            model_id: form.modelId,
+            output_length: form.outputLength,
             client_request_id: crypto.randomUUID(),
         });
 
@@ -145,6 +186,11 @@ export function useGenerationForm(source: GenerationFormSource): {
         // Output Box; an error toast with the block reason (HLD A6 U2 table).
         if (!result.adopted) {
             errors.value = generationRequestErrors(result.errors);
+
+            if (result.errors?.model_id) {
+                // The list on the page is out of date: show what can be used now.
+                router.reload({ only: ['options', 'quickGenerate'] });
+            }
         }
 
         toast.error(result.message, { duration: ERROR_TOAST_DURATION_MS });
@@ -153,6 +199,7 @@ export function useGenerationForm(source: GenerationFormSource): {
     return {
         form,
         language,
+        lengthChoices,
         errors,
         isSending,
         blockReason,

@@ -51,6 +51,7 @@ test('status returns a few fields and never any text', function () {
             'replay_available' => true,
             'content_id' => null,
             'failure_code' => null,
+            'failure_message' => null,
         ]);
 });
 

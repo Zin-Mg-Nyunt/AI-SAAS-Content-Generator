@@ -64,9 +64,7 @@ export type GenerationTracker = GenerationTrackerLink & {
 
 export type GenerationTrackerDeps = {
     transport: GenerationTransport;
-    notify(
-        notice: Pick<GenerationNotice, 'id' | 'status' | 'content_id'>,
-    ): void;
+    notify(notice: Omit<GenerationNotice, 'ended_at'>): void;
     isHidden?: () => boolean;
 };
 
@@ -85,7 +83,7 @@ export function createGenerationTracker(
     const acknowledged = new Set<string>();
     const pendingNotices = new Map<
         string,
-        Pick<GenerationNotice, 'id' | 'status' | 'content_id'>
+        Omit<GenerationNotice, 'ended_at'>
     >();
     const endListeners = new Set<(status: GenerationStatus) => void>();
     let connections = 0;
@@ -146,7 +144,7 @@ export function createGenerationTracker(
     }
 
     async function acknowledgeThenToast(
-        notice: Pick<GenerationNotice, 'id' | 'status' | 'content_id'>,
+        notice: Omit<GenerationNotice, 'ended_at'>,
     ): Promise<void> {
         if (acknowledged.has(notice.id)) {
             return;
@@ -217,6 +215,7 @@ export function createGenerationTracker(
                         id: record.id,
                         status,
                         content_id: result.info.content_id,
+                        failure_message: result.info.failure_message,
                     });
                 }
             }
@@ -325,7 +324,7 @@ export function setGenerationContentOpener(
 
 /** Outcome-specific toasts of the HLD A6 U2 message table (D-027 Q3). */
 export function showGenerationNotice(
-    notice: Pick<GenerationNotice, 'id' | 'status' | 'content_id'>,
+    notice: Omit<GenerationNotice, 'ended_at'>,
 ): void {
     switch (notice.status) {
         case 'completed': {
@@ -340,7 +339,11 @@ export function showGenerationNotice(
             break;
         }
         case 'failed':
-            toast.error(GENERATION_NOTICE_TOASTS.failed);
+            toast.error(
+                [GENERATION_NOTICE_TOASTS.failed, notice.failure_message]
+                    .filter(Boolean)
+                    .join(' '),
+            );
             break;
         case 'incomplete':
             toast.warning(GENERATION_NOTICE_TOASTS.incomplete);

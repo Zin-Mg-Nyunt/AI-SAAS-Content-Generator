@@ -29,11 +29,6 @@ class AiProviderModelFactory extends Factory
         ];
     }
 
-    public function active(): static
-    {
-        return $this->state(fn (array $attributes) => ['is_active_for_generation' => true]);
-    }
-
     public function withLimits(int $rpm = 10, int $tpm = 100_000, int $rpd = 100): static
     {
         return $this->state(fn (array $attributes) => ['rpm_limit' => $rpm, 'tpm_limit' => $tpm, 'rpd_limit' => $rpd]);

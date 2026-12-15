@@ -48,10 +48,6 @@ class ProviderSlots
             $limitsSet = $locked->rpm_limit !== null && $locked->tpm_limit !== null && $locked->rpd_limit !== null;
 
             if ($purpose === self::PURPOSE_USER) {
-                if (! $locked->is_active_for_generation) {
-                    return SlotDecision::refuse('not_active');
-                }
-
                 if (! $limitsSet) {
                     return SlotDecision::refuse('limits_not_set');
                 }

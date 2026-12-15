@@ -651,3 +651,67 @@ Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
 - **Monitoring** is computed from `generation_attempts` (user purpose, cancelled left out) and health events on request. **Deviation from HLD B5.5/C2:** the 5-minute rollup job and `provider_usage_rollups` table are not built; ranges are small (30 days) and indexed. Revisit if the page gets slow.
 - **Limits (mine):** concurrency 1–20, first-token timeout 5–30 s (the numbers the UI already used), priority 1–1000, label 100 characters.
 - **Audit actions:** `provider.created|updated|enabled|disabled|tested`, `model.created|updated|enabled|disabled|activated`; target types `ai_provider`, `ai_provider_model`.
+
+## D-066 — Error reporting and critical alerts (phase 11.3, 2026-12-16)
+
+- **Recording:** `ErrorReporter` listens to Laravel's logger, so every `Log::warning|error|critical` and `report()` is grouped in `error_logs`; Info is file-only. A row logged inside a transaction is written when the transaction ends, also after a rollback. Its own failures go to the log file only.
+- **Fingerprint:** level + exception class + masked message + file:line in our code. Category comes from that file's path.
+- **Redaction:** quoted text, emails, URLs, long ids/keys and numbers in messages are masked. Database, HTTP client and Stripe exceptions get a fixed message (their own can quote prompts or keys). Context keeps only an allowlist of keys with short plain values; the route is its pattern, never the address.
+- **Alerts:** `AlertNotifier` emails active superadmins for Critical only, one per fingerprint per 60 minutes (`config/alerts.php`). After that a new occurrence sends one follow-up with the count; an error that stopped sends nothing. `alerts_sent` rises only when an email really went out. A failed alert email is retried 3 times and logged as Error, so it can't alert again.
+- **Critical events added:** all switched-on models unhealthy; the provider answers 404 for the model (R5); mail server failure; **5** refused webhook signatures in a row without a valid one between (my number, the HLD gives none).
+- **Known limit:** when the mail server itself is down, the alert about it can only arrive if it recovers within the retries (about 21 minutes); the System Errors record is always there.
+
+## D-067 — Config models appear in the admin Models table (2026-12-16)
+
+- Every model in `config/ai.php` (`ai.gemini.models`) without a database row shows as "Not set up" with a Set up button. The admin fills in RPM/TPM/RPD there (no defaults, D-045); saving creates the row, and only then can it be made active.
+- Replaces the free-text "Add model" button, because an id outside the config was always refused (D-065).
+- `max_output_tokens` is 16,384 for all four models (owner's choice). A test refuses a value like `65,536`, which PHP reads as 65.
+
+## D-068 — Gemini calls stream through cURL (bug fix, 2026-12-16; corrects D-046)
+
+- **Bug:** the driver used Guzzle's `read_timeout` (1 s) to wake up and check for a cancel. In the installed Guzzle that timeout **ends** the request, so any call where Gemini was silent for more than 1 s failed as `connection_failed` or `stream_read_failed` (seen by the user as "a technical problem"). `Http::fake()` tests could not show it.
+- **Fix:** `CurlEventStream`, a Guzzle handler on curl_multi: a read with no data returns '' after `ai.timeouts.poll` and the connection stays open, also while waiting for the headers. First-token (per model), idle (30 s) and total (150 s) timeouts now really decide; a cancel is noticed about every second.
+- **Also:** redirects are no longer followed, so the API key header can't be sent to another address.
+- Tests use a real slow local server (`tests/Support/slow-gemini.php`).
+
+## D-069 — Users choose the AI model (owner, 2026-12-16; changes HLD G-30 and "the user never sees which model was used")
+
+- **Owner's choices:** the admin marks which models users can choose; users see the real model id and a short description; the credit cost is the same for every model; a model that can't run now is shown as unavailable.
+- **Who sees what:** the active model is always offered, as the default. Others need "Users can choose this model" and a description (AI Providers, model panel). Only models that are on, have a key, all three limits and an entry in `config/ai.php` are listed. Users never see limits, usage or health details.
+- **Rules:** `ModelChoices` checks the choice before any credit is reserved (cooldown, daily quota, language). If the model becomes unavailable after Generate, the request waits up to 5 minutes, then expires with no credit used; it is never moved to another model. Still one Gemini call per generation.
+- **Queue:** the fair order is now per model, so a request waiting for a cooling-down model doesn't hold up the others.
+- **Schema (migration `2026_12_16_000001`):** `ai_provider_models.is_user_selectable`, `user_description`; `generations.provider_model_id` (the choice; null = active model). `generations.model_id` still records the model used.
+- **HLD not edited yet:** C2, C4.2, C5.1, A7 and Part E still say one active model and that users don't see it. Needs the owner's approval.
+
+## D-070 — Every model that is on is active; a model must be chosen (owner, 2026-12-16; replaces parts of D-069 and HLD G-30)
+
+- **No single active model.** The Active switch (`is_enabled`) is the only one: several models can be on, users can choose every one of them, and turning one off removes it from the picker until it is turned on again. The "Active" radio and the "Users can choose" switch are gone.
+- **Limits are needed to turn a model on** (RPM, TPM, RPD), because a model without them can't run. The description for users is optional.
+- **A choice is required.** `model_id` is required in `POST /generations` and nothing is preselected in the form.
+- Unchanged: cooling down or out of daily quota stays listed but can't be chosen; models are added from `config/ai.php` (D-067).
+- **Schema:** migration `2026_12_16_000002` drops `is_active_for_generation`, `active_marker` and `is_user_selectable`. A generation without a chosen model (older rows only) doesn't run and expires.
+- **HLD not edited yet** (C2, C4.2, C5.1, A7, Part E).
+
+## D-071 — Output length chosen by the user; every model has a description (owner, 2026-12-16; replaces "no length setting" in HLD G-32)
+
+- **Owner's rules:** users choose Short, Medium or Long. What each means is fixed in code. Which templates offer Short is decided by the system: blog and e-commerce offer only Medium and Long.
+- **Where:** `config/output_lengths.php`, by template slug, else category slug, else `default`. A template an admin adds later uses its category's row. No admin setting.
+- **Chosen by Claude (owner can change them in the config):** all amounts; press release and job description also have no Short; templates not measured in words use items, characters or seconds; the form starts at Medium.
+- **Prompt:** the length section comes after the template's instructions and replaces any total length they name; limits on a single item (e.g. 30 characters per headline) still apply. It is a target, so the result can be somewhat shorter or longer. Frozen in the generation's snapshot.
+- **Model description:** users always see the real model id with a description: the admin's text, else `description` in `config/ai.php`.
+- **HLD updated** for D-068 to D-071 with the owner's approval (version stays 0.8).
+
+## D-072 — Failure messages say the real reason; every failed call is logged (owner, 2026-12-16; replaces the Failed text in HLD A6 U2)
+
+- **Owner's rule:** say exactly why (model busy, waited too long, …) and don't use "technical problem", because users read it as a fault in our software. No message uses it now.
+- **Codes:** `provider_busy` (503), `rate_limited` (429), `daily_quota`, `timeout`, `unreachable`, `provider_error` (other 5xx), `model_unavailable` (401/402/403/404), `request_rejected` (other 4xx), `too_large`, `interrupted`, `malformed`, `empty_output`, `blocked`, `stopped` (our worker died before any text). The texts are in `GenerationEvents::FAILURES` only; each says the reason, "No credit was used." and what to do.
+- **Background toast:** the same reason. The status response and the shared notices have a new `failure_message`.
+- **The provider's own words:** users see them only for 503. Other errors' texts are about our account (quota, billing, key), so users get our wording.
+- **Logging:** every failed call writes one Warning (Error for a refused request), so it is in `laravel.log` and System Errors, with the provider's words masked. The text of a refused request (4xx) is never kept, because it could quote the prompt (G-9). Safety blocks are not logged.
+- **HLD not edited yet** (A6 U2 message table and text, B2.2, C5.1, C6, C6.5). Needs the owner's approval.
+
+## D-073 — Seeded template prompts no longer fix a length (owner, 2026-12-16; follows D-071)
+
+- **Owner's rule:** the length comes only from the user's choice. Word, character, second and item counts are removed from the system prompts and descriptions in `TemplateSeeder`; a test checks this.
+- **Kept:** limits for one item, not the output: Google headline 30, Meta headline 40 and description 30, product title 70 characters. The three hashtag groups also stay (`output_lengths.php` counts per group).
+- **Existing databases are not changed** (owner's choice): the seeder skips a database that has categories, so the dev templates keep the old prompts until an admin edits them or the database is seeded fresh. The length section still tells the AI model to ignore a total length in a template.

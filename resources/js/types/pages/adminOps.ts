@@ -99,10 +99,18 @@ export type ProviderMonitoring = {
     cooldowns: CooldownEvent[];
 };
 
+export type AvailableModel = {
+    model_id: string;
+    default_description: string | null;
+    max_output_tokens: number;
+};
+
 export type AdminProvidersPageProps = {
     tab: ProviderTab;
     providers: (AiProvider & { last_test: ProviderTest | null })[];
     models: AiModel[];
+    /** In config/ai.php but without a row yet: shown as "Not set up". */
+    availableModels: AvailableModel[];
     health: ModelHealth[];
     queue: { active: number; length: number; oldest_wait_s: number | null };
     attempts: ProviderAttempt[];

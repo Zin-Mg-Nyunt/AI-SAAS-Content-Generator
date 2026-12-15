@@ -1,6 +1,5 @@
 import { router } from '@inertiajs/vue3';
 import {
-    activateModel,
     setModelEnabled,
     setProviderEnabled,
     storeModel,
@@ -32,7 +31,6 @@ export type AdminProviderActions = {
         id: number,
         enabled: boolean,
     ): Promise<ActionResult>;
-    setActiveModel(id: number): Promise<ActionResult>;
     testConnection(id: number): Promise<ActionResult & { latency_ms?: number }>;
 };
 
@@ -94,12 +92,6 @@ const serverActions: AdminProviderActions = {
 
         return run(await sendJson('put', url, { enabled }), 'Saved.');
     },
-    async setActiveModel(id) {
-        return run(
-            await sendJson('put', activateModel.url(id)),
-            'This model now serves generations.',
-        );
-    },
     async testConnection(id) {
         const answer = await sendJson('post', test.url(id));
 
@@ -140,7 +132,6 @@ export function useAdminProviderActions(): AdminProviderActions {
         saveModel: (id, fields) => implementation.saveModel(id, fields),
         setEnabled: (kind, id, enabled) =>
             implementation.setEnabled(kind, id, enabled),
-        setActiveModel: (id) => implementation.setActiveModel(id),
         testConnection: (id) => implementation.testConnection(id),
     };
 }

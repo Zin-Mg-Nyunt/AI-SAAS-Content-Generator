@@ -68,6 +68,8 @@ type MockJob = {
 
 const CHUNK_INTERVAL_MS = 120;
 const STREAM_POLL_MS = 100;
+const PREVIEW_FAILURE =
+    'This AI model is very busy: too many people are using it right now. No credit was used. Choose another model, or try again in a few minutes.';
 const LOST_ON_LOAD_ID = '01JDGEN0000000000000000096';
 const PROCESSING_ID = '01JDGEN0000000000000000097';
 const QUEUED_ID = '01JDGEN0000000000000000098';
@@ -236,8 +238,8 @@ function finalise(job: MockJob): void {
         pushEvent(job, {
             type: 'error',
             seq,
-            code: 'provider_error',
-            message: 'The provider returned an error (preview).',
+            code: 'provider_busy',
+            message: PREVIEW_FAILURE,
         });
     } else {
         job.status = 'completed';
@@ -349,7 +351,8 @@ function statusInfo(job: MockJob): GenerationStatusInfo {
         ended_at: job.endedAt,
         replay_available: true,
         content_id: job.contentId,
-        failure_code: job.status === 'failed' ? 'provider_error' : null,
+        failure_code: job.status === 'failed' ? 'provider_busy' : null,
+        failure_message: job.status === 'failed' ? PREVIEW_FAILURE : null,
     };
 }
 

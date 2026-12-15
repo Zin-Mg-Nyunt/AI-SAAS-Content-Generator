@@ -53,9 +53,6 @@ defineProps<{
                     <h3 class="font-mono text-[13px] font-semibold">
                         {{ tile.model_id }}
                     </h3>
-                    <Badge v-if="tile.is_active_model" variant="outline">
-                        Active model
-                    </Badge>
                 </div>
                 <p
                     v-if="noTrafficNote(tile, now)"

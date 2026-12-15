@@ -76,9 +76,10 @@ describe('provider forms', () => {
         model_id: 'gemini-x',
         label: '',
         is_enabled: true,
+        user_description: '',
         max_concurrency: '1',
-        rpm_limit: '',
-        tpm_limit: '',
+        rpm_limit: '10',
+        tpm_limit: '1000',
         rpd_limit: '1000',
         first_token_timeout_s: '20',
         en: true,
@@ -95,6 +96,15 @@ describe('provider forms', () => {
         expect(
             validateModel({ ...model, model_id: 'gemini-y' }, options).model_id,
         ).toBeDefined();
+        expect(
+            validateModel({ ...model, rpm_limit: '' }, options).rpm_limit,
+        ).toBeDefined();
+        expect(
+            validateModel(
+                { ...model, rpm_limit: '', is_enabled: false },
+                options,
+            ),
+        ).toEqual({});
     });
 
     it('needs a key only for a new provider', () => {

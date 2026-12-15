@@ -1,6 +1,12 @@
 import type { FieldErrors } from '@/lib/auth';
 import { GENERATION_MESSAGES } from '@/lib/generationState';
-import type { ToneType } from '@/types';
+import type {
+    LengthChoice,
+    ModelChoice,
+    OutputLanguage,
+    OutputLength,
+    ToneType,
+} from '@/types';
 
 /** What decides whether Generate can run (HLD U1, G-35). Numbers come from the server. */
 export type GenerateBlockInput = {
@@ -42,8 +48,63 @@ export function generateBlockReason(input: GenerateBlockInput): string | null {
 export type QuickGenerateFields = {
     templateId: number | null;
     tone: string | null;
+    modelId: number | null;
+    outputLength: OutputLength;
     prompt: string;
 };
+
+export const LENGTH_LABELS: Record<OutputLength, string> = {
+    short: 'Short',
+    medium: 'Medium',
+    long: 'Long',
+};
+
+/** Keeps the chosen length when the template offers it, else Medium, which every template has. */
+export function lengthFor(
+    current: OutputLength,
+    choices: LengthChoice[],
+): OutputLength {
+    return choices.some((choice) => choice.value === current)
+        ? current
+        : 'medium';
+}
+
+/** Why a model can't be picked right now, or null when it can (D-069). */
+export function modelUnavailableNote(
+    model: ModelChoice,
+    language: OutputLanguage,
+): string | null {
+    if (!model.languages.includes(language)) {
+        return 'Not available for this output language';
+    }
+
+    if (model.unavailable === 'quota') {
+        return 'Daily limit reached';
+    }
+
+    return model.unavailable === 'cooldown' ? 'Temporarily unavailable' : null;
+}
+
+/** The message under the picker when no usable model is chosen; one is required (D-070). */
+export function modelError(
+    modelId: number | null,
+    models: ModelChoice[],
+    language: OutputLanguage,
+): string | undefined {
+    if (models.length === 0) {
+        return 'No AI model is available right now. Please try again later.';
+    }
+
+    const model = models.find((choice) => choice.id === modelId);
+
+    if (!model) {
+        return 'Choose an AI model.';
+    }
+
+    const note = modelUnavailableNote(model, language);
+
+    return note === null ? undefined : `${note}. Choose another model.`;
+}
 
 /** Form checks before sending; the server validates again (HLD B2.1). */
 export function validateQuickGenerate(
@@ -104,6 +165,8 @@ export function generationRequestErrors(
 
     fields.templateId = errors.template_id;
     fields.prompt = errors.prompt;
+    fields.modelId = errors.model_id;
+    fields.outputLength = errors.output_length;
     fields.tone = errors.tone_id ?? errors.tone_type;
 
     return Object.fromEntries(

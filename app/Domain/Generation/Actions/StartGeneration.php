@@ -13,7 +13,9 @@ use App\Domain\Generation\Enums\GenerationStatus;
 use App\Domain\Generation\Enums\ToneType;
 use App\Domain\Generation\Exceptions\GenerationRejected;
 use App\Domain\Generation\Jobs\ProcessGeneration;
+use App\Domain\Generation\ModelChoices;
 use App\Domain\Generation\Models\Generation;
+use App\Domain\Generation\OutputLengths;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -28,13 +30,15 @@ use Illuminate\Validation\ValidationException;
  *    (409 `generation_active`) or too few available credits (402) before any credit moves; insert
  *    the generation (queued, snapshot, active_user_id) and its reservation; dispatch the job (in the
  *    same transaction on the database queue, D-048). The unique indexes on active_user_id and (user_id, client_request_id) back up the lock.
- * Template and tone are copied into the snapshot here, so later edits never change the request.
+ * The chosen AI model is checked first (D-069); it is fixed for the request and never swapped.
+ * Template, tone and output length are copied into the snapshot here, so later edits never change the request.
  */
 class StartGeneration
 {
     public function __construct(
         private ReservationService $reservations,
         private SettingsRepository $settings,
+        private ModelChoices $models,
     ) {}
 
     /**
@@ -54,6 +58,8 @@ class StartGeneration
         if ($existing !== null) {
             return new StartGenerationResult($existing, created: false);
         }
+
+        $this->models->assertUsable($input->modelId, $input->language);
 
         $cost = (int) $this->settings->group('credits')['generation_cost'];
         $snapshot = $this->snapshot($user, $input, $cost);
@@ -88,6 +94,7 @@ class StartGeneration
                     'tone_type' => $input->toneType,
                     'tone_id' => $input->toneId,
                     'language' => $input->language,
+                    'provider_model_id' => $input->modelId,
                     'prompt' => $input->prompt,
                     'snapshot' => $snapshot,
                     'status' => GenerationStatus::Queued,
@@ -165,6 +172,12 @@ class StartGeneration
             throw ValidationException::withMessages(['template_id' => 'This template is no longer available.']);
         }
 
+        $amount = OutputLengths::amount($input->outputLength, $template->slug, $template->category->slug);
+
+        if ($amount === null) {
+            throw ValidationException::withMessages(['output_length' => 'This template does not offer this length. Choose another one.']);
+        }
+
         $tone = $input->toneType === ToneType::System
             ? SystemTone::query()->whereKey($input->toneId)->where('is_active', true)->first()
             : CustomTone::query()->whereKey($input->toneId)->where('user_id', $user->getKey())->first();
@@ -199,6 +212,7 @@ class StartGeneration
                 'category' => $template->category->name,
             ],
             'tone' => $toneSnapshot,
+            'output_length' => ['value' => $input->outputLength->value, 'amount' => $amount],
             'cost' => $cost,
         ];
     }

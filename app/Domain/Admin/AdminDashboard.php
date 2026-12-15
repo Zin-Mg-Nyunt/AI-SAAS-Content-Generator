@@ -116,7 +116,7 @@ class AdminDashboard
     public function usage(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $unit = $from->isSameDay($to) ? 'hour' : 'day';
-        $models = AiProviderModel::query()->orderByDesc('is_active_for_generation')->orderBy('id')->get(['model_id', 'label']);
+        $models = AiProviderModel::query()->orderByDesc('is_enabled')->orderBy('id')->get(['model_id', 'label']);
         $format = $unit === 'hour' ? '%Y-%m-%d %H:00:00' : '%Y-%m-%d 00:00:00';
         $rows = Generation::query()
             ->whereIn('status', self::OUTCOMES)
@@ -178,7 +178,7 @@ class AdminDashboard
     public function ops(): array
     {
         $hourAgo = now()->subHour();
-        $models = AiProviderModel::query()->with('healthState')->orderByDesc('is_active_for_generation')->orderBy('id')->get();
+        $models = AiProviderModel::query()->with('healthState')->orderByDesc('is_enabled')->orderBy('id')->get();
         $attempts = GenerationAttempt::query()
             ->where('purpose', AttemptPurpose::User)
             ->where('started_at', '>=', $hourAgo)
@@ -197,7 +197,6 @@ class AdminDashboard
 
                 return [
                     'model_id' => $model->model_id,
-                    'is_active_model' => $model->is_active_for_generation,
                     'status' => $model->is_enabled ? ($model->healthState?->status->value ?? HealthStatus::Healthy->value) : HealthStatus::Disabled->value,
                     'last_observed_at' => $model->healthState?->last_observed_at?->toJSON(),
                     'success_rate_last_hour' => $ended->isEmpty() ? null : round($ended->where('outcome', AttemptOutcome::Completed)->count() / $ended->count(), 3),

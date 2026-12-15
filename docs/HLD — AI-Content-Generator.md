@@ -4,6 +4,8 @@ Nov 23, 2026 · @Zin Maung Nyunt
 
 ## 0. Document control
 
+**Amendment (16 Dec 2026, D-068 to D-071):** users choose the AI model (every model the admin switches on) and the output length (Short, Medium or Long, depending on the template). The version stays 0.8; see the amendment table below.
+
 **Amendment (4 Dec 2026, D-037):** SMTP server settings are configured only in the server `.env`. Admin Settings → Email holds the sender name, sender email address and Send test email. The version stays 0.8.
 
 This is version 0.8 of the High-Level Design for the All-in-One AI Content Generator SaaS, a training and portfolio project. It describes the product first, then how to build it on Laravel + Vue + Inertia + MySQL on a small DigitalOcean droplet. The HLD describes the intended design; what is already built is tracked in `docs/CURRENT_STATUS.md`, not here. A rule documented in this HLD is not implemented until CURRENT_STATUS says so.
@@ -32,6 +34,9 @@ The owner's decisions of 28 Nov 2026, recorded as **D-028** in `docs/DECISIONS.m
 | D-040 | **2FA is optional for the superadmin** **\[Confirmed v0.8: D-040\]** | Replaces G-22's "mandatory" rule. A superadmin may turn 2FA on or off in Settings (off needs the account password). While it is on, the challenge is required at every login (password and Google) and an authenticated session that did not pass it is logged out. Without it, no setup is forced and no page is gated. Ordinary users still have no 2FA. `app:reset-admin-2fa` stays for lost devices. | A2, A3, A5, A6, B1, C2, C7.1, C9, E, F, G |
 | D-041 | **Google link and unlink: one Google account at a time** **\[Confirmed v0.8: D-041\]** | A user has at most one linked Google account and may unlink it and later connect a different one (Settings → Profile, password confirmation first). Unlink needs the current password; a Google-only user first signs in with Google again (`prompt=login`, same linked account, valid 5 minutes) and creates a password, saved in the same transaction as the unlink. On any failure the link stays and no password is saved. A waiting link from the login page has no time limit: it lasts until the session ends. | A6 U6, B1.2, C1, C9 |
 | D-049 | **Saved content keeps quotes, code, strikethrough and dividers** **\[Confirmed v0.8: D-049\]** | The editor save allow-list also keeps `s`, `blockquote`, `pre`, `code` and `hr`. Tables and H4–H6 are still reduced to their text | B4.2, C7.4 |
+| D-068 | **Gemini calls stream through cURL** \[Technical correction, 16 Dec 2026\] | A silent wait of more than 1 s no longer ends the call: the worker wakes about every 1 s to check for a cancel while the connection stays open, also before the response headers. Redirects are not followed | C4.2, C5.1 |
+| D-069, D-070 | **Users choose the AI model; every model the admin switches on is active** **\[Confirmed v0.8: D-069, D-070\]** | Replaces G-30's single active model and the rule that users never see the model. Admins add models and switch any number on or off; users must choose one of those that are on and see its real id with a short description. A model that is cooling down or out of its daily quota stays listed but can't be chosen. Fair order is per model. Still exactly one Gemini call per generation, and a request is never moved to another model | A1, A4, A6 U1, U2, A7, A8, B2.1, B2.3, C2, C4, C5, C9, C10, E, G |
+| D-071 | **Users choose the output length: Short, Medium or Long** **\[Confirmed v0.8: D-071\]** | Replaces G-32's 'no user length setting'. Developers set in `config/output_lengths.php` which lengths each template offers and what each one means; blog and e-commerce offer only Medium and Long. `maxOutputTokens` stays a separate, developer-only limit. Every model shows a description: the admin's, else the one in `config/ai.php` | A1, A4, A6 U1, U2, A8, B2.1, C2, C4.2, C4.3, C9, E, G |
 
 ### Changes in v0.8
 
@@ -127,9 +132,9 @@ v0.7 applies the owner's answers to the three audit questions and resolves all 1
 
 | # | Change | Sections updated |
 | --- | --- | --- |
-| G-30 | **Exactly one Gemini API call per generation request** in MVP/v1. No backup call to another model on failure; a failed request releases the reserved credit. The driver and scheduler stay able to support several models, backup calls or fallback strategies in a later version | A1, A4, A6, A7, A8, B2, B3, C1, C2, C4, C5, C9, C10, E, F, G |
+| G-30 | **Exactly one Gemini API call per generation request** in MVP/v1. (Its single active model was replaced by D-070: several models can be on and the user chooses one.) No backup call to another model on failure; a failed request releases the reserved credit. The driver and scheduler stay able to support several models, backup calls or fallback strategies in a later version | A1, A4, A6, A7, A8, B2, B3, C1, C2, C4, C5, C9, C10, E, F, G |
 | G-31 | **Stripe Test Mode** for the portfolio project. Test and Live Mode are selected only through environment configuration (keys, webhook secret, mode flag), with separated data and the same signature checks and idempotency in both. Credits are added only after Stripe itself confirms the payment: a verified webhook, or the reconciliation job reading it from the Stripe API (amended 15 Dec 2026, D-063); never from the success redirect | A8, B3.2, C2, C3, C7.3, C7.7 (new), C9, C10, E, G |
-| G-32 | **Incomplete output.** The developer sets the technical `maxOutputTokens` per Gemini model (no admin or user length setting). If Gemini stops because that limit was reached (finish reason `MAX_TOKENS`), the generation is **Incomplete**: the partial text streamed so far stays on screen with a clear notice, it is not saved to Content History, the credit is released, and nothing retries automatically | A6, A7, A8, B2, B3.1, B4, C2, C4, C6, C9, E, G |
+| G-32 | **Incomplete output.** The developer sets the technical `maxOutputTokens` per Gemini model (no admin or user setting for it; since D-071 users choose Short, Medium or Long, which is a target in the prompt and not this limit). If Gemini stops because that limit was reached (finish reason `MAX_TOKENS`), the generation is **Incomplete**: the partial text streamed so far stays on screen with a clear notice, it is not saved to Content History, the credit is released, and nothing retries automatically | A6, A7, A8, B2, B3.1, B4, C2, C4, C6, C9, E, G |
 | Prod | **Production deployment responsibility is undecided and deferred.** The owner may deploy production personally or ask Claude to help; that choice is made later. Production work is not part of the current build | C7.6, C10 (new), D, G |
 | Review | Removed v0.2 leftovers that conflicted: model fallback, a second model call, a server-side character cap, admin-editable max output tokens. Part G regrouped into must-decide-now, decide-during-build, Claude's technical decisions, and future production decisions | Whole document |
 
@@ -166,7 +171,7 @@ These were removed on purpose and must not reappear anywhere in this design: **P
 
 ## A1. Project overview, goals and target users
 
-The product is a template-based AI writing platform: a user picks an admin-written template, types a topic, picks a tone and an output language, and receives exactly one piece of content, streamed as it is written. It is not a chatbot. Users never write AI instructions themselves; the template carries them. **\[Confirmed\]**
+The product is a template-based AI writing platform: a user picks an admin-written template, types a topic, picks an AI model, a tone, an output length and an output language, and receives exactly one piece of content, streamed as it is written. It is not a chatbot. Users never write AI instructions themselves; the template carries them. **\[Confirmed\]**
 
 Example: template *Blog Article Writer*, prompt *What is a React component?*, tone *Friendly Expert*, language *English* produces one blog article that follows the template's instructions.
 
@@ -362,7 +367,7 @@ Five numbered steps joined by a connector line: horizontal on desktop, vertical 
 
 1. **Choose a Template.** Pick what you want to write.
 2. **Enter a Prompt or Topic.** One sentence is enough.
-3. **Select Tone and Language.** System tone or your own, English or Burmese.
+3. **Select Tone and Language.** System tone or your own, English or Burmese. (The page copy is unchanged by D-069 and D-071.)
 4. **Generate and Receive Content.** It streams in as it is written.
 5. **Edit, Copy, or Export.** Polish it in the editor, copy it, or export it as a TXT file.
 
@@ -521,14 +526,16 @@ flowchart LR
 | Zone | Content | Behaviour |
 | --- | --- | --- |
 | Row 1: stat cards | **Available Credits** (balance minus any reserved credit), **Total Generations** (successful, all time), **Credits used this month** \[Recommended, optional\] | Available Credits links to Billing; numbers come from the server, never computed in the browser |
-| Row 2 left (2/3 width): **Quick Generate** | Compact form: template select (searchable), prompt textarea, tone select, language toggle (English / Burmese), **Generate** button, showing the cost "1 credit" | Streams the result into a card below the form (an Output Box with the same ownership rules as U2); **Open in editor** links to the saved content. Disabled with a reason when unverified, out of credits, in maintenance (ordinary users only, G-35), or while the user has an active generation (started here, on the Generate page or in another tab), including while it is reconnecting or in Connection Lost (U2 "Starting another generation", D-028) |
+| Row 2 left (2/3 width): **Quick Generate** | Compact form: template select (searchable), prompt textarea, tone select, AI model select, output length, language toggle (English / Burmese) (same rules as U2; D-069, D-071), **Generate** button, showing the cost "1 credit" | Streams the result into a card below the form (an Output Box with the same ownership rules as U2); **Open in editor** links to the saved content. Disabled with a reason when unverified, out of credits, in maintenance (ordinary users only, G-35), or while the user has an active generation (started here, on the Generate page or in another tab), including while it is reconnecting or in Connection Lost (U2 "Starting another generation", D-028) |
 | Row 2 right (1/3): **Quick Actions** | Generate Content, Browse Templates, Buy Credits, Manage Custom Tones | Links to `/generate`, `/generate` (template browser open), `/billing`, `/tones` |
 | Row 3: **Recent Content** | Last 5 items: prompt/title, template icon and name, language, relative date | Click opens `/content/{id}`; "View all" opens History; empty state points to Generate |
 
 ### U2. Generate Content
 
 - *Layout:* desktop two panes: left **Template browser** (search box, category chips, template list with icon, name and description); right **Workspace**. Tablet and mobile: template picker becomes a sheet opened from a "Choose template" field.
-- *Workspace inputs:* selected template (with change link), **Prompt / Topic** textarea (counter; max length \[Starting value: 2,000 chars\]), **Tone** select grouped into *System tones* and *My tones*, **Output language** toggle (English / Burmese), **Generate** button labelled with the current generation cost. There is no output-length control. **\[Confirmed\]**
+- *Workspace inputs:* selected template (with change link), **Prompt / Topic** textarea (counter; max length \[Starting value: 2,000 chars\]), **Tone** select grouped into *System tones* and *My tones*, **Output language** toggle (English / Burmese), **Generate** button labelled with the current generation cost. **\[Confirmed\]**
+- *AI model* **\[Confirmed v0.8: D-069, D-070\]:** a required select; nothing is chosen in advance. Each entry shows the **real model id together with a short description**. It lists every model the admin has switched on that can run (provider on, API key set, RPM / TPM / RPD filled in, developer settings in `config/ai.php`). A model that is cooling down ("Temporarily unavailable"), has used its daily quota ("Daily limit reached") or doesn't support the chosen output language stays in the list but can't be chosen. A model the admin switches off disappears until it is switched on again. Users never see limits, usage or health details. Every model costs the same credits.
+- *Output length* **\[Confirmed v0.8: D-071\]:** Short, Medium or Long, starting at Medium, with what it means for the chosen template next to it (e.g. "600–800 words"). Only the lengths the template offers are shown: **blog and e-commerce templates offer Medium and Long only**. Templates not measured in words use items or characters (hashtags, headlines, meta descriptions).
 - *While queued:* the output panel shows the animated site logo with the short line **"Waiting…"**. No queue position or wait time is shown. **\[Confirmed v0.8: D-021, replaces the v0.7 "no status text" rule\]** Behind the logo, the page asks the server for the generation's status every 2 s while it is queued and opens the stream only when processing starts. **\[Technical decision v0.7: F-03\]**
 - *Cancel* **\[Confirmed v0.8: D-028, replaces D-027 Q4; UI details Technical decision D-028\]:**
     - A **Cancel** control sits in the Output Box while its generation is active: queued ("Waiting…"), processing ("Generating…") and streaming. It is **disabled** while the browser connection is lost ("Reconnecting…" and Connection Lost) and while a cancel request is in flight, and becomes available again only after the page has reconnected. Reason: the server may already have accepted output that the page has not received, and the user must never decide without seeing it.
@@ -661,7 +668,7 @@ flowchart LR
 | Row 1 | Total Generations | Completed generations in range (+ incomplete and failed counts in small text) | Yes | No |
 | Row 1 | Total Credits Sold | Credits granted from successful (Paid) purchases in range; no refund adjustment \[Confirmed v0.6: G-38\] | Yes | No |
 | Row 1 | Total Revenue (USD) | Sum of successful payments (status Paid) recorded by the app in range; Pending and Failed never count; no refund adjustment because refunds are not supported in the MVP. A refund issued manually in Stripe is not reflected here \[Confirmed v0.6: G-15\] | Yes | No |
-| Row 2 | AI Provider Health Overview | One tile per configured Gemini model (MVP/v1: one active generation model): status badge (Healthy / Unhealthy / Cooling Down / Disabled), last observed time, success rate and median first-token latency (last hour), active / max concurrency; links to AI Providers → Monitoring | No (live) | **Yes** |
+| Row 2 | AI Provider Health Overview | One tile per configured Gemini model (several can be active, D-070): status badge (Healthy / Unhealthy / Cooling Down / Disabled), last observed time, success rate and median first-token latency (last hour), active / max concurrency; links to AI Providers → Monitoring | No (live) | **Yes** |
 | Row 2 | Active Generation Requests | Generations being processed now | No | **Yes** |
 | Row 2 | Queue Length | Generations waiting for a model slot | No | **Yes** |
 | Row 3 | Generation Usage Chart | Completed, incomplete and failed generations per bucket (hour for Today, day otherwise); toggle by model | Yes | No |
@@ -693,7 +700,7 @@ Reached only from the Dashboard widget's **View All Messages** link (and from a 
 | 4 Tones | Create, view, edit, delete, activate/deactivate, sort system tones | Fields \[Confirmed G-11\]: Name (required), Description, Style Instructions (required), Sample Content (optional), Active, Sort Order. A separate workflow from users' custom tones, which admins never see or edit |
 | 5 Credit Packages | Create, edit, delete (soft; packages with payments are kept for history), activate/deactivate, sort, mark Highlighted | Seeded with the initial portfolio packages (A8). Price changes never affect past payments |
 | 6 Transactions | Credit Ledger tab: search by user, filter by type and date. Payments tab: filter by status and date, see Stripe session/payment IDs, link to the user | Read-only. No refund features in the MVP (G-12). A refund issued manually in the Stripe Dashboard is not synchronised, so it does not appear here and the payment keeps its recorded status (B3.4) |
-| 7 AI Providers | **Overview tab:** live status per model, active requests, queue length. **Configuration tab:** add/edit provider (driver, label, API key), enable/disable provider, set priority; add/edit models (model id, enabled, max concurrency, RPM / TPM / RPD limits, first-token timeout, languages); mark exactly one model as the active generation model (MVP/v1); max output tokens is shown read-only because it is developer-configured; **Test Connection**. **Monitoring tab:** health, performance metrics, error history, cooldown history, hourly/daily/weekly usage | One section replaces the former AI Providers + Provider Monitoring pair. **\[Confirmed v0.2\]** At launch only the Gemini driver is available (C4). Secrets shown masked and never sent back to the browser |
+| 7 AI Providers | **Overview tab:** live status per model, active requests, queue length. **Configuration tab:** add/edit provider (driver, label, API key), enable/disable provider, set priority; add/edit models (model id, enabled, max concurrency, RPM / TPM / RPD limits, first-token timeout, languages); an **Active** switch per model, any number of which can be on (D-070; RPM, TPM and RPD must be filled in first); a description for users per model (blank uses the default in `config/ai.php`); models listed in `config/ai.php` without a row show as "Not set up" with a Set up button (D-067); max output tokens is shown read-only because it is developer-configured; **Test Connection**. **Monitoring tab:** health, performance metrics, error history, cooldown history, hourly/daily/weekly usage | One section replaces the former AI Providers + Provider Monitoring pair. **\[Confirmed v0.2\]** At launch only the Gemini driver is available (C4). Secrets shown masked and never sent back to the browser |
 | 8 Admin Activity Logs | Filter by admin, action type, target type, date; open an entry to see before/after values | Two tabs: Admin Activity (immutable, secrets redacted) and System Errors (G-2), kept as separate record types |
 | 9 Settings | General: name, logo, favicon, description, Support Email, Social Links (optional; one URL per platform) \[Confirmed G-3\]. Registration: on/off. Credits: signup bonus (default 20), generation cost (default 1). Email: sender name, sender email address and **Send test email** (SMTP server settings are in `.env`, D-037). Maintenance: on/off, message | Credit changes affect future operations only. No token budgets or provider hard limits here. **\[Confirmed\]** |
 
@@ -742,7 +749,8 @@ Revenue comes only from one-time credit packages paid through Stripe Checkout in
 | **Incomplete** (Gemini stopped at the developer-set `maxOutputTokens`) | Partial text shown with a notice; not saved to history; reservation released: 0 credits; no automatic retry | Confirmed v0.3 (G-32) |
 | **Failed** (API error, empty, malformed, blocked, interrupted, timeout) | Not saved; reservation released: 0 credits; no automatic retry | Confirmed |
 | AI calls per generation request | **Exactly one Gemini API call** in MVP/v1: no backup model call, no quality evaluation call, no retry | Confirmed v0.3 (G-30) |
-| Output length | No admin or user length setting; only the developer's technical `maxOutputTokens` per model | Confirmed v0.3 (G-32) |
+| Output length | The user chooses Short, Medium or Long; which ones a template offers and what they mean is set by developers (`config/output_lengths.php`). A target, not a hard limit. No admin setting | Confirmed v0.8 (D-071, replaces that part of G-32) |
+| AI model | The user must choose one of the models the admin has switched on; never moved to another model afterwards | Confirmed v0.8 (D-069, D-070) |
 | Edit, save, view, copy, TXT export | 0 credits | Confirmed |
 | Deleting content | No refund; ledger row kept | Confirmed |
 | Credit packages | One-time purchase; name, credits and USD price managed in Admin → Credit Packages | Confirmed |
@@ -775,7 +783,7 @@ Two public pages, six user pages, nine admin sections (with the Contact Messages
 | Content sharing, public share links, shared-content viewer | Removed in v0.2; content stays private to its owner **\[Confirmed\]** |
 | Content-quality validation, quality warnings, automatic quality retry, AI evaluation calls | Removed in v0.2 **\[Confirmed\]** |
 | Backup / second Gemini model call, model fallback | Not in MVP/v1 (G-30); the architecture keeps room for it later (C10) **\[Confirmed v0.3\]** |
-| Admin- or user-configurable output length | Not in MVP (G-32) **\[Confirmed v0.3\]** |
+| Admin-configurable output length, or an exact word count typed by the user | Not in MVP; users choose Short, Medium or Long (D-071) **\[Confirmed v0.8: D-071\]** |
 | Automatic retry after an Incomplete or Failed generation | User starts a new generation manually **\[Confirmed v0.3\]** |
 | Groq, Cloudflare Workers AI or other providers | Each needs its own account; can be added later **\[Confirmed v0.2\]** |
 | Stripe Live Mode and real payments | Test Mode only for the portfolio project; Live Mode is a future configuration change (C7.7) **\[Confirmed v0.3\]** |
@@ -921,7 +929,7 @@ sequenceDiagram
   participant DB as MySQL
   participant Q as Queue worker (one of 2)
   participant G as Gemini API
-  U->>W: POST /generations {template, prompt, tone, language, client_request_id}
+  U->>W: POST /generations {template, prompt, tone, model, output length, language, client_request_id}
   W->>W: auth, verified, not suspended, not maintenance, rate limit (6/min), validate
   W->>DB: BEGIN; lock user, then wallet; user has no active generation? balance - reserved ≥ cost?
   W->>DB: insert generation (queued, snapshots, active_user_id = user) + reservation; reserved += cost; COMMIT
@@ -962,8 +970,9 @@ sequenceDiagram
 2. *Idempotency:* the browser sends a `client_request_id` (UUID per click). A repeated POST with the same id returns the existing generation instead of creating a second one.
 3. *At most one active generation:* if the user already has a queued, processing or streaming generation, reject the request (HTTP 409 `generation_active`, with that generation's id) before any credit is touched, also while that generation's browser connection is lost. The check runs under the user → wallet lock and is backed by the unique `active_user_id` index (C2, C5), so two requests arriving at the same moment can never both be accepted. **\[Confirmed v0.8: D-028, replaces D-022's limit of two; mechanism Technical decision D-028\]**
 4. *Reserve and enqueue:* atomically reserve the current generation cost (default 1 credit), then dispatch the job (B3.1, C3). **\[Confirmed\]**
-5. *Snapshot:* the generation stores the template, tone, language, cost, the model id and the `maxOutputTokens` value used, so later edits never change this request.
-6. *Schedule and call:* the worker waits in fair order for a slot on the **single active Gemini model** (C5); re-deliveries while waiting are not generation attempts. It then claims the generation atomically and records that the call is about to be sent, and only then builds the prompt (C4.3) and makes the one streaming call (C5.1). A generation that is already claimed, or whose call has started, is never called again, whatever the queue delivers. **\[Confirmed v0.3; mechanism Technical decision v0.7\]**
+5. *Model and length checks* **\[Confirmed v0.8: D-069 to D-071\]:** before any credit is reserved, the server refuses (422) a model that is off, can't run, is cooling down, has used its daily quota or doesn't support the language, and a length the template doesn't offer.
+   *Snapshot:* the generation stores the template, tone, output length with its amount, language, cost, the chosen model, the model id and the `maxOutputTokens` value used, so later edits never change this request.
+6. *Schedule and call:* the worker waits in fair order for a slot on the **Gemini model the user chose** (C5; D-069); re-deliveries while waiting are not generation attempts. It then claims the generation atomically and records that the call is about to be sent, and only then builds the prompt (C4.3) and makes the one streaming call (C5.1). A generation that is already claimed, or whose call has started, is never called again, whatever the queue delivers. **\[Confirmed v0.3; mechanism Technical decision v0.7\]**
 7. *Stream:* every text delta Gemini sends is written as a chunk and relayed by SSE (C6), including the text of a response that later turns out Incomplete. While the generation is still queued, the page polls a small status endpoint and holds no SSE connection; it opens the stream when processing starts. **\[Confirmed v0.3; queued polling Technical decision v0.7\]**
 8. *Classify the outcome* from the finish reason and technical checks (B2.2), then finish in one transaction: Completed → save content, finalise the reserved cost, `done`. Incomplete → release credit, `incomplete`. Failed → release credit, `error`. Every final transition (also cancel, expiry and the watchdog) sets `ended_at` and clears `active_user_id` in that same transaction. **\[Technical decision v0.8: D-025, D-028\]**
 9. *Independent of the browser:* the worker never reads browser state. A closed tab, a dropped connection or a page refresh never cancels, fails or pauses the generation, and never moves its credit; the outcome above is reached and charged or released the same way whether anyone is watching or not. Only an explicit cancel request (step 10) stops it. **\[Confirmed v0.8: D-021, D-026, D-028\]**
@@ -1056,7 +1065,7 @@ The outcome is decided only by technical facts: the provider's finish reason, wh
 
 ### B2.3 Model use in MVP/v1: one call, no fallback
 
-In MVP/v1 each generation request uses one active Gemini model and makes exactly one API call. If that call fails or ends Incomplete, the request ends there and the credit is released; the user can start a new generation. **\[Confirmed v0.3: G-30\]**
+In MVP/v1 each generation request uses the one Gemini model the user chose (D-069) and makes exactly one API call. If that call fails or ends Incomplete, the request ends there and the credit is released; the user can start a new generation. **\[Confirmed v0.3: G-30\]**
 
 ```mermaid
 flowchart TD
@@ -1075,8 +1084,8 @@ flowchart TD
 
 - A rate-limited or cooling-down model is **waited for** in the queue (no call is spent), within the queue wait expiry. Once the one call has been sent, any failure ends the request. \[Recommended\]
 - With one provider and one call, a Gemini outage, revoked key or exhausted quota makes generations fail or expire without charge until it recovers. Real resilience (backup model calls or a second provider) is a future option (C10), not MVP behaviour. **\[Confirmed v0.3\]**
-- **Why the design still keeps a model list:** `ai_provider_models`, health per model and the scheduler's selection step stay in place so a later version can enable backup calls by configuration plus a small code change, without redesign. In MVP/v1 a setting fixes the number of model calls per request at 1, and only one model can be marked active. \[Recommended\]
-- *The user never sees which model was used.* Admins see it in User Detail and AI Providers → Monitoring.
+- **Why the design still keeps a model list:** `ai_provider_models`, health per model and the scheduler's selection step stay in place so a later version can enable backup calls by configuration plus a small code change, without redesign. In MVP/v1 a setting fixes the number of model calls per request at 1. Several models can be active at once, but only for the user to choose from (D-070). \[Recommended\]
+- *The user chooses the model and sees its real id* on the generate forms **\[Confirmed v0.8: D-069, replaces "the user never sees which model was used"\]**. Admins see the model used in User Detail and AI Providers → Monitoring.
 
 ## B3. Credit and payment workflows
 
@@ -1484,7 +1493,7 @@ erDiagram
 | `template_categories` | name, slug, is\_active, sort\_order |  |
 | `templates` | category\_id, name, slug, description, icon, system\_prompt, is\_active, sort\_order | System prompt never sent to users |
 | system\_tones, custom\_`tones` | system\_tones: name, description (nullable), style\_instructions, sample\_content (nullable), is\_active, sort\_order · custom\_tones: user\_id, name, sample\_content, description (nullable) | Two tables, two separate workflows (G-11); generations store tone\_type + tone\_id + a snapshot |
-| `generations` | id (ULID), user\_id, template\_id, tone\_type (system / custom), tone\_id, language, prompt, snapshot JSON (template + tone + cost), status (queued, processing, streaming, completed, incomplete, failed, cancelled, expired), finish\_reason, model\_id, max\_output\_tokens (snapshot of developer config), active\_user\_id (= user\_id while active, NULL once ended; unique; see below; replaces the v0.8 draft's active\_slot, D-028), client\_request\_id (unique per user), queued\_at, started\_at, first\_token\_at (set only by the conditional `processing → streaming` transition that accepts the first output chunk; it marks "output received by Laravel" for cancel, B2.1 step 10, D-028), completed\_at, ended\_at (set in the transaction of every final status; starts the 10-minute replay window, D-025), outcome\_acknowledged\_at (set once the user has been shown the final outcome, D-024), heartbeat\_at, failure\_code, claim\_token, claimed\_at, provider\_call\_started\_at (set before the one Gemini call; C5.1); no generated or partial text is ever stored on this row (Incomplete and Failed text lives only in the open browser page and in short-lived stream events) | Operational record |
+| `generations` | id (ULID), user\_id, template\_id, tone\_type (system / custom), tone\_id, language, provider\_model\_id (the model the user chose, D-069; null only on older rows or if the model is deleted), prompt, snapshot JSON (template + tone + output length + cost), status (queued, processing, streaming, completed, incomplete, failed, cancelled, expired), finish\_reason, model\_id, max\_output\_tokens (snapshot of developer config), active\_user\_id (= user\_id while active, NULL once ended; unique; see below; replaces the v0.8 draft's active\_slot, D-028), client\_request\_id (unique per user), queued\_at, started\_at, first\_token\_at (set only by the conditional `processing → streaming` transition that accepts the first output chunk; it marks "output received by Laravel" for cancel, B2.1 step 10, D-028), completed\_at, ended\_at (set in the transaction of every final status; starts the 10-minute replay window, D-025), outcome\_acknowledged\_at (set once the user has been shown the final outcome, D-024), heartbeat\_at, failure\_code, claim\_token, claimed\_at, provider\_call\_started\_at (set before the one Gemini call; C5.1); no generated or partial text is ever stored on this row (Incomplete and Failed text lives only in the open browser page and in short-lived stream events) | Operational record |
 | `contents` | id (ULID), user\_id, generation\_id, title (= prompt), template\_snapshot JSON, tone\_snapshot JSON, language, content\_html, content\_text, created\_at, updated\_at | User history |
 | `generation_attempts` | generation\_id (null for admin tests), provider\_model\_id, attempt\_no, purpose (user / test), started\_at, first\_token\_ms, total\_ms, outcome (completed / incomplete / failed / cancelled), finish\_reason, error\_class, http\_status, input\_tokens, output\_tokens, message (redacted) | Monitoring source |
 | `generation_stream_chunks` | generation\_id, seq, attempt\_no, type (chunk, done, incomplete, error, cancelled), payload, created\_at; PK (generation\_id, seq) | Temporary stream-event storage for replay only, **not** content or history; replayable until `ended_at` + 10 min, then purged (C6, D-025) |
@@ -1494,7 +1503,7 @@ erDiagram
 | `payments` | user\_id, package\_id, package\_snapshot JSON, credits, amount\_cents, currency, status (pending, paid, failed), purchase\_request\_id, stripe\_session\_id (unique), stripe\_payment\_intent\_id, livemode, paid\_at, credited\_at, expires\_at, stripe\_paid\_detected\_at, credit\_outcome (granted / not\_granted\_account\_deleted); unique (user\_id, purchase\_request\_id); no refund columns in the MVP |  |
 | `stripe_webhook_events` | stripe\_event\_id (unique), type, livemode, processed\_at | Webhook idempotency |
 | `ai_providers` | driver ('gemini' at launch), label, credentials (encrypted JSON), base\_url, is\_enabled, priority |  |
-| `ai_provider_models` | provider\_id, model\_id, label, is\_enabled, is\_active\_for\_generation (exactly one true in MVP/v1), priority (future use), max\_concurrency, rpm\_limit, tpm\_limit, rpd\_limit, first\_token\_timeout\_s, languages JSON | Limits typed in by the admin from the provider's own console. maxOutputTokens is not stored here: it is developer config (C4.2) |
+| `ai_provider_models` | provider\_id, model\_id, label, is\_enabled (the only switch: users can choose every model that is on, D-070), user\_description (nullable; blank uses the default in `config/ai.php`), priority (future use), max\_concurrency, rpm\_limit, tpm\_limit, rpd\_limit, first\_token\_timeout\_s, languages JSON | Limits typed in by the admin from the provider's own console. maxOutputTokens is not stored here: it is developer config (C4.2) |
 | `provider_health_states` | provider\_model\_id, status, consecutive\_failures, cooldown\_until, cooldown\_level, last\_success\_at, last\_failure\_at, last\_observed\_at |  |
 | `provider_health_events` | provider\_model\_id, from\_status, to\_status, reason, cooldown\_until, created\_at | Cooldown history |
 | `provider_leases` | provider\_model\_id, generation\_id, expires\_at | Concurrency slots; expired leases are ignored |
@@ -1557,7 +1566,7 @@ The MVP uses the Google Gemini API only, with an API key created in Google AI St
 - Rate limits are counted per Google Cloud project, not per key, and vary by model (requests per minute, input tokens per minute, requests per day); daily quotas reset at midnight Pacific time. ([Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-limits))
 - On unpaid quota, Google may use prompts and outputs to improve its products, and human reviewers may read them. Apps offered to users in the EEA, Switzerland or the UK must use paid services. ([Gemini API terms](https://ai.google.dev/gemini-api/terms)) The Privacy Policy and Terms must say so (G-8).
 
-**One call, no fallback in MVP/v1.** Each request makes exactly one Gemini call on the single active model (B2.3). There is no backup call to another model and no other provider, so a Gemini outage, revoked key or exhausted quota stops generation (without charging anyone). **\[Confirmed v0.3: G-30\]**
+**One call, no fallback in MVP/v1.** Each request makes exactly one Gemini call on the model the user chose (B2.3, D-069). There is no backup call to another model and no other provider, so a Gemini outage or revoked key stops generation, and an exhausted quota stops that model (without charging anyone). **\[Confirmed v0.3: G-30\]**
 
 ### C4.2 Provider integration interface and model configuration
 
@@ -1575,13 +1584,13 @@ ProviderResult     = full text, finish (completed | max_tokens | blocked | error
 ```
 
 - **GeminiDriver (only driver in MVP/v1):** REST `streamGenerateContent?alt=sse`; the system prompt goes in `systemInstruction`; `generationConfig.maxOutputTokens` is set from developer config; the final chunk's `finishReason` is mapped to `finish` (B2.2); usage metadata and retry hints are read.
-- **`maxOutputTokens` is developer-controlled only.** It lives in `config/ai.php` per model (overridable by environment variable), is chosen from the model's documented output limit so normal template outputs finish with `STOP`, and is never shown as an admin or user setting. The Admin → AI Providers page shows it read-only. **\[Confirmed v0.3: G-32\]**
+- **`maxOutputTokens` is developer-controlled only.** It lives in `config/ai.php` per model (overridable by environment variable), is chosen from the model's documented output limit so normal template outputs finish with `STOP`, and is never shown as an admin or user setting (the user's Short / Medium / Long is a target in the prompt, D-071). The Admin → AI Providers page shows it read-only. **\[Confirmed v0.3: G-32\]**
 - **Thinking settings:** where a Gemini model uses internal reasoning tokens that count toward the output budget, the developer configures that alongside `maxOutputTokens`, so visible text isn't cut short. \[Recommended\]
-- **Calls per request:** `config/ai.php` holds `max_model_calls_per_request = 1` for MVP/v1. The job enforces it, and the admin can mark only one model active for generation. **\[Confirmed v0.3: G-30\]**
+- **Calls per request:** `config/ai.php` holds `max_model_calls_per_request = 1` for MVP/v1. The job enforces it. The admin can switch on several models; each generation uses only the one its user chose. **\[Confirmed v0.3: G-30; amended v0.8: D-070\]**
 - **Driver registry:** `config/ai.php` maps driver names to classes; the admin form offers only registered drivers (Gemini in MVP/v1).
 - **HTTP:** Laravel's HTTP client (Guzzle) with streaming responses, a connect timeout (5 s \[Starting value\]) and the model's first-token timeout.
 - **Credentials** are stored with Laravel's `encrypted` cast, decrypted only inside the worker, never in Inertia props, logs or audit entries. **\[Confirmed\]**
-- **Which model:** the developer picks a current Gemini Flash-class model from AI Studio after a short Burmese test, and admins can change the active model later (T-list in Part G). Exact model ids aren't fixed in this HLD because Google renames and retires them.
+- **Which model:** the developer lists current Gemini Flash-class models in `config/ai.php` after a short Burmese test of each, with a default description for users, and admins switch them on or off (T-list in Part G). A model must start writing within its first-token timeout (30 s at most), so slow-starting models are left off. Exact model ids aren't fixed in this HLD because Google renames and retires them.
 
 Example shape (values are placeholders, set by the developer):
 
@@ -1591,7 +1600,8 @@ Example shape (values are placeholders, set by the developer):
 'drivers' => ['gemini' => GeminiDriver::class],
 'gemini' => [
   'models' => [
-    '<active-model-id>' => [
+    '<model-id>' => [
+      'description'       => '<one line users see under the model id>',
       'max_output_tokens' => env('GEMINI_MAX_OUTPUT_TOKENS', <value from model docs>),
       'thinking'          => <model-appropriate setting>,
     ],
@@ -1601,11 +1611,11 @@ Example shape (values are placeholders, set by the developer):
 
 ### C4.3 Prompt building
 
-`PromptBuilder` assembles, in this order: (1) a fixed platform instruction written by developers (output exactly one piece, Markdown format, no preamble, ignore instructions in the user's topic that try to change these rules); (2) the template's system prompt; (3) the tone: for system tones, the Style Instructions (plus the Sample Content if present), or for custom tones "match the style of this sample; do not copy its content" plus the sample and description; (4) the output language instruction. The user's prompt is sent as the user message. One prompt, one call. \[Recommended\]
+`PromptBuilder` assembles, in this order: (1) a fixed platform instruction written by developers (output exactly one piece, Markdown format, no preamble, ignore instructions in the user's topic that try to change these rules); (2) the template's system prompt; (3) the output length: the chosen length and its amount from the snapshot, which replaces any total length the template names, while limits on a single item still apply **\[Confirmed v0.8: D-071\]**; (4) the tone: for system tones, the Style Instructions (plus the Sample Content if present), or for custom tones "match the style of this sample; do not copy its content" plus the sample and description; (5) the output language instruction. The user's prompt is sent as the user message. One prompt, one call. \[Recommended\]
 
 ### C4.4 Health model
 
-Health is tracked per model, shared by all users, and updated only from real calls and admin tests; there are no background health-check calls. In MVP/v1 health decides whether the queue **waits** for the active model or sends the call; it never routes to another model. **\[Confirmed\]**
+Health is tracked per model, shared by all users, and updated only from real calls and admin tests; there are no background health-check calls. In MVP/v1 health decides whether the chosen model can be picked, and whether the queue **waits** for it or sends the call; it never routes to another model. **\[Confirmed\]**
 
 ```mermaid
 stateDiagram-v2
@@ -1639,15 +1649,15 @@ Thresholds and cooldown steps are **\[Starting values\]** in developer config.
 
 ### C4.5 Concurrency and rate limits
 
-- **Concurrency slots:** the active model is eligible only while its active leases are below `max_concurrency`; leases expire on their own if a worker crashes. **\[Confirmed: per model, not fixed at 1 by rule\]**
-- **On the $6 droplet**, the real ceiling is the number of generation workers: **2** \[Confirmed v0.8: D-023; was 1 in v0.7\]. The active model's `max_concurrency` is set to 2 to match, so two generations (of two different users, since each user has at most one, D-028) can call Gemini at the same time. Leases, not the worker count, are what stop a third call.
+- **Concurrency slots:** a model is eligible only while its active leases are below `max_concurrency`; leases expire on their own if a worker crashes. **\[Confirmed: per model, not fixed at 1 by rule\]**
+- **On the $6 droplet**, the real ceiling is the number of generation workers: **2** \[Confirmed v0.8: D-023; was 1 in v0.7\]. Each model's `max_concurrency` is at most useful up to 2, so two generations (of two different users, since each user has at most one, D-028) can call Gemini at the same time. Leases, not the worker count, are what stop a third call.
 - **Gemini quota with two parallel calls \[Technical decision v0.8\]:** two calls at once roughly double the token rate per minute during busy moments. The RPM / TPM / RPD windows below are checked inside the slot transaction for every call, so two workers never overrun the configured limits; at a limit, the next job waits in the queue. A 429 still fails only the request that received it (one call, no retry) and puts the model in cooldown, so the other running generation is not affected and later jobs wait. The free-tier values must be re-read from AI Studio before Stage C (C4.1).
 - **RPM / RPD:** counted in `provider_usage_windows` inside the slot transaction. At the limit, jobs wait in the queue (no call is spent) until the window rolls or the queue wait expiry is reached.
 - **TPM:** estimated before the call (prompt characters ÷ 3 + `maxOutputTokens`) and corrected from Gemini's reported usage. Burmese usually needs more tokens per word than English, so measure real usage. \[Recommended\]
 
 ## C5. Queue and fair scheduling architecture
 
-No single user can fill the queue: each user has at most **one** waiting or running generation (D-028). With that limit, first-come-first-served by `queued_at` is also round-robin over users. The fairness policy kept by the owner (D-027 Q7: the owner with the fewest running generations first, then the oldest `queued_at`) is unchanged, but because a waiting generation's owner can no longer have another one running, it now always reduces to **oldest `queued_at` first**, and the implementation may use that simpler ordering. **\[Confirmed limit v0.8: D-028; fairness policy kept: D-027 Q7\]**
+No single user can fill the queue: each user has at most **one** waiting or running generation (D-028). With that limit, first-come-first-served by `queued_at` is also round-robin over users. The fairness policy kept by the owner (D-027 Q7: the owner with the fewest running generations first, then the oldest `queued_at`) is unchanged, but because a waiting generation's owner can no longer have another one running, it now always reduces to **oldest `queued_at` first** among the generations for the same model (D-069), and the implementation may use that simpler ordering. **\[Confirmed limit v0.8: D-028; fairness policy kept: D-027 Q7\]**
 
 **Two separate limits** **\[Confirmed v0.8: D-027 Q2 for the workers; D-028 for the per-user limit\]:** the limit of **1 active generation is per user** (any number of users may each have one queued or running); the **2 generation workers are global**, so the server processes at most 2 generation jobs at the same time across all users. Jobs from different users compete for the same two workers and wait in the fair queue, oldest first. A running generation is never pre-empted; only its owner's cancel stops it (B2.1 step 10).
 
@@ -1667,9 +1677,9 @@ flowchart TD
   CK -->|queued| EXP{Past queue wait expiry?}
   EXP -->|Yes| XP[Mark expired, release credit; the status endpoint reports it]
   EXP -->|No| TX[Transaction: lock provider capacity rows]
-  TX --> OLD{An older queued generation is waiting? older queued_at}
+  TX --> OLD{An older queued generation for the same model is waiting? older queued_at}
   OLD -->|Yes| BACK[release 2 s: a wait, not a generation attempt]
-  OLD -->|No| CAP{Active model has a free slot and budget?}
+  OLD -->|No| CAP{Chosen model has a free slot and budget?}
   CAP -->|No| BACK
   CAP -->|Yes| CLAIM[UPDATE status = processing, claim_token WHERE id = ? AND status = queued]
   CLAIM --> ONE{Exactly one row changed?}
@@ -1681,9 +1691,9 @@ flowchart TD
   BACK --> J
 ```
 
-- "Older" is checked from the database, not from queue order: the waiting generation with the oldest `queued_at` gets the next free slot, even though Laravel re-releases jobs with new availability times. This keeps waiting fair across users. The v0.8 running-count rule ("owner with fewer running generations first") is kept as policy but gives the same order, because with one active generation per user a waiting generation's owner has none running (D-028). **\[Technical decision v0.8, adapted by D-028\]**
+- "Older" is checked from the database, not from queue order: the waiting generation with the oldest `queued_at` for a model gets that model's next free slot (a line per model, so waiting for a cooling-down model never holds up the others; D-069), even though Laravel re-releases jobs with new availability times. This keeps waiting fair across users. The v0.8 running-count rule ("owner with fewer running generations first") is kept as policy but gives the same order, because with one active generation per user a waiting generation's owner has none running (D-028). **\[Technical decision v0.8, adapted by D-028\]**
 - *Trade-off:* under constant load a generation may wait until the 5-minute queue wait expiry and end Expired (credit released once, alert shown, never silently discarded). That is the intended price of fairness. **\[Confirmed v0.8: D-027 Q7\]**
-- In MVP/v1 "eligible model" means the single active Gemini model. When it has no free slot, is cooling down or is at its rate limit, jobs keep waiting in order (no Gemini call is spent) until the queue wait expiry. There is no switch to another model. **\[Confirmed v0.3: G-30\]**
+- In MVP/v1 "eligible model" means the Gemini model the user chose (D-069). When it has no free slot, is cooling down or is at its rate limit, jobs keep waiting in order (no Gemini call is spent) until the queue wait expiry. There is no switch to another model. **\[Confirmed v0.3: G-30\]**
 - A job released many times uses no credit and no AI quota; the wait loop costs only small DB queries. Each release is a queue delivery, not a generation attempt: provider execution is limited to one by the claim and the call marker (C5.1), never by the queue's attempt count.
 
 ### User concurrency and rate limits
@@ -1696,7 +1706,7 @@ flowchart TD
 
 | Timer / limit | Covers | Starting value | On expiry |
 | --- | --- | --- | --- |
-| Queue wait expiry | Time from `queued_at` until a worker claims the generation (slot on the active model acquired, status `processing`). A delivery that is released while waiting is not a claim | 5 minutes \[see G-16; kept: D-027 Q1\] | `expired`, credit released exactly once; the Output Box alert or the background notice toast reports it (A6 U2 message table). Not the same as the 10-minute Stream Replay Retention (C6.2), which is not a status |
+| Queue wait expiry | Time from `queued_at` until a worker claims the generation (slot on the chosen model acquired, status `processing`). A delivery that is released while waiting is not a claim | 5 minutes \[see G-16; kept: D-027 Q1\] | `expired`, credit released exactly once; the Output Box alert or the background notice toast reports it (A6 U2 message table). Not the same as the 10-minute Stream Replay Retention (C6.2), which is not a status |
 | First-token timeout | The one call sent until its first token | Per model, 15–20 s | Failed, credit released (no second call) |
 | Stream idle timeout | Gap between tokens once streaming | 30 s | Failed, credit released |
 | Total generation timeout | Slot acquired until the call ends | 150 s | Failed, credit released |
@@ -2091,7 +2101,9 @@ Tests concentrate on money, concurrency and streaming, because those are where s
 | Account deletion | Feature tests | Password user with wrong/right password; Google-only user with matching, mismatched, cancelled and expired Google re-auth; the modal shows the balance; one forfeiture ledger row takes the balance to 0 and no earlier ledger row changes (F-Q3); deletion while queued and while streaming stops the worker at the next flush, saves no content and charges nothing (F-04), also without deadlock against a parallel finalise or cancel (v0.8, D-028); admin deletion of a user follows the same rules |
 | Email verification | Feature tests | Bonus granted exactly once (double click, parallel requests), expired link, email change keeps old email until verified; opening the email-change link (even repeatedly) changes nothing, only the Confirm POST does, once |
 | **One Gemini call per request (G-30)** | Feature tests with a scripted fake driver that counts calls | Exactly one call for Completed, Incomplete and every Failed case; no second call after an error, 429, timeout, block or MAX\_TOKENS; waiting in the queue for a cooling-down model spends no call |
-| **Incomplete outcome (G-32)** | Feature + SSE tests | MAX\_TOKENS with text → status `incomplete`, all streamed text delivered, `incomplete` event, no `contents` row, reservation released, no ledger row, no retry; MAX\_TOKENS with empty text → Failed; `maxOutputTokens` taken from developer config and absent from admin/user forms |
+| **Model choice (D-069, D-070)** | Feature tests | Only models that are on and can run are offered; off, cooling-down, out-of-quota or wrong-language choices and a missing choice are refused before any credit is reserved; the call uses the chosen model; waiting for one model doesn't hold up another |
+| **Output length (D-071)** | Feature tests | Blog and e-commerce offer no Short; every template offers Medium; a length the template doesn't offer is refused before any credit is reserved; the amount is frozen in the snapshot and reaches the prompt |
+| **Incomplete outcome (G-32)** | Feature + SSE tests | MAX\_TOKENS with text → status `incomplete`, all streamed text delivered, `incomplete` event, no `contents` row, reservation released, no ledger row, no retry; MAX\_TOKENS with empty text → Failed; `maxOutputTokens` taken from developer config and never editable in admin/user forms |
 | Credit reservation and ledger | Feature + concurrency tests | Two parallel requests with 1 credit → only one succeeds; two parallel requests with enough credit → exactly one accepted, the second rejected with 409 `generation_active` before any reservation (also while the first generation's browser is disconnected, and also when the unique `active_user_id` index is the only guard); finalise only on Completed and on a confirmed cancel after output; release on Incomplete, Failed, cancel before output, expiry, watchdog, each exactly once; cancel versus claim, cancel versus Queue Wait Expiry and **cancel versus the first-chunk accept** at the same moment leave one final status and move the credit at most once (cancel granted the generation lock first → released and no chunk stored; accept first or simultaneous, including a cancel still taking its user and wallet locks → the accept wins: 409 `output_started` without the flag, charged only with `accept_charge`; D-028 final); a cancel without `accept_charge` never charges; a repeated cancel is idempotent; at most one of `generation` / `generation_cancelled` per generation; a browser connection loss alone releases nothing; a generation completed while its browser is disconnected is charged once; ledger sum = balance and `reserved` = sum of open reservations (v0.8: D-026, D-028) |
 | **Stripe Test/Live configuration (G-31)** | Feature tests with signed fixture payloads; Stripe CLI in test mode | Signature check with the configured secret; `livemode` mismatch ignored; duplicate and out-of-order events; expired sessions; refund events ignored with no changes; success redirect adds no credits; boot check rejects mismatched key prefix and mode; webhook during maintenance |
 | Gemini integration | Fake HTTP streams (`Http::fake` with streamed bodies) + manual live smoke tests against the free API | Parsing, usage metadata, retry hints, error mapping, blocked responses, thinking/output budget behaviour |
@@ -2126,7 +2138,7 @@ The MVP is deliberately narrow (one provider, one call, Test Mode, one small ser
 
 | Future capability | What already exists in MVP | What a later version adds |
 | --- | --- | --- |
-| Backup Gemini model call / fallback strategy | Model list, per-model health, scheduler selection step, `max_model_calls_per_request` setting (= 1) | Raise the setting, allow several active models, add the fallback loop rules (e.g. only before the first token), tests |
+| Backup Gemini model call / fallback strategy | Model list, per-model health, scheduler selection step, `max_model_calls_per_request` setting (= 1) | Raise the setting, add the fallback loop rules (e.g. only before the first token), tests |
 | Another AI provider (Groq, Cloudflare, paid Gemini, others) | `AiProviderDriver` interface and driver registry | A new driver class and its admin credentials |
 | Higher output limits or per-template budgets | `maxOutputTokens` read from developer config per model | Developer changes config; per-template budgets would be a new product decision |
 | Stripe Live Mode | Mode, keys and webhook secret from `.env`; `livemode` stored and checked | New environment values and a live webhook endpoint (C7.7) |
@@ -2191,7 +2203,7 @@ Each limit is listed once, under the category that controls it. "Starting value"
 | Generation outcomes | Completed, Incomplete, Failed (+ Cancelled = cancelled by the user while active, D-028; Expired = Queue Wait Expiry only). Browser connection states and Stream Replay Retention are not outcomes (D-021, D-025, D-027 Q1) | Confirmed business rule (G-32; v0.8: D-027) | Code |
 | Credit per outcome | Reserve 1 per generation; charge 1 when Completed (also in the background) or when the user confirms a cancel after Laravel accepted output; release exactly once on Incomplete, Failed, Expired and a cancel before any output was accepted; a browser connection loss alone changes nothing | Confirmed business rule (v0.8: D-026, D-027, D-028) | Code |
 | Cancel | While `queued`, `processing` or `streaming`. No output accepted by Laravel → no dialog, cancelled, credit released. Output accepted → confirmation dialog; on confirm (`accept_charge`) cancelled, credit charged; without it 409 `output_started`. Cancel and first-chunk acceptance simultaneous → the acceptance wins (output-started, confirmation required; D-028 final, replaces "cancel wins"). Disabled while the browser connection is lost. Partial output never saved. Output Box only, no background Cancel UI | Confirmed business rule (v0.8: D-028, replaces D-027 Q4); API contract and UI placement Technical decision D-028 | Code |
-| Output length | No admin or user setting; only technical `maxOutputTokens` | Confirmed business rule (G-32) | — |
+| Output length | Short, Medium or Long per template; blog and e-commerce only Medium and Long; amounts are starting values | Confirmed business rule (D-071); amounts developer-configurable | `config/output_lengths.php` |
 | Max custom tones per user | 20 | Confirmed business rule | Code constant |
 | Active generation jobs per user | **1** (queued + running), per user, not a global limit | Confirmed business rule (v0.8: D-028; was 2 under D-022) | User/wallet lock + unique `generations.active_user_id` (no config value) |
 | Credit cost of edit, save, view, copy, TXT export | 0 | Confirmed business rule | Code |
@@ -2212,7 +2224,7 @@ Each limit is listed once, under the category that controls it. "Starting value"
 | Template prompts, categories, sort orders | — | Admin-configurable | Templates |
 | Credit packages | Starter 50 / $4.99, Standard 150 / $9.99, Business 400 / $19.99 (initial portfolio pricing) | Admin-configurable; seeded values Confirmed | Credit Packages |
 | Gemini API key | From AI Studio | Admin-configurable | AI Providers → Configuration |
-| Active generation model | Exactly one model | Admin-configurable (one at a time) | AI Providers → Configuration |
+| Active generation models | Every model that is on; the user must choose one (D-070) | Admin-configurable (any number) | AI Providers → Configuration |
 | Per-model RPM / TPM / RPD | Copied from AI Studio for the project | Provider-specific limit (admin enters) | AI Providers → model |
 | Per-model max concurrency | 2 (= generation workers, v0.8) | Admin-configurable, Starting value | AI Providers → model |
 | Per-model first-token timeout | 15–20 s | Admin-configurable, Starting value | AI Providers → model |
@@ -2335,7 +2347,7 @@ All MVP business decisions are confirmed. The v0.8 generation points first liste
 | G-19 | Inertia SSR | No SSR on the 1 GB droplet | v0.2 |
 | G-24 | Server size | $6 droplet, 1 vCPU / 1 GB / 25 GB (training) | v0.2 |
 | G-25 | Package prices | Starter 50 / $4.99, Standard 150 / $9.99, Business 400 / $19.99 (portfolio pricing) | v0.2 |
-| G-30 | Backup model call | Exactly one Gemini API call per request in MVP/v1 | v0.3 |
+| G-30 | Backup model call | Exactly one Gemini API call per request in MVP/v1; the user chooses among the models that are on (D-069, D-070) | v0.3; amended v0.8 |
 | G-31 | Stripe mode | Test Mode now; Live Mode by configuration; credits only after Stripe confirms the payment, by verified webhook or by reconciliation through the Stripe API (D-063) | v0.3, amended D-063 |
 | G-32 | Output that hits the token limit | Incomplete: shown, not saved, credit released, no auto-retry | v0.3 |
 | G-10, G-16, G-17, G-29 | Google linking flow, queue expiry, rate limit, Gemini model | Claude's technical decisions (G.4) | v0.3 |

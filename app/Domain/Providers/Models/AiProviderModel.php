@@ -23,7 +23,7 @@ class AiProviderModel extends Model
     use HasFactory;
 
     protected $fillable = [
-        'model_id', 'label', 'is_enabled', 'is_active_for_generation', 'priority', 'max_concurrency',
+        'model_id', 'label', 'is_enabled', 'user_description', 'priority', 'max_concurrency',
         'rpm_limit', 'tpm_limit', 'rpd_limit', 'first_token_timeout_s', 'languages',
     ];
 
@@ -34,7 +34,6 @@ class AiProviderModel extends Model
     {
         return [
             'is_enabled' => 'boolean',
-            'is_active_for_generation' => 'boolean',
             'priority' => 'integer',
             'max_concurrency' => 'integer',
             'rpm_limit' => 'integer',

@@ -2,6 +2,8 @@
 
 namespace App\Dev\Mock;
 
+use App\Domain\Generation\OutputLengths;
+
 /**
  * Mock catalog: categories, templates, system tones and custom tones
  * (shapes: resources/js/types/catalog.ts). Preview-only.
@@ -55,6 +57,21 @@ final class MockCatalog
     }
 
     /**
+     * Templates for the generate forms: with the output lengths each one offers (D-071).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function generateTemplates(): array
+    {
+        $slugs = array_column(self::categories(), 'slug', 'id');
+
+        return array_map(fn (array $template): array => [
+            ...$template,
+            'lengths' => OutputLengths::options($template['slug'], $slugs[$template['category_id']]),
+        ], self::templates());
+    }
+
+    /**
      * Templates as users see them: active only, no system prompt (TemplateSummary[]).
      *
      * @return list<array<string, mixed>>
@@ -89,20 +106,20 @@ final class MockCatalog
          */
         $templates = [
             [1, 1, 'Facebook Post', 'MessageSquare', 'An engaging post with a hook, body and call to action, sized for the feed.', true, 1],
-            [2, 1, 'Instagram Caption', 'Image', 'A short caption with line breaks and relevant hashtags.', true, 2],
-            [3, 1, 'TikTok Video Script', 'Video', 'A 30–60 second script with a strong opening hook and scene cues.', true, 3],
+            [2, 1, 'Instagram Caption', 'Image', 'A caption with line breaks and relevant hashtags.', true, 2],
+            [3, 1, 'TikTok Video Script', 'Video', 'A video script with a strong opening hook and scene cues.', true, 3],
             [4, 1, 'LinkedIn Post', 'Briefcase', 'A professional post that shares an insight and invites discussion.', true, 4],
             [5, 1, 'Hashtag Generator', 'Hash', 'A focused set of hashtags grouped by reach and relevance.', true, 13],
             [6, 2, 'Blog Article Writer', 'Newspaper', 'A structured, SEO-friendly article with headings and a clear takeaway.', true, 5],
             [7, 2, 'Blog Outline', 'ListTree', 'A section-by-section outline you can expand into a full article.', true, 6],
-            [8, 2, 'SEO Meta Description', 'Search', 'A 150-character meta description that earns the click.', true, 14],
+            [8, 2, 'SEO Meta Description', 'Search', 'A meta description that earns the click.', true, 14],
             [9, 3, 'Product Description', 'ShoppingBag', 'Benefit-led copy for a product page, with key features and specs.', true, 7],
-            [10, 3, 'Product Title Ideas', 'Tag', 'Ten clear, searchable product title options.', true, 8],
+            [10, 3, 'Product Title Ideas', 'Tag', 'Clear, searchable product title options.', true, 8],
             [11, 4, 'Promotional Email', 'Mail', 'Subject line, preview text and body for a sale or launch email.', true, 9],
             [12, 4, 'Newsletter Intro', 'Inbox', 'A warm opening paragraph for your weekly or monthly newsletter.', true, 10],
             [13, 4, 'Welcome Email', 'MailOpen', 'A warm onboarding email for new customers or subscribers.', true, 15],
             [14, 5, 'Facebook Ad Copy', 'Target', 'Primary text, headline and description for a Meta ad.', true, 11],
-            [15, 5, 'Google Ads Headlines', 'Megaphone', 'Fifteen short headlines within Google Ads character limits.', true, 12],
+            [15, 5, 'Google Ads Headlines', 'Megaphone', 'Headlines within Google Ads character limits.', true, 12],
             [16, 6, 'Business Proposal Intro', 'Presentation', 'A persuasive opening section for a business proposal.', true, 16],
             [17, 6, 'Company Announcement', 'Building2', 'A clear internal or public announcement with key details.', true, 17],
             [18, 6, 'Press Release', 'FileText', 'A news-style release with headline, dateline and boilerplate.', true, 18],

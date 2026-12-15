@@ -66,6 +66,8 @@ describe('generation transport', () => {
         tone_type: 'system',
         tone_id: 1,
         language: 'en',
+        model_id: 1,
+        output_length: 'medium',
         client_request_id: 'r',
     } as const;
 

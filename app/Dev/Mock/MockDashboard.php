@@ -31,12 +31,13 @@ final class MockDashboard
                 'stats' => $stats,
                 'recentContent' => $hasHistory ? array_slice(MockContent::items(), 0, 5) : [],
                 'quickGenerate' => [
-                    'templates' => MockCatalog::templates(),
+                    'templates' => MockCatalog::generateTemplates(),
                     'systemTones' => MockCatalog::systemTones(),
                     'customTones' => array_map(
                         fn (array $tone): array => ['id' => $tone['id'], 'name' => $tone['name']],
                         MockCatalog::customTones(),
                     ),
+                    'models' => MockProviders::userChoices(),
                     'generationCost' => 1,
                     'promptMaxLength' => 2000,
                 ],

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Daily check that every wallet balance equals the sum of its ledger rows and every `reserved`
  * equals the sum of its open reservations (HLD C3). Grouped queries, no rows loaded per user
- * (D-038). A mismatch is logged as critical; the error_logs table and alerts come in phases 10-11.
+ * (D-038). A mismatch is logged as critical; the admins get an email (C7.5).
  */
 #[Signature('app:check-credit-consistency')]
 #[Description('Verify that every wallet balance matches its credit ledger (HLD C3)')]

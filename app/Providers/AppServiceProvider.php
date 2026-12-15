@@ -8,11 +8,15 @@ use App\Domain\Billing\StripeConfig;
 use App\Domain\Identity\Listeners\LinkPendingGoogleAccount;
 use App\Domain\Identity\Listeners\RecordLoginEvents;
 use App\Domain\Identity\Listeners\TrackSuperAdminTwoFactor;
+use App\Domain\Support\AlertNotifier;
+use App\Domain\Support\ErrorReporter;
+use App\Domain\Support\Events\CriticalErrorRecorded;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Per request and per queued job, so a long-running worker never keeps old settings.
         $this->app->scoped(SettingsRepository::class);
+        // One instance: it must notice what is logged while it records something itself.
+        $this->app->singleton(ErrorReporter::class);
     }
 
     /**
@@ -118,5 +124,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, LinkPendingGoogleAccount::class);
         // The sender from Settings → Email (D-037).
         Event::listen(MessageSending::class, ApplyConfiguredMailSender::class);
+        // Warning+ goes to error_logs; critical records email the admins (HLD C7.5).
+        Event::listen(MessageLogged::class, ErrorReporter::class);
+        Event::listen(CriticalErrorRecorded::class, AlertNotifier::class);
     }
 }

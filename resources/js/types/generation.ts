@@ -1,4 +1,4 @@
-import type { OutputLanguage, ToneType } from './catalog';
+import type { OutputLanguage, OutputLength, ToneType } from './catalog';
 
 /**
  * Generation and content contracts (HLD B2, C2: generations, contents; C6 stream events).
@@ -74,6 +74,7 @@ export type GenerationNotice = {
     status: Exclude<FinalGenerationStatus, 'cancelled'>;
     ended_at: string;
     content_id: string | null;
+    failure_message: string | null;
 };
 
 /** Shared prop on every page for a logged-in user (HLD C6.3). */
@@ -102,6 +103,8 @@ export type GenerationStatusInfo = {
     replay_available: boolean;
     content_id: string | null;
     failure_code: GenerationFailureCode | null;
+    /** The reason in words, or null when the generation didn't fail. */
+    failure_message: string | null;
 };
 
 /** Request body for POST /generations (HLD B2.1). */
@@ -111,6 +114,8 @@ export type GenerationRequest = {
     tone_type: ToneType;
     tone_id: number;
     language: OutputLanguage;
+    model_id: number;
+    output_length: OutputLength;
     client_request_id: string;
 };
 
@@ -128,8 +133,16 @@ export type GenerationStreamEvent =
     | { type: 'cancelled'; seq: number; credit: GenerationCancelCredit };
 
 export type GenerationFailureCode =
-    | 'provider_error'
+    | 'provider_busy'
+    | 'rate_limited'
+    | 'daily_quota'
     | 'timeout'
+    | 'unreachable'
+    | 'provider_error'
+    | 'model_unavailable'
+    | 'request_rejected'
+    | 'too_large'
+    | 'stopped'
     | 'blocked'
     | 'empty_output'
     | 'malformed'

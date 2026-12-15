@@ -11,19 +11,24 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useAdminProviderActions } from '@/composables/actions/adminProviders';
 import { useEditPanel } from '@/composables/useEditPanel';
-import { seconds, shortId } from '@/lib/adminOps';
+import { notSetUp, seconds, shortId } from '@/lib/adminOps';
 import { detailDate } from '@/lib/contentHistory';
 import { ERROR_TOAST_DURATION_MS } from '@/lib/flashToast';
-import type { AdminProvidersPageProps, AiModel } from '@/types';
+import type { AdminProvidersPageProps, AiModel, AvailableModel } from '@/types';
 
 /**
- * AI Providers → Configuration (HLD A7, C4): providers, models, the one active
- * generation model, Test Connection and recent attempts (metadata only).
+ * AI Providers → Configuration (HLD A7, C4): providers, models (every active one
+ * can be chosen by users, D-070), Test Connection and recent attempts (metadata only).
  */
 const props = defineProps<
     Pick<
         AdminProvidersPageProps,
-        'providers' | 'models' | 'health' | 'attempts' | 'limits'
+        | 'providers'
+        | 'models'
+        | 'availableModels'
+        | 'health'
+        | 'attempts'
+        | 'limits'
     > & { local: boolean }
 >();
 
@@ -55,11 +60,31 @@ async function editProvider(row: Provider | null): Promise<void> {
         await providerPanel.open(row);
     }
 }
-async function editModel(row: AiModel | null): Promise<void> {
+async function editModel(row: AiModel): Promise<void> {
     await providerPanel.close();
 
     if (!providerPanel.target.value) {
         await modelPanel.open(row);
+    }
+}
+
+// A model from config/ai.php gets its row when its limits are saved.
+const settingUp = ref<AvailableModel | null>(null);
+const available = computed(() => notSetUp(props.availableModels, models.value));
+
+async function setUpModel(model: AvailableModel): Promise<void> {
+    await providerPanel.close();
+
+    if (providerPanel.target.value) {
+        return;
+    }
+
+    const before = modelPanel.target.value;
+    await modelPanel.open(null);
+
+    // Unchanged when the admin chose to keep editing the open one.
+    if (modelPanel.target.value !== before) {
+        settingUp.value = model;
     }
 }
 
@@ -107,15 +132,6 @@ async function enable(
     }
 }
 
-async function activate(id: number): Promise<void> {
-    if (report(await actions.setActiveModel(id))) {
-        models.value = models.value.map((model) => ({
-            ...model,
-            is_active_for_generation: model.id === id,
-        }));
-    }
-}
-
 const testing = ref<number | null>(null);
 
 async function test(provider: Provider): Promise<void> {
@@ -137,14 +153,15 @@ async function test(provider: Provider): Promise<void> {
     );
 }
 
-const warning = computed(() => {
-    const active = models.value.find((m) => m.is_active_for_generation);
-    const provider = providers.value.find((p) => p.id === active?.provider_id);
-
-    return !active || !active.is_enabled || !provider?.is_enabled
-        ? 'The active generation model or its provider is disabled, so new generations cannot run.'
-        : null;
-});
+const warning = computed(() =>
+    models.value.some(
+        (model) =>
+            model.is_enabled &&
+            providers.value.find((p) => p.id === model.provider_id)?.is_enabled,
+    )
+        ? null
+        : 'No model is active, or its provider is disabled, so users cannot generate.',
+);
 
 const status = (model: AiModel) =>
     !model.is_enabled
@@ -301,20 +318,17 @@ const cell = 'px-3 py-2.5';
                     <div>
                         <h2 class="text-[15px] font-semibold">Models</h2>
                         <p class="text-xs text-muted-foreground">
-                            Exactly one model is the active generation model.
+                            Users can choose every active model. Models come
+                            from config/ai.php; set one up to add it.
                         </p>
                     </div>
-                    <Button variant="outline" @click="editModel(null)">
-                        <Plus class="size-4" />Add model
-                    </Button>
                 </div>
                 <div class="relative overflow-x-auto">
                     <table class="w-full min-w-4xl text-left text-[13px]">
                         <thead class="bg-muted/60">
                             <tr>
-                                <th :class="heading">Active</th>
                                 <th :class="heading">Model id</th>
-                                <th :class="heading">Enabled</th>
+                                <th :class="heading">Active</th>
                                 <th :class="[heading, 'text-right']">
                                     Max conc.
                                 </th>
@@ -336,15 +350,6 @@ const cell = 'px-3 py-2.5';
                         </thead>
                         <tbody class="divide-y divide-border">
                             <tr v-for="row in models" :key="row.id">
-                                <td :class="cell">
-                                    <input
-                                        type="radio"
-                                        name="active-model"
-                                        :checked="row.is_active_for_generation"
-                                        :aria-label="`Use ${row.model_id} for generation`"
-                                        @change="activate(row.id)"
-                                    />
-                                </td>
                                 <td
                                     :class="[
                                         cell,
@@ -356,7 +361,7 @@ const cell = 'px-3 py-2.5';
                                 <td :class="cell">
                                     <ActiveSwitch
                                         :model-value="row.is_enabled"
-                                        :label="`${row.model_id} enabled`"
+                                        :label="`${row.model_id} active`"
                                         @update:model-value="
                                             (value) =>
                                                 enable('model', row.id, value)
@@ -401,6 +406,35 @@ const cell = 'px-3 py-2.5';
                                         @click="editModel(row)"
                                     >
                                         <Pencil class="size-4" />
+                                    </Button>
+                                </td>
+                            </tr>
+                            <tr
+                                v-for="row in available"
+                                :key="row.model_id"
+                                class="text-muted-foreground"
+                            >
+                                <td
+                                    :class="[
+                                        cell,
+                                        'font-mono text-xs whitespace-nowrap',
+                                    ]"
+                                >
+                                    {{ row.model_id }}
+                                </td>
+                                <td :class="cell" colspan="7">Not set up</td>
+                                <td :class="[cell, 'text-right tabular-nums']">
+                                    {{ number(row.max_output_tokens) }}
+                                </td>
+                                <td :class="cell">—</td>
+                                <td :class="[cell, 'text-right']">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        :aria-label="`Set up ${row.model_id}`"
+                                        @click="setUpModel(row)"
+                                    >
+                                        Set up
                                     </Button>
                                 </td>
                             </tr>
@@ -491,8 +525,9 @@ const cell = 'px-3 py-2.5';
         />
         <ModelPanel
             v-if="modelPanel.target.value"
-            :key="`m${modelPanel.target.value.row?.id ?? 'new'}`"
+            :key="`m${modelPanel.target.value.row?.id ?? settingUp?.model_id}`"
             :editing="modelPanel.target.value.row"
+            :setting-up="settingUp"
             :models="models"
             :limits="limits"
             @close="modelPanel.close"

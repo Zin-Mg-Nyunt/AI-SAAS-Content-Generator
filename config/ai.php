@@ -26,10 +26,24 @@ return [
         // called: there is no default output budget. gemini-3.5-flash-lite: output limit 65,536
         // per Google's model page; 16,384 chosen by the owner. Thinking levels: minimal, low,
         // medium, high; minimal is the model default ("near-off", lowest latency).
+        // `description` is what users see under the model id until the admin writes another (D-071).
         'models' => [
             env('GEMINI_MODEL_ID', 'gemini-3.5-flash-lite') => [
+                'description' => 'Fast. Good for everyday content.',
                 'max_output_tokens' => 16384,
                 'thinking_level' => 'minimal',
+            ],
+            'gemini-3.8-flash' => [
+                'description' => 'Newest model. Thinks before it writes, so it starts slower.',
+                'max_output_tokens' => 16384,
+            ],
+            'gemini-3.6-flash' => [
+                'description' => 'Thinks before it writes, so it starts slower.',
+                'max_output_tokens' => 16384,
+            ],
+            'gemini-3.1-flash-lite' => [
+                'description' => 'Fast and light. Good for short, simple content.',
+                'max_output_tokens' => 16384,
             ],
         ],
 

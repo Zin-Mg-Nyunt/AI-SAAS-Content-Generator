@@ -44,6 +44,7 @@ final class MockAdminProviders
                 'last_test' => ['ok' => true, 'latency_ms' => 842, 'at' => $ago(86_400)],
             ], MockProviders::providers()),
             'models' => $models,
+            'availableModels' => [['model_id' => 'gemini-preview-not-set-up', 'default_description' => 'Fast. Good for everyday content.', 'max_output_tokens' => 8_192]],
             'health' => $health,
             'queue' => $idle ? ['active' => 0, 'length' => 0, 'oldest_wait_s' => null] : ['active' => 1, 'length' => 1, 'oldest_wait_s' => 4],
             'attempts' => $idle ? [] : self::attempts($ago),
@@ -85,7 +86,7 @@ final class MockAdminProviders
     private static function monitoring(Request $request, array $models, bool $idle): array
     {
         $range = array_key_exists((string) $request->query('range'), self::RANGES) ? (string) $request->query('range') : '24h';
-        $model = collect($models)->firstWhere('id', (int) $request->query('model')) ?? collect($models)->firstWhere('is_active_for_generation', true);
+        $model = collect($models)->firstWhere('id', (int) $request->query('model')) ?? collect($models)->firstWhere('is_enabled', true);
         [$unit, $count, $size] = self::RANGES[$range];
 
         if ($range === '30d' && $request->query('per') === 'week') {

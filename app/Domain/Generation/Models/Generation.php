@@ -7,6 +7,7 @@ use App\Domain\Catalog\Models\Template;
 use App\Domain\Content\Models\Content;
 use App\Domain\Generation\Enums\GenerationStatus;
 use App\Domain\Generation\Enums\ToneType;
+use App\Domain\Generation\GenerationEvents;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Database\Factories\GenerationFactory;
@@ -35,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonInterface|null $completed_at
  * @property string|null $model_id
  * @property string $language
+ * @property int|null $provider_model_id
  * @property int|null $template_id
  */
 #[UseFactory(GenerationFactory::class)]
@@ -44,7 +46,7 @@ class Generation extends Model
     use HasFactory, HasUlids;
 
     protected $fillable = [
-        'user_id', 'template_id', 'tone_type', 'tone_id', 'language', 'prompt', 'snapshot', 'status',
+        'user_id', 'template_id', 'tone_type', 'tone_id', 'language', 'provider_model_id', 'prompt', 'snapshot', 'status',
         'finish_reason', 'model_id', 'max_output_tokens', 'active_user_id', 'client_request_id',
         'queued_at', 'started_at', 'first_token_at', 'completed_at', 'ended_at',
         'outcome_acknowledged_at', 'heartbeat_at', 'failure_code', 'claim_token', 'claimed_at',
@@ -73,6 +75,14 @@ class Generation extends Model
             'claimed_at' => 'datetime',
             'provider_call_started_at' => 'datetime',
         ];
+    }
+
+    /** Why a Failed generation failed, in words for its user (D-072); null for any other status. */
+    public function failureMessage(): ?string
+    {
+        return $this->status === GenerationStatus::Failed
+            ? GenerationEvents::failureMessage((string) $this->getAttribute('failure_code'))
+            : null;
     }
 
     /**

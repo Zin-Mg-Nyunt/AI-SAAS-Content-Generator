@@ -225,7 +225,8 @@ test('an error inside the stream fails the call', function () {
 
     $result = (new GeminiDriver)->stream(prompt(), geminiConfig(), recordingSink());
 
-    expect($result->errorClass)->toBe(ErrorClass::Server)->and($result->errorCode)->toBe('error_in_stream');
+    expect($result->errorClass)->toBe(ErrorClass::Server)->and($result->errorCode)->toBe('error_in_stream')
+        ->and($result->providerMessage)->toBe('overloaded');
 });
 
 test('HTTP errors are classified', function (int $status, ErrorClass $class) {

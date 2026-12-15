@@ -10,9 +10,12 @@ use App\Domain\Catalog\Models\TemplateCategory;
 use App\Domain\Generation\Actions\StartGeneration;
 use App\Domain\Generation\Data\StartGenerationInput;
 use App\Domain\Generation\Enums\GenerationStatus;
+use App\Domain\Generation\Enums\OutputLength;
 use App\Domain\Generation\Enums\ToneType;
 use App\Domain\Generation\Jobs\ProcessGeneration;
 use App\Domain\Generation\Models\Generation;
+use App\Domain\Providers\Models\AiProvider;
+use App\Domain\Providers\Models\AiProviderModel;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -23,6 +26,9 @@ beforeEach(function () {
     $this->user = User::factory()->create();
     app(CreditLedger::class)->grant($this->user, 5);
     $this->template = Template::factory()->create(['system_prompt' => 'Secret template instructions.']);
+    $provider = AiProvider::factory()->create(['driver' => 'gemini', 'credentials' => ['api_key' => 'fake-key']]);
+    $this->model = AiProviderModel::factory()->for($provider, 'provider')->withLimits()->create();
+    config(['ai.gemini.models' => [$this->model->model_id => ['max_output_tokens' => 100]]]);
     $this->tone = SystemTone::factory()->create(['style_instructions' => 'Be clear.']);
 });
 
@@ -42,6 +48,8 @@ function startPayload(array $overrides = []): array
         'tone_type' => 'system',
         'tone_id' => test()->tone->id,
         'language' => 'en',
+        'model_id' => test()->model->id,
+        'output_length' => 'medium',
         'client_request_id' => (string) Str::uuid(),
     ], $overrides);
 }
@@ -228,6 +236,8 @@ test('a start that rolls back after the dispatch leaves no job on the database q
                 toneId: $this->tone->id,
                 language: 'en',
                 clientRequestId: (string) Str::uuid(),
+                modelId: $this->model->id,
+                outputLength: OutputLength::Medium,
             ));
 
             throw new RuntimeException('rollback');

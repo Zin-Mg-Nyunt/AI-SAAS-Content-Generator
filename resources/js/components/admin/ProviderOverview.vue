@@ -14,11 +14,7 @@ const props = defineProps<
 
 const rows = computed(() =>
     [...props.models]
-        .sort(
-            (a, b) =>
-                Number(b.is_active_for_generation) -
-                Number(a.is_active_for_generation),
-        )
+        .sort((a, b) => Number(b.is_enabled) - Number(a.is_enabled))
         .map((model) => {
             const health = props.health.find((h) => h.model_id === model.id);
             const quota =
@@ -36,7 +32,7 @@ const rows = computed(() =>
 );
 
 const of = (value: number, limit: number | null) =>
-    `${value.toLocaleString('en-US')} / ${limit?.toLocaleString('en-US') ?? 'no limit'}`;
+    `${value.toLocaleString('en-US')} / ${limit?.toLocaleString('en-US') ?? 'not set'}`;
 </script>
 
 <template>
@@ -58,9 +54,9 @@ const of = (value: number, limit: number | null) =>
                         </h2>
                         <p class="text-xs text-muted-foreground">
                             {{
-                                model.is_active_for_generation
-                                    ? 'Active generation model'
-                                    : 'Not used for generation'
+                                model.is_enabled
+                                    ? 'Active: users can choose it'
+                                    : 'Off: hidden from users'
                             }}
                         </p>
                     </div>

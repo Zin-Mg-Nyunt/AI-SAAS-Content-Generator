@@ -117,6 +117,7 @@ export type ModelFields = {
     model_id: string;
     label: string;
     is_enabled: boolean;
+    user_description: string;
     max_concurrency: string;
     rpm_limit: string;
     tpm_limit: string;
@@ -159,6 +160,16 @@ export function validateProvider(
     return errors;
 }
 
+/** Config models that have no row yet; one that was just saved drops out at once. */
+export function notSetUp<T extends { model_id: string }>(
+    available: T[],
+    models: { model_id: string }[],
+): T[] {
+    return available.filter(
+        (item) => !models.some((model) => model.model_id === item.model_id),
+    );
+}
+
 export function validateModel(
     fields: ModelFields,
     options: { takenIds: string[]; timeoutMin: number; timeoutMax: number },
@@ -176,10 +187,14 @@ export function validateModel(
         errors.max_concurrency = 'Enter a whole number above zero.';
     }
 
-    // A blank limit means no limit.
+    // Users can choose every model that is on, and one without limits could not run (D-070).
     for (const key of ['rpm_limit', 'tpm_limit', 'rpd_limit'] as const) {
-        if (fields[key].trim() !== '' && !positive(fields[key])) {
-            errors[key] = 'Enter a whole number, or leave blank.';
+        const blank = fields[key].trim() === '';
+
+        if (blank ? fields.is_enabled : !positive(fields[key])) {
+            errors[key] = blank
+                ? 'Needed while the model is active.'
+                : 'Enter a whole number above zero.';
         }
     }
 

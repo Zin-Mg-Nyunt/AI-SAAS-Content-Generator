@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Domain\Providers\Data\ProviderModelConfig;
 use App\Domain\Providers\Models\AiProvider;
-use App\Domain\Providers\Models\AiProviderModel;
 use App\Domain\Providers\ProviderHealthService;
 use App\Domain\Providers\ProviderRegistry;
 use Database\Seeders\AiProviderSeeder;
@@ -64,9 +63,7 @@ class SetupProvider extends Command
 
         DB::transaction(function () use ($provider, $model, $key, $limits): void {
             $provider->update(['is_enabled' => true, ...($key === '' ? [] : ['credentials' => ['api_key' => $key]])]);
-            // At most one model may be active (unique index), so the others go first.
-            AiProviderModel::query()->whereKeyNot($model->id)->update(['is_active_for_generation' => false]);
-            $model->update([...$limits, 'is_enabled' => true, 'is_active_for_generation' => true]);
+            $model->update([...$limits, 'is_enabled' => true]);
         });
         $health->enable($model);
 

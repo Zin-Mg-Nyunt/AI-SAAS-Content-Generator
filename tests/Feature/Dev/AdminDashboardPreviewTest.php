@@ -24,7 +24,6 @@ it('renders the dashboard for the admin with the last 30 days by default', funct
             ->has('usage.buckets', 30)
             ->has('stats.generations.completed')
             ->has('ops.health', 3)
-            ->where('ops.health.0.is_active_model', true)
             ->has('ops.messages', 5)
             ->where('ops.new_messages', 3)
             ->where('payments', fn ($payments) => count($payments) <= 10));

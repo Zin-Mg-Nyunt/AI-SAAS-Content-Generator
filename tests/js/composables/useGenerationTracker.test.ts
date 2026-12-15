@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'vue-sonner';
 import type {
     GenerationStatusResult,
     GenerationTransport,
@@ -7,6 +8,7 @@ import {
     BACKGROUND_HIDDEN_INTERVAL_MS,
     BACKGROUND_VISIBLE_INTERVAL_MS,
     createGenerationTracker,
+    showGenerationNotice,
 } from '@/composables/useGenerationTracker';
 import type { GenerationStatus } from '@/types';
 
@@ -20,6 +22,7 @@ function status(id: string, value: GenerationStatus): GenerationStatusResult {
             replay_available: true,
             content_id: value === 'completed' ? 'content-1' : null,
             failure_code: null,
+            failure_message: null,
         },
     };
 }
@@ -109,6 +112,7 @@ describe('generation tracker (HLD C6.3, C6.4)', () => {
             id: 'gen-1',
             status: 'completed',
             content_id: 'content-1',
+            failure_message: null,
         });
         expect(tracker.active.value).toBeNull();
 
@@ -180,6 +184,7 @@ describe('generation tracker (HLD C6.3, C6.4)', () => {
                     status: 'failed',
                     ended_at: 'x',
                     content_id: null,
+                    failure_message: null,
                 },
             ],
         });
@@ -211,6 +216,7 @@ describe('generation tracker (HLD C6.3, C6.4)', () => {
                     status: 'expired' as const,
                     ended_at: 'x',
                     content_id: null,
+                    failure_message: null,
                 },
             ],
         };
@@ -240,6 +246,7 @@ describe('generation tracker (HLD C6.3, C6.4)', () => {
                     status: 'incomplete',
                     ended_at: 'x',
                     content_id: null,
+                    failure_message: null,
                 },
             ],
         });
@@ -250,4 +257,20 @@ describe('generation tracker (HLD C6.3, C6.4)', () => {
         expect(transport.acknowledge).toHaveBeenCalledTimes(2);
         expect(notify).toHaveBeenCalledOnce();
     });
+});
+
+it('the toast of a failed background generation says why it failed (D-072)', () => {
+    const error = vi.spyOn(toast, 'error').mockReturnValue(1);
+
+    showGenerationNotice({
+        id: 'gen-5',
+        status: 'failed',
+        content_id: null,
+        failure_message: 'The AI model took too long to answer.',
+    });
+
+    expect(error).toHaveBeenCalledWith(
+        "Your earlier generation didn't finish. The AI model took too long to answer.",
+    );
+    error.mockRestore();
 });

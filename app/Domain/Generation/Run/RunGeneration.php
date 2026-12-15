@@ -21,6 +21,7 @@ use App\Domain\Providers\Data\GenerationPrompt;
 use App\Domain\Providers\Data\ProviderModelConfig;
 use App\Domain\Providers\Data\ProviderResult;
 use App\Domain\Providers\Data\SlotDecision;
+use App\Domain\Providers\Enums\ErrorClass;
 use App\Domain\Providers\Enums\FinishKind;
 use App\Domain\Providers\Exceptions\ProviderNotConfigured;
 use App\Domain\Providers\Exceptions\StreamStopped;
@@ -28,7 +29,9 @@ use App\Domain\Providers\Models\AiProviderModel;
 use App\Domain\Providers\ProviderHealthService;
 use App\Domain\Providers\ProviderRegistry;
 use App\Domain\Providers\ProviderSlots;
+use App\Domain\Support\ErrorSanitizer;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -37,8 +40,8 @@ use RuntimeException;
  * call per generation, guaranteed by persistent state on the row:
  *
  * 1. Only a `queued` generation is worked on; anything else exits (duplicate delivery, cancel).
- * 2. Queue Wait Expiry; then fairness (an older queued generation goes first) and the single active
- *    model's capacity (ProviderSlots). Waiting is a release, never an attempt.
+ * 2. Queue Wait Expiry; then fairness (an older queued generation for the same model goes first)
+ *    and the chosen model's capacity (ProviderSlots). Waiting is a release, never an attempt.
  * 3. One transaction: take the slot (lease + rate windows) and claim (`queued -> processing WHERE
  *    status = queued`, claim token). If the claim changes no row, the slot is rolled back.
  * 4. Commit the call marker `provider_call_started_at` (conditional on this claim) before the HTTP
@@ -59,6 +62,7 @@ class RunGeneration
         private ProviderSlots $slots,
         private ProviderRegistry $registry,
         private ProviderHealthService $health,
+        private ErrorSanitizer $errorSanitizer,
         private ContentRenderer $renderer,
         private HtmlToText $toText,
         private GeneratedContentSanitizer $generatedSanitizer,
@@ -78,14 +82,14 @@ class RunGeneration
             return RunOutcome::done('expired');
         }
 
-        if ($this->hasOlderQueued($generation)) {
-            return RunOutcome::wait('older_waiting');
-        }
-
-        $model = AiProviderModel::query()->with('provider')->where('is_active_for_generation', true)->first();
+        $model = AiProviderModel::query()->with('provider')->whereKey($generation->provider_model_id)->first();
 
         if ($model === null) {
-            return RunOutcome::wait('no_active_model');
+            return RunOutcome::wait('no_model');
+        }
+
+        if ($this->hasOlderQueued($generation, $model)) {
+            return RunOutcome::wait('older_waiting');
         }
 
         try {
@@ -216,6 +220,10 @@ class RunGeneration
             'message' => $result->errorCode,
         ])->save();
 
+        if ($finalised && $status === GenerationStatus::Failed) {
+            $this->logFailure($generation->id, $model->id, (string) $failureCode, $result);
+        }
+
         $this->health->recordResult($model, $result);
 
         if ($result->inputTokens !== null || $result->outputTokens !== null) {
@@ -243,15 +251,59 @@ class RunGeneration
         };
     }
 
+    /** The reason the user is told (D-072); each code has its own message in GenerationEvents. */
     private function failureCode(ProviderResult $result, bool $outputStarted): string
     {
-        return match ($result->errorCode) {
-            'first_token_timeout', 'connect_timeout' => 'timeout',
-            'stream_idle_timeout', 'total_timeout' => $outputStarted ? 'interrupted' : 'timeout',
-            'stream_ended_early', 'stream_read_failed' => $outputStarted ? 'interrupted' : 'malformed',
-            'malformed_event', 'unexpected_finish' => 'malformed',
-            default => 'provider_error',
+        $status = $result->httpStatus;
+
+        return match (true) {
+            $result->dailyQuota => 'daily_quota',
+            $status === 429 => 'rate_limited',
+            $status === 503 => 'provider_busy',
+            in_array($status, [408, 504], true) => $outputStarted ? 'interrupted' : 'timeout',
+            in_array($status, [401, 402, 403, 404], true) => 'model_unavailable',
+            $status !== null && $status >= 500 => 'provider_error',
+            $status !== null => 'request_rejected',
+            default => match ($result->errorCode) {
+                'first_token_timeout' => 'timeout',
+                'connect_timeout', 'connection_failed' => 'unreachable',
+                'stream_idle_timeout', 'total_timeout' => $outputStarted ? 'interrupted' : 'timeout',
+                'stream_ended_early' => $outputStarted ? 'interrupted' : 'empty_output',
+                'stream_read_failed' => $outputStarted ? 'interrupted' : 'unreachable',
+                'malformed_event', 'unexpected_finish' => 'malformed',
+                default => 'provider_error',
+            },
         };
+    }
+
+    /**
+     * Every failed call leaves one line in the log file and in System Errors, with the provider's
+     * own words when it gave any. A safety block is a normal answer, not an error.
+     */
+    private function logFailure(string $generationId, int $modelId, string $failureCode, ProviderResult $result): void
+    {
+        if ($failureCode === 'blocked') {
+            return;
+        }
+
+        $reason = $this->providerMessage($result);
+
+        Log::log(
+            $result->errorClass === ErrorClass::InvalidRequest ? 'error' : 'warning',
+            "Generation failed: {$failureCode}".($reason === null ? '' : ". Provider: {$reason}"),
+            [
+                'generation_id' => $generationId,
+                'provider_model_id' => $modelId,
+                'error_class' => $result->errorClass?->value,
+                'error_code' => $result->errorCode,
+                'http_status' => $result->httpStatus,
+            ],
+        );
+    }
+
+    private function providerMessage(ProviderResult $result): ?string
+    {
+        return $result->providerMessage === null ? null : $this->errorSanitizer->mask($result->providerMessage, keepNumbers: true);
     }
 
     private function finalise(string $generationId, string $claimToken, GenerationStatus $status, ?string $failureCode, ProviderResult $result, WorkerStreamSink $sink): bool
@@ -301,7 +353,11 @@ class RunGeneration
             }
 
             $this->lifecycle->end($generation, GenerationStatus::Failed, [...$finish, 'failure_code' => $failureCode]);
-            $this->events->append($generation, StreamEventType::Error, GenerationEvents::errorPayload((string) $failureCode));
+            $this->events->append($generation, StreamEventType::Error, GenerationEvents::errorPayload(
+                (string) $failureCode,
+                // Other errors' texts are about our account: quota, billing, key.
+                $failureCode === 'provider_busy' ? $this->providerMessage($result) : null,
+            ));
 
             return true;
         });
@@ -318,17 +374,23 @@ class RunGeneration
             }
 
             $this->reservations->release($generation);
-            $this->lifecycle->end($generation, GenerationStatus::Failed, ['failure_code' => 'provider_error']);
-            $this->events->append($generation, StreamEventType::Error, GenerationEvents::errorPayload('provider_error'));
+            $this->lifecycle->end($generation, GenerationStatus::Failed, ['failure_code' => 'too_large']);
+            $this->events->append($generation, StreamEventType::Error, GenerationEvents::errorPayload('too_large'));
         });
+
+        Log::warning('Generation failed: too_large', ['generation_id' => $generationId]);
     }
 
-    /** Fair order (HLD C5, D-027 Q7 reduced by D-028): oldest `queued_at` first, then id. */
-    private function hasOlderQueued(Generation $generation): bool
+    /**
+     * Fair order (HLD C5, D-027 Q7 reduced by D-028): oldest `queued_at` first, then id. Each model
+     * has its own line (D-069), so waiting for one that is cooling down never holds up the others.
+     */
+    private function hasOlderQueued(Generation $generation, AiProviderModel $model): bool
     {
         return Generation::query()
             ->where('status', GenerationStatus::Queued->value)
             ->whereKeyNot($generation->id)
+            ->where('provider_model_id', $model->id)
             ->where(fn ($query) => $query
                 ->where('queued_at', '<', $generation->queued_at)
                 ->orWhere(fn ($same) => $same->where('queued_at', $generation->queued_at)->where('id', '<', $generation->id)))

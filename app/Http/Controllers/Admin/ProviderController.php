@@ -79,17 +79,11 @@ class ProviderController extends Controller
     public function setModelEnabled(Request $request, AiProviderModel $model): JsonResponse
     {
         $enabled = (bool) $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
-        $this->manage->setModelEnabled($this->admin($request), $model, $enabled);
 
-        return response()->json(['message' => $enabled ? 'Model turned on.' : 'Model turned off.']);
-    }
+        return $this->attempt(function () use ($request, $model, $enabled): JsonResponse {
+            $this->manage->setModelEnabled($this->admin($request), $model, $enabled);
 
-    public function activateModel(Request $request, AiProviderModel $model): JsonResponse
-    {
-        return $this->attempt(function () use ($request, $model): JsonResponse {
-            $this->manage->setActiveModel($this->admin($request), $model);
-
-            return response()->json(['message' => 'This model now serves generations.']);
+            return response()->json(['message' => $enabled ? 'Model turned on.' : 'Model turned off.']);
         });
     }
 

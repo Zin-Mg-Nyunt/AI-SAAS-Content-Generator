@@ -9,7 +9,7 @@ use App\Domain\Providers\Data\GenerationPrompt;
 /**
  * Builds the one prompt of a generation from its snapshot, so later edits to the template or tone
  * never change a request (HLD C4.3, B2.1 step 5). System text, in this order: the platform
- * instruction, the template's system prompt, the tone, the output language. The user's topic is
+ * instruction, the template's system prompt, the output length (D-071), the tone, the output language. The user's topic is
  * the user message. Wording lives in `config/generation.php` (D-047).
  */
 class PromptBuilder
@@ -22,6 +22,7 @@ class PromptBuilder
         $sections = [
             trim((string) $prompts['platform_instruction']),
             "## Template instructions\n".trim((string) $snapshot['template']['system_prompt']),
+            $this->lengthSection((array) ($snapshot['output_length'] ?? []), $generation->language, $prompts),
             $this->toneSection((array) $snapshot['tone'], $prompts),
             trim((string) ($prompts['languages'][$generation->language] ?? '')),
         ];
@@ -31,6 +32,26 @@ class PromptBuilder
             userText: (string) $generation->getAttribute('prompt'),
             language: $generation->language,
         );
+    }
+
+    /**
+     * Generations started before D-071 have no length in their snapshot.
+     *
+     * @param  array<string, mixed>  $length
+     * @param  array<string, mixed>  $prompts
+     */
+    private function lengthSection(array $length, string $language, array $prompts): string
+    {
+        if (! isset($length['value'], $length['amount'])) {
+            return '';
+        }
+
+        return implode("\n", array_filter([
+            '## Output length: '.ucfirst((string) $length['value']),
+            "Target: {$length['amount']}.",
+            trim((string) $prompts['output_length']),
+            $language === 'my' ? trim((string) $prompts['output_length_burmese']) : '',
+        ]));
     }
 
     /**

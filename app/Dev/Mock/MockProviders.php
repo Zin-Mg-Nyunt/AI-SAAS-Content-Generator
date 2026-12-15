@@ -30,9 +30,22 @@ final class MockProviders
     public static function models(): array
     {
         return [
-            ['id' => 1, 'provider_id' => 1, 'model_id' => 'gemini-2.5-flash', 'label' => 'Gemini 2.5 Flash', 'is_enabled' => true, 'is_active_for_generation' => true, 'max_concurrency' => 1, 'rpm_limit' => 10, 'tpm_limit' => 250_000, 'rpd_limit' => 1_000, 'first_token_timeout_s' => 20, 'languages' => ['en', 'my'], 'max_output_tokens' => 8_192],
-            ['id' => 2, 'provider_id' => 1, 'model_id' => 'gemini-2.5-flash-lite', 'label' => 'Gemini 2.5 Flash-Lite', 'is_enabled' => true, 'is_active_for_generation' => false, 'max_concurrency' => 1, 'rpm_limit' => 15, 'tpm_limit' => 250_000, 'rpd_limit' => 1_000, 'first_token_timeout_s' => 15, 'languages' => ['en', 'my'], 'max_output_tokens' => 8_192],
-            ['id' => 3, 'provider_id' => 1, 'model_id' => 'gemini-2.0-flash', 'label' => 'Gemini 2.0 Flash', 'is_enabled' => false, 'is_active_for_generation' => false, 'max_concurrency' => 1, 'rpm_limit' => 15, 'tpm_limit' => 1_000_000, 'rpd_limit' => 200, 'first_token_timeout_s' => 15, 'languages' => ['en'], 'max_output_tokens' => 8_192],
+            ['id' => 1, 'provider_id' => 1, 'model_id' => 'gemini-2.5-flash', 'label' => 'Gemini 2.5 Flash', 'is_enabled' => true, 'user_description' => 'Balanced quality and speed', 'default_description' => 'Fast. Good for everyday content.', 'max_concurrency' => 1, 'rpm_limit' => 10, 'tpm_limit' => 250_000, 'rpd_limit' => 1_000, 'first_token_timeout_s' => 20, 'languages' => ['en', 'my'], 'max_output_tokens' => 8_192],
+            ['id' => 2, 'provider_id' => 1, 'model_id' => 'gemini-2.5-flash-lite', 'label' => 'Gemini 2.5 Flash-Lite', 'is_enabled' => true, 'user_description' => 'Fast, best for everyday use', 'default_description' => 'Fast. Good for everyday content.', 'max_concurrency' => 1, 'rpm_limit' => 15, 'tpm_limit' => 250_000, 'rpd_limit' => 1_000, 'first_token_timeout_s' => 15, 'languages' => ['en', 'my'], 'max_output_tokens' => 8_192],
+            ['id' => 3, 'provider_id' => 1, 'model_id' => 'gemini-2.0-flash', 'label' => 'Gemini 2.0 Flash', 'is_enabled' => false, 'user_description' => null, 'default_description' => 'Fast. Good for everyday content.', 'max_concurrency' => 1, 'rpm_limit' => 15, 'tpm_limit' => 1_000_000, 'rpd_limit' => 200, 'first_token_timeout_s' => 15, 'languages' => ['en'], 'max_output_tokens' => 8_192],
+        ];
+    }
+
+    /**
+     * The Generate form's model picker (ModelChoice[], D-069).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function userChoices(): array
+    {
+        return [
+            ['id' => 1, 'name' => 'gemini-2.5-flash', 'description' => 'Balanced quality and speed', 'languages' => ['en', 'my'], 'unavailable' => null],
+            ['id' => 2, 'name' => 'gemini-2.5-flash-lite', 'description' => 'Fast, best for everyday use', 'languages' => ['en', 'my'], 'unavailable' => 'cooldown'],
         ];
     }
 

@@ -24,7 +24,7 @@ beforeEach(function () {
 });
 
 test('a granted call takes a lease and charges one request and its token estimate', function () {
-    $model = AiProviderModel::factory()->active()->withLimits()->create();
+    $model = AiProviderModel::factory()->withLimits()->create();
 
     $grant = slots()->acquire($model, ProviderSlots::PURPOSE_USER, '01JTESTGENERATION000000001', 500);
 
@@ -42,7 +42,7 @@ test('the token estimate is prompt characters divided by 3 plus the output budge
 });
 
 test('asking again for the same generation returns its live lease without charging twice', function () {
-    $model = AiProviderModel::factory()->active()->withLimits()->create();
+    $model = AiProviderModel::factory()->withLimits()->create();
     $first = slots()->acquire($model, ProviderSlots::PURPOSE_USER, '01JTESTGENERATION000000001', 500);
 
     $again = slots()->acquire($model, ProviderSlots::PURPOSE_USER, '01JTESTGENERATION000000001', 500);
@@ -51,7 +51,7 @@ test('asking again for the same generation returns its live lease without chargi
 });
 
 test('calls beyond max concurrency wait until a lease is released or expires', function () {
-    $model = AiProviderModel::factory()->active()->withLimits()->create(['max_concurrency' => 2]);
+    $model = AiProviderModel::factory()->withLimits()->create(['max_concurrency' => 2]);
     $first = slots()->acquire($model, ProviderSlots::PURPOSE_USER, null, 10);
     slots()->acquire($model, ProviderSlots::PURPOSE_USER, null, 10);
 
@@ -67,7 +67,7 @@ test('calls beyond max concurrency wait until a lease is released or expires', f
 });
 
 test('RPM is enforced per minute and frees at the next minute', function () {
-    $model = AiProviderModel::factory()->active()->withLimits(rpm: 2)->create(['max_concurrency' => 5]);
+    $model = AiProviderModel::factory()->withLimits(rpm: 2)->create(['max_concurrency' => 5]);
     slots()->acquire($model, ProviderSlots::PURPOSE_USER, null, 10);
     slots()->acquire($model, ProviderSlots::PURPOSE_USER, null, 10);
 
@@ -79,7 +79,7 @@ test('RPM is enforced per minute and frees at the next minute', function () {
 });
 
 test('TPM counts the estimate and is corrected from reported usage', function () {
-    $model = AiProviderModel::factory()->active()->withLimits(tpm: 1000)->create(['max_concurrency' => 5]);
+    $model = AiProviderModel::factory()->withLimits(tpm: 1000)->create(['max_concurrency' => 5]);
     $first = slots()->acquire($model, ProviderSlots::PURPOSE_USER, null, 600);
 
     expect(slots()->acquire($model, ProviderSlots::PURPOSE_USER, null, 600)->reason)->toBe('tpm');
@@ -91,7 +91,7 @@ test('TPM counts the estimate and is corrected from reported usage', function ()
 });
 
 test('a call larger than the TPM limit itself is refused for good', function () {
-    $model = AiProviderModel::factory()->active()->withLimits(tpm: 1000)->create();
+    $model = AiProviderModel::factory()->withLimits(tpm: 1000)->create();
 
     $decision = slots()->acquire($model, ProviderSlots::PURPOSE_USER, null, 1001);
 
@@ -100,7 +100,7 @@ test('a call larger than the TPM limit itself is refused for good', function () 
 
 test('RPD resets at midnight Pacific time, not UTC', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-10 23:59:00', 'America/Los_Angeles'));
-    $model = AiProviderModel::factory()->active()->withLimits(rpd: 1)->create();
+    $model = AiProviderModel::factory()->withLimits(rpd: 1)->create();
     slots()->acquire($model, ProviderSlots::PURPOSE_USER, null, 10);
 
     $blocked = slots()->acquire($model, ProviderSlots::PURPOSE_USER, null, 10);
@@ -112,7 +112,7 @@ test('RPD resets at midnight Pacific time, not UTC', function () {
 });
 
 test('a user call is refused when any limit is not set', function (string $column) {
-    $model = AiProviderModel::factory()->active()->withLimits()->create([$column => null]);
+    $model = AiProviderModel::factory()->withLimits()->create([$column => null]);
 
     $decision = slots()->acquire($model, ProviderSlots::PURPOSE_USER, null, 10);
 
@@ -126,7 +126,7 @@ test('an admin test call works before limits are set', function () {
 });
 
 test('disabled or inactive models and disabled providers are refused for good', function (Closure $setup, string $reason) {
-    $model = AiProviderModel::factory()->active()->withLimits()->create();
+    $model = AiProviderModel::factory()->withLimits()->create();
     $setup($model);
 
     $decision = slots()->acquire($model, ProviderSlots::PURPOSE_USER, null, 10);
@@ -135,12 +135,11 @@ test('disabled or inactive models and disabled providers are refused for good', 
 })->with([
     'model off' => [fn (AiProviderModel $model) => $model->update(['is_enabled' => false]), 'disabled'],
     'provider off' => [fn (AiProviderModel $model) => AiProvider::query()->whereKey($model->provider_id)->update(['is_enabled' => false]), 'disabled'],
-    'not active' => [fn (AiProviderModel $model) => $model->update(['is_active_for_generation' => false]), 'not_active'],
     'health disabled' => [fn (AiProviderModel $model) => app(ProviderHealthService::class)->disable($model), 'disabled'],
 ]);
 
 test('a cooling-down model waits; once it ends, one recovery call at a time is allowed', function () {
-    $model = AiProviderModel::factory()->active()->withLimits()->create(['max_concurrency' => 2]);
+    $model = AiProviderModel::factory()->withLimits()->create(['max_concurrency' => 2]);
     $health = app(ProviderHealthService::class);
     $state = $health->lockedState($model->id);
     $health->transition($state, HealthStatus::CoolingDown, 'failures', now()->addSeconds(60));

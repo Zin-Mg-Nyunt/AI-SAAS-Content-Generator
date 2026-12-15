@@ -10,6 +10,7 @@ use App\Domain\Providers\Data\ProviderResult;
 use App\Domain\Providers\Data\TestResult;
 use App\Domain\Providers\Enums\ErrorClass;
 use App\Domain\Providers\Enums\FinishKind;
+use App\Domain\Providers\Exceptions\FirstTokenTimeout;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
@@ -84,13 +85,26 @@ class GeminiDriver implements AiProviderDriver
     {
         $started = $this->nowMs();
 
+        // Gemini often sends nothing at all, not even headers, until its first token is ready.
+        $whileWaiting = function () use ($sink, $model, $started): void {
+            if ($this->nowMs() - $started >= $model->firstTokenTimeoutSeconds * 1000) {
+                throw new FirstTokenTimeout;
+            }
+
+            $sink->onWaiting();
+        };
+
         try {
-            $response = Http::withHeaders(['x-goog-api-key' => $model->apiKey()])
+            $response = Http::setHandler(CurlEventStream::handler((float) config('ai.timeouts.poll'), $whileWaiting))
+                ->withHeaders(['x-goog-api-key' => $model->apiKey()])
                 ->acceptJson()
                 ->connectTimeout((int) config('ai.timeouts.connect'))
                 ->timeout((int) config('ai.timeouts.total'))
-                ->withOptions(['stream' => true, 'read_timeout' => (int) config('ai.timeouts.poll')])
+                ->withoutRedirecting()
+                ->withOptions(['stream' => true])
                 ->post("{$model->baseUrl}/models/{$model->modelId}:streamGenerateContent?alt=sse", $this->body($prompt, $model, $maxOutputTokens));
+        } catch (FirstTokenTimeout) {
+            return ProviderResult::failed(ErrorClass::Timeout, 'first_token_timeout', $this->nowMs() - $started);
         } catch (ConnectionException $exception) {
             $class = $this->classifyError($exception);
 
@@ -216,7 +230,7 @@ class GeminiDriver implements AiProviderDriver
             $status = is_int($event['error']['code'] ?? null) ? $event['error']['code'] : 500;
             $class = $status === 429 ? ErrorClass::RateLimit : ($status >= 500 ? ErrorClass::Server : ErrorClass::InvalidRequest);
 
-            return ProviderResult::failed($class, 'error_in_stream', $this->nowMs() - $started, $text, $firstTokenMs, $status);
+            return ProviderResult::failed($class, 'error_in_stream', $this->nowMs() - $started, $text, $firstTokenMs, $status, providerMessage: $this->errorMessage($event['error']));
         }
 
         $blockReason = $event['promptFeedback']['blockReason'] ?? $blockReason;
@@ -296,7 +310,16 @@ class GeminiDriver implements AiProviderDriver
             httpStatus: $response->status(),
             retryAfterSeconds: $class === ErrorClass::RateLimit ? ($daily ? $this->secondsToQuotaReset() : $this->retryHint($response, $error)) : null,
             dailyQuota: $daily,
+            providerMessage: $this->errorMessage($error),
         );
+    }
+
+    /** Google's own explanation, e.g. "This model is currently experiencing high demand." */
+    private function errorMessage(mixed $error): ?string
+    {
+        $message = is_array($error) ? ($error['message'] ?? null) : null;
+
+        return is_string($message) && trim($message) !== '' ? trim($message) : null;
     }
 
     /**

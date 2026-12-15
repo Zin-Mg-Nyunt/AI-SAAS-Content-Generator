@@ -6,8 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * A grouped recurring error (HLD C7.5, G-2): one row per fingerprint. Written by the ErrorReporter
- * (phase 11.3); shown read-only in Admin Activity Logs → System Errors.
+ * A grouped recurring error (HLD C7.5, G-2): one row per fingerprint. Written by the ErrorReporter; shown read-only in Admin Activity Logs → System Errors.
  *
  * @property int $id
  * @property string $level

@@ -86,7 +86,6 @@ final class MockAdminDashboard
 
             return [
                 'model_id' => $model['model_id'],
-                'is_active_model' => $model['is_active_for_generation'],
                 'status' => $idle && $row['status'] !== 'disabled' ? 'healthy' : $row['status'],
                 'last_observed_at' => gmdate('Y-m-d\TH:i:s\Z', $now - match (true) {
                     // A disabled model gets no traffic: its last observation is old.
@@ -100,8 +99,6 @@ final class MockAdminDashboard
                 'max_concurrency' => $row['max_concurrency'],
             ];
         }, MockProviders::models());
-
-        usort($tiles, fn (array $a, array $b): int => (int) $b['is_active_model'] <=> (int) $a['is_active_model']);
 
         $activities = $empty ? [] : array_slice(MockClock::shift(MockAdmin::activityLogs(), ['created_at'], 540), 0, 10);
         $messages = $empty ? [] : MockAdminMessages::all();

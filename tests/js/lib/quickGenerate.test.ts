@@ -3,10 +3,15 @@ import {
     characterCount,
     generateBlockReason,
     generationRequestErrors,
+    lengthFor,
+    modelError,
+    modelUnavailableNote,
     parseToneValue,
     toneValue,
     validateQuickGenerate,
 } from '@/lib/quickGenerate';
+
+import type { ModelChoice } from '@/types';
 
 const ready = {
     maintenance: false,
@@ -54,7 +59,13 @@ describe('generateBlockReason', () => {
 });
 
 describe('validateQuickGenerate', () => {
-    const valid = { templateId: 1, tone: 'system:1', prompt: 'Weekend brunch' };
+    const valid = {
+        templateId: 1,
+        tone: 'system:1',
+        modelId: null,
+        outputLength: 'medium' as const,
+        prompt: 'Weekend brunch',
+    };
 
     it('accepts a complete form', () => {
         expect(validateQuickGenerate(valid, 2000)).toEqual({});
@@ -63,7 +74,13 @@ describe('validateQuickGenerate', () => {
     it('requires a template, a tone and a prompt', () => {
         expect(
             validateQuickGenerate(
-                { templateId: null, tone: null, prompt: '   ' },
+                {
+                    templateId: null,
+                    tone: null,
+                    modelId: null,
+                    outputLength: 'medium',
+                    prompt: '   ',
+                },
                 2000,
             ),
         ).toEqual({
@@ -81,6 +98,44 @@ describe('validateQuickGenerate', () => {
         expect(
             validateQuickGenerate({ ...valid, prompt: 'a'.repeat(2000) }, 2000),
         ).toEqual({});
+    });
+});
+
+describe('AI model choice (D-069)', () => {
+    const choice = (over: Partial<ModelChoice>): ModelChoice => ({
+        id: 1,
+        name: 'gemini-x',
+        description: null,
+        languages: ['en', 'my'],
+        unavailable: null,
+        ...over,
+    });
+    const main = choice({});
+
+    it('says why a model cannot be used', () => {
+        expect(modelUnavailableNote(main, 'my')).toBeNull();
+        expect(
+            modelUnavailableNote({ ...main, languages: ['en'] }, 'my'),
+        ).toContain('language');
+        expect(
+            modelError(1, [{ ...main, unavailable: 'cooldown' }], 'en'),
+        ).toBe('Temporarily unavailable. Choose another model.');
+        expect(modelError(9, [main], 'en')).toBe('Choose an AI model.');
+        expect(modelError(1, [main], 'en')).toBeUndefined();
+        expect(modelError(null, [main], 'en')).toBe('Choose an AI model.');
+        expect(modelError(null, [], 'en')).toContain('No AI model');
+    });
+});
+
+describe('output length (D-071)', () => {
+    it('keeps the chosen length only when the template offers it', () => {
+        const blog = [
+            { value: 'medium' as const, amount: '600 words' },
+            { value: 'long' as const, amount: '1,000 words' },
+        ];
+
+        expect(lengthFor('long', blog)).toBe('long');
+        expect(lengthFor('short', blog)).toBe('medium');
     });
 });
 

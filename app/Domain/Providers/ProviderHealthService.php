@@ -38,8 +38,14 @@ class ProviderHealthService
             return;
         }
 
-        DB::transaction(function () use ($model, $result): void {
+        // Google retired or renamed it, or the id has a typo (HLD R5).
+        if ($result->errorClass === ErrorClass::InvalidRequest && $result->httpStatus === 404) {
+            Log::critical('AI provider does not know the model', ['provider_model_id' => $model->id, 'http_status' => 404]);
+        }
+
+        $cooledDown = DB::transaction(function () use ($model, $result): bool {
             $state = $this->lockedState($model->id);
+            $cooledDown = false;
             $now = now();
             $state->last_observed_at = $now;
 
@@ -65,13 +71,31 @@ class ProviderHealthService
                 // counted, but only Healthy (threshold) or Unhealthy (recovery) start a cooldown.
                 if ($state->status === HealthStatus::Unhealthy) {
                     $this->startFailureCooldown($state, 'recovery_failed');
+                    $cooledDown = true;
                 } elseif ($state->status === HealthStatus::Healthy && $state->consecutive_failures >= (int) config('ai.health.consecutive_failures')) {
                     $this->startFailureCooldown($state, 'failures');
+                    $cooledDown = true;
                 }
             }
 
             $state->save();
+
+            return $cooledDown;
         });
+
+        if ($cooledDown && ! $this->hasHealthyModel()) {
+            Log::critical('All AI models are unhealthy', ['provider_model_id' => $model->id, 'error_class' => $result->errorClass?->value, 'http_status' => $result->httpStatus]);
+        }
+    }
+
+    /** Whether any model that is switched on is Healthy; one without a health row counts (HLD C4.4). */
+    private function hasHealthyModel(): bool
+    {
+        return AiProviderModel::query()
+            ->where('is_enabled', true)
+            ->whereRelation('provider', 'is_enabled', true)
+            ->where(fn ($query) => $query->doesntHave('healthState')->orWhereRelation('healthState', 'status', HealthStatus::Healthy->value))
+            ->exists();
     }
 
     /** Admin turned the model off (HLD C4.4: any status → Disabled). */

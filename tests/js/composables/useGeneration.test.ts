@@ -33,6 +33,8 @@ const request: GenerationRequest = {
     tone_type: 'system',
     tone_id: 1,
     language: 'en',
+    model_id: 1,
+    output_length: 'medium',
     client_request_id: 'req-1',
 };
 
@@ -51,6 +53,7 @@ function info(status: GenerationStatus, id = 'gen-1'): GenerationStatusResult {
         replay_available: true,
         content_id: null,
         failure_code: null,
+        failure_message: null,
     };
 
     return { ok: true, info: value };
@@ -341,13 +344,13 @@ describe('start and the one-per-user Generate rule (D-028)', () => {
             type: 'error',
             seq: 2,
             code: 'provider_error',
-            message: 'x',
+            message: 'The AI service had a problem.',
         });
 
         expect(engine.state.value.serverStatus).toBe('failed');
         expect(engine.state.value.text).toBe('Part');
         expect(outputMessage(engine.state.value)).toBe(
-            GENERATION_MESSAGES.failed,
+            'The AI service had a problem.',
         );
         expect(engine.isBlocking.value).toBe(false);
     });

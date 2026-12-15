@@ -1,7 +1,8 @@
 import type {
     CustomTone,
+    GenerateTemplate,
+    OutputLanguage,
     SystemToneSummary,
-    TemplateSummary,
 } from '../catalog';
 import type { ContentDetail, ContentSummary, OutputOwner } from '../generation';
 
@@ -18,11 +19,23 @@ export type DashboardStats = {
     month_label: string;
 };
 
+/** One AI model the user can choose (D-069). Never carries limits, usage or health details. */
+export type ModelChoice = {
+    id: number;
+    /** The real model id, e.g. "gemini-3.5-flash-lite". */
+    name: string;
+    description: string | null;
+    languages: OutputLanguage[];
+    unavailable: 'cooldown' | 'quota' | null;
+};
+
 /** What Quick Generate needs (shared with the Generate page in A5). */
 export type QuickGenerateOptions = {
-    templates: TemplateSummary[];
+    templates: GenerateTemplate[];
     systemTones: SystemToneSummary[];
     customTones: Pick<CustomTone, 'id' | 'name'>[];
+    /** Every model that is switched on and ready (D-070). */
+    models: ModelChoice[];
     /** Current generation cost in credits (Settings → Credits, default 1). */
     generationCost: number;
     /** Prompt limit in characters (HLD Part E starting value 2,000). */

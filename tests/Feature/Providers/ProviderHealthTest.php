@@ -34,7 +34,7 @@ function record(AiProviderModel $model, ProviderResult $result, int $times = 1):
 }
 
 beforeEach(function () {
-    $this->model = AiProviderModel::factory()->active()->withLimits()->create();
+    $this->model = AiProviderModel::factory()->withLimits()->create();
 });
 
 test('late failures from calls still running during a cooldown do not restart it', function () {

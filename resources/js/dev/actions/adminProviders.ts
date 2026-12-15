@@ -10,7 +10,6 @@ export const mockAdminProviderActions: AdminProviderActions = {
         done(
             `${kind === 'provider' ? 'Provider' : 'Model'} ${enabled ? 'enabled' : 'disabled'}.`,
         ),
-    setActiveModel: async () => done('Active generation model changed.'),
     testConnection: async () => ({
         ...done('Connection OK · replied in 842 ms (preview).'),
         latency_ms: 842,

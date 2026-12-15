@@ -4,6 +4,8 @@ import { computed } from 'vue';
 import FieldError from '@/components/FieldError.vue';
 import GenerationPanel from '@/components/generate/GenerationPanel.vue';
 import LanguageToggle from '@/components/generate/LanguageToggle.vue';
+import LengthPicker from '@/components/generate/LengthPicker.vue';
+import ModelPicker from '@/components/generate/ModelPicker.vue';
 import TemplatePicker from '@/components/generate/TemplatePicker.vue';
 import TonePicker from '@/components/generate/TonePicker.vue';
 import NavButton from '@/components/NavButton.vue';
@@ -57,6 +59,7 @@ const ownerContent = computed(() =>
 const {
     form,
     language,
+    lengthChoices,
     errors,
     isSending,
     blockReason,
@@ -137,6 +140,23 @@ const {
                     />
                     <FieldError id="quick-tone-error" :message="errors.tone" />
                 </div>
+                <ModelPicker
+                    id="quick-model"
+                    v-model="form.modelId"
+                    class="sm:col-span-2"
+                    :models="options.models"
+                    :language="language"
+                    :error="errors.modelId"
+                    @update:model-value="clearError('modelId')"
+                />
+                <LengthPicker
+                    id="quick-length"
+                    v-model="form.outputLength"
+                    class="sm:col-span-2"
+                    :choices="lengthChoices"
+                    :error="errors.outputLength"
+                    @update:model-value="clearError('outputLength')"
+                />
             </div>
 
             <div class="flex flex-col gap-1.5">

@@ -113,9 +113,12 @@ describe('generation state (HLD U2, C6, D-028 final)', () => {
             outputMessage({
                 ...ended,
                 serverStatus: 'failed',
-                failureCode: 'blocked',
+                failureMessage: 'This AI model is very busy.',
             }),
-        ).toBe("This request couldn't be completed. No credit was used.");
+        ).toBe('This AI model is very busy.');
+        expect(outputMessage({ ...ended, serverStatus: 'failed' })).toBe(
+            GENERATION_MESSAGES.failed,
+        );
         expect(outputMessage({ ...ended, serverStatus: 'expired' })).toBe(
             GENERATION_MESSAGES.expired,
         );

@@ -29,9 +29,11 @@ export type AiModel = {
     provider_id: number;
     model_id: string;
     label: string;
+    /** The one switch: users can choose every model that is on (D-070). */
     is_enabled: boolean;
-    /** Exactly one model is active for generation in MVP/v1. */
-    is_active_for_generation: boolean;
+    user_description: string | null;
+    /** From config/ai.php; users see it while `user_description` is empty. */
+    default_description: string | null;
     max_concurrency: number;
     rpm_limit: number | null;
     tpm_limit: number | null;

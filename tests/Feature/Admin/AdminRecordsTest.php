@@ -46,7 +46,7 @@ test('the superadmin lands on a working dashboard', function () {
 test('dashboard counts follow the HLD definitions', function () {
     $user = User::factory()->create();
     User::factory()->suspended()->create();
-    $model = AiProviderModel::factory()->active()->create(['model_id' => 'gemini-2.5-flash']);
+    $model = AiProviderModel::factory()->create(['model_id' => 'gemini-2.5-flash']);
     Generation::factory()->for($user)->ended(GenerationStatus::Completed)->create(['model_id' => 'gemini-2.5-flash']);
     Generation::factory()->for($user)->ended(GenerationStatus::Failed)->create(['model_id' => 'gemini-2.5-flash']);
     Generation::factory()->create();

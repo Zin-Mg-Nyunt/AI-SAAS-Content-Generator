@@ -406,3 +406,6 @@ After each step: run the affected tests, report real results, give a `git commit
 - `config/ai.php` has uncommitted edits (limits, concurrency, languages, fixed model id) not made as part of these steps; no code reads the new keys as far as searched.
 - Next: Stage E (testing and hardening), after approval.
 - 2026-12-16 D-075: `AiProviderSeeder` sets up all four models. Owner: add `GEMINI_API_KEY` to `.env`, then `php artisan db:seed --class=AiProviderSeeder`. Uncommitted.
+
+## Update 2026-12-16 — My Tones connected (uncommitted)
+- Next: the owner's browser testing, then Stage E.

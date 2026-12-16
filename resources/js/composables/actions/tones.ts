@@ -1,6 +1,7 @@
 import type { ToneFields } from '@/lib/tones';
 import type { ActionResult } from './types';
-import { notConnected } from './types';
+import { pageAction } from '@/lib/inertiaAction';
+import { destroy, store, update } from '@/routes/tones';
 
 /**
  * Custom tone actions (HLD U4, B5; D-014).
@@ -15,13 +16,30 @@ export type ToneActions = {
     remove(id: number): Promise<ActionResult>;
 };
 
-const notConnectedActions: ToneActions = {
-    create: async () => notConnected,
-    update: async () => notConnected,
-    remove: async () => notConnected,
-};
+/**
+ * The server redirects back to My Tones with its own toast and the fresh list, so the
+ * result's message is empty on success.
+ */
+function send(
+    method: 'post' | 'put' | 'delete',
+    url: string,
+    data: Record<string, unknown>,
+    failure: string,
+): Promise<ActionResult> {
+    return pageAction('user/Tones', method, url, data, {
+        success: '',
+        failure,
+    });
+}
 
-let implementation: ToneActions = notConnectedActions;
+let implementation: ToneActions = {
+    create: (fields) =>
+        send('post', store.url(), fields, "We couldn't create the tone."),
+    update: (id, fields) =>
+        send('put', update.url(id), fields, "We couldn't save the tone."),
+    remove: (id) =>
+        send('delete', destroy.url(id), {}, "We couldn't delete the tone."),
+};
 
 /** Local UI preview only: the dev bootstrap registers a mock (D-014). */
 export function registerToneActions(actions: ToneActions): void {

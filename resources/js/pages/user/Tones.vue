@@ -15,8 +15,8 @@ import type { CustomTone, TonesPageProps } from '@/types';
 
 /**
  * My Tones (HLD A6 U4): system tones, the user's tones, and the Create / Edit /
- * Delete dialogs. After a successful action the list is updated in place; in
- * Stage D the server's fresh `customTones` replace it on the next visit.
+ * Delete dialogs. After a successful action the server's fresh `customTones`
+ * replace the list; the local preview, which stores nothing, updates it in place.
  */
 defineOptions({
     layout: { title: 'My Tones' },
@@ -58,14 +58,24 @@ function openEdit(tone: CustomTone): void {
     formOpen.value = true;
 }
 
+/** An empty message means the server's own toast already said it. */
 function showError(message: string): void {
-    toast.error(message, { duration: ERROR_TOAST_DURATION_MS });
+    if (message !== '') {
+        toast.error(message, { duration: ERROR_TOAST_DURATION_MS });
+    }
+}
+
+function showSuccess(message: string): void {
+    if (message !== '') {
+        toast.success(message);
+    }
 }
 
 async function save(fields: ToneFields): Promise<void> {
     saving.value = true;
 
     const current = editing.value;
+    const before = props.customTones;
     const result = current
         ? await toneActions.update(current.id, fields)
         : await toneActions.create(fields);
@@ -87,12 +97,16 @@ async function save(fields: ToneFields): Promise<void> {
         updated_at: new Date().toISOString(),
     };
 
-    tones.value = [
-        saved,
-        ...tones.value.filter((tone) => tone.id !== saved.id),
-    ];
+    // A fresh list from the server is the truth; only the preview has none.
+    if (props.customTones === before) {
+        tones.value = [
+            saved,
+            ...tones.value.filter((tone) => tone.id !== saved.id),
+        ];
+    }
+
     formOpen.value = false;
-    toast.success(result.message);
+    showSuccess(result.message);
 }
 
 async function confirmDelete(): Promise<void> {
@@ -116,7 +130,7 @@ async function confirmDelete(): Promise<void> {
 
     tones.value = tones.value.filter((item) => item.id !== tone.id);
     deleting.value = null;
-    toast.success(result.message);
+    showSuccess(result.message);
 }
 </script>
 

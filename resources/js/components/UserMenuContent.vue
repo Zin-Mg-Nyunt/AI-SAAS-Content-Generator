@@ -12,7 +12,6 @@ import UserInfo from '@/components/UserInfo.vue';
 import { isAdminRole } from '@/lib/adminUsers';
 import { useNavTarget } from '@/lib/navigation';
 import { logout } from '@/routes';
-import { edit } from '@/routes/profile';
 import type { User } from '@/types';
 
 type Props = {
@@ -26,7 +25,7 @@ const handleLogout = () => {
 const props = defineProps<Props>();
 
 const navTarget = useNavTarget();
-const settingsTarget = computed(() => navTarget(edit()));
+const settingsTarget = computed(() => navTarget('/settings'));
 
 /** The superadmin's way into /admin from the user area; hidden inside the admin area. */
 const page = usePage();

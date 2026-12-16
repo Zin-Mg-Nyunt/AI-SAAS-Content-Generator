@@ -11,7 +11,7 @@ import {
 } from '@/lib/settings';
 
 describe('visibleSettingsTabs', () => {
-    it('shows Two-Factor to admins only', () => {
+    it('shows Two-Factor to admins only and Delete Account to users only', () => {
         const ids = (isAdmin: boolean) =>
             visibleSettingsTabs(isAdmin).map((tab) => tab.id);
 
@@ -22,7 +22,13 @@ describe('visibleSettingsTabs', () => {
             'appearance',
             'delete-account',
         ]);
-        expect(ids(true)).toContain('two-factor');
+        expect(ids(true)).toEqual([
+            'profile',
+            'email',
+            'password',
+            'appearance',
+            'two-factor',
+        ]);
     });
 });
 

@@ -6,27 +6,35 @@ export type SettingsTabInfo = {
     id: SettingsTab;
     label: string;
     adminOnly?: boolean;
+    userOnly?: boolean;
     danger?: boolean;
 };
 
-/** HLD U6 tab order; Two-Factor is for admins only (G-22). */
+/**
+ * HLD U6 tab order. Two-Factor is for the superadmin only (D-040); a superadmin
+ * has no Delete Account (D-039).
+ */
 export const SETTINGS_TABS: SettingsTabInfo[] = [
     { id: 'profile', label: 'Profile' },
     { id: 'email', label: 'Email' },
     { id: 'password', label: 'Password' },
     { id: 'appearance', label: 'Appearance' },
     { id: 'two-factor', label: 'Two-Factor', adminOnly: true },
-    { id: 'delete-account', label: 'Delete Account', danger: true },
+    {
+        id: 'delete-account',
+        label: 'Delete Account',
+        danger: true,
+        userOnly: true,
+    },
 ];
 
 export function visibleSettingsTabs(isAdmin: boolean): SettingsTabInfo[] {
-    return SETTINGS_TABS.filter((tab) => isAdmin || !tab.adminOnly);
+    return SETTINGS_TABS.filter((tab) =>
+        isAdmin ? !tab.userOnly : !tab.adminOnly,
+    );
 }
 
-/**
- * The same page with `?tab=` set (preview only, D-020; the production URL
- * scheme is decided in Stage D). Other query values are kept.
- */
+/** The same page with `?tab=` set (`/settings?tab=<name>`). Other query values are kept. */
 export function settingsTabUrl(currentUrl: string, tab: SettingsTab): string {
     const url = new URL(currentUrl, 'http://localhost');
 

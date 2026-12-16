@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Admin\ActivityLabels;
 use App\Domain\Admin\AdminAudit;
 use App\Domain\Admin\AdminDashboard;
+use App\Domain\Admin\Models\AdminActivityLog;
+use App\Domain\Admin\Models\ErrorLog;
 use App\Domain\Billing\Enums\CreditTransactionType;
 use App\Domain\Billing\Enums\PaymentStatus;
 use App\Domain\Billing\Models\CreditTransaction;
@@ -21,12 +24,19 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Admin Dashboard, Contact Messages and Transactions (HLD A7). Read-only apart from a message's
- * New/Read status. Props are closures, so the 15 s Dashboard poll computes only `ops`.
+ * Admin Dashboard, Contact Messages, Transactions and Activity Logs (HLD A7). Read-only apart from a
+ * message's New/Read status. Props are closures, so the 15 s Dashboard poll computes only `ops`.
  */
 class RecordsController extends Controller
 {
     private const int PER_PAGE = 20;
+
+    /** Shown for an audit entry with no admin: an operator command run on the server. */
+    private const string SERVER_ACTOR = 'Server command';
+
+    private const array LEVELS = ['warning', 'error', 'critical'];
+
+    private const array CATEGORIES = ['app', 'auth', 'payment', 'provider', 'generation'];
 
     public function dashboard(Request $request, AdminDashboard $dashboard): Response
     {
@@ -148,6 +158,87 @@ class RecordsController extends Controller
                 'created_at' => $payment->created_at?->toJSON(),
             ]),
             'deletedUserIds' => $deleted,
+        ]);
+    }
+
+    /** Admin Activity and System Errors (A7 row 8, G-2): both read-only, filtered by UTC day. */
+    public function logs(Request $request, ActivityLabels $labels): Response
+    {
+        $level = self::text($request, 'level');
+        $category = self::text($request, 'category');
+        $filters = [
+            'tab' => $request->query('tab') === 'errors' ? 'errors' : 'activity',
+            'admin' => self::text($request, 'admin'),
+            'action' => self::text($request, 'action'),
+            'target' => self::text($request, 'target'),
+            'level' => in_array($level, self::LEVELS, true) ? $level : null,
+            'category' => in_array($category, self::CATEGORIES, true) ? $category : null,
+            'critical' => $request->boolean('critical'),
+            'from' => self::day($request, 'from'),
+            'to' => self::day($request, 'to'),
+        ];
+
+        $logs = AdminActivityLog::query()
+            ->with('admin:id,name')
+            ->when($filters['admin'] !== null, fn (Builder $query) => $filters['admin'] === self::SERVER_ACTOR
+                ? $query->whereNull('admin_id')
+                : $query->whereHas('admin', fn (Builder $admin) => $admin->where('name', $filters['admin'])))
+            ->when($filters['action'] !== null, fn (Builder $query) => $query->where('action', $filters['action']))
+            ->when($filters['target'] !== null, fn (Builder $query) => $query->where('target_type', $filters['target']))
+            ->when($filters['from'] !== null, fn (Builder $query) => $query->where('created_at', '>=', CarbonImmutable::parse((string) $filters['from'], 'UTC')))
+            ->when($filters['to'] !== null, fn (Builder $query) => $query->where('created_at', '<', CarbonImmutable::parse((string) $filters['to'], 'UTC')->addDay()))
+            ->latest('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
+        $targetLabels = $labels->for($logs->getCollection());
+
+        // A group belongs to the days it was last seen in.
+        $errors = ErrorLog::query()
+            ->when($filters['level'] !== null, fn (Builder $query) => $query->where('level', $filters['level']))
+            ->when($filters['critical'], fn (Builder $query) => $query->where('level', 'critical'))
+            ->when($filters['category'] !== null, fn (Builder $query) => $query->where('category', $filters['category']))
+            ->when($filters['from'] !== null, fn (Builder $query) => $query->where('last_seen', '>=', CarbonImmutable::parse((string) $filters['from'], 'UTC')))
+            ->when($filters['to'] !== null, fn (Builder $query) => $query->where('last_seen', '<', CarbonImmutable::parse((string) $filters['to'], 'UTC')->addDay()))
+            ->orderByDesc('last_seen')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
+
+        return Inertia::render('admin/ActivityLogs', [
+            'filters' => $filters,
+            'logs' => $logs->through(fn (AdminActivityLog $log): array => [
+                'id' => $log->id,
+                'admin_name' => $log->admin->name ?? self::SERVER_ACTOR,
+                'action' => $log->action,
+                'target_type' => (string) $log->target_type,
+                'target_id' => $log->target_id,
+                'target_label' => $targetLabels[$log->id],
+                'before' => $log->before,
+                'after' => $log->after,
+                'ip' => $log->ip ?? '—',
+                'created_at' => $log->created_at->toJSON(),
+            ]),
+            'errors' => $errors->through(fn (ErrorLog $error): array => [
+                'id' => $error->id,
+                'level' => $error->level,
+                'category' => $error->category,
+                'message' => $error->message,
+                'first_seen' => $error->first_seen->toJSON(),
+                'last_seen' => $error->last_seen->toJSON(),
+                'count' => $error->count,
+                'alert_sent' => $error->alerts_sent > 0,
+                'context' => (object) array_map(
+                    fn (mixed $value): mixed => is_scalar($value) || $value === null ? $value : json_encode($value),
+                    $error->context ?? [],
+                ),
+            ]),
+            'options' => [
+                'admins' => AdminActivityLog::query()->with('admin:id,name')->select('admin_id')->distinct()->get()
+                    ->map(fn (AdminActivityLog $log): string => $log->admin->name ?? self::SERVER_ACTOR)
+                    ->unique()->sort()->values()->all(),
+                'actions' => AdminActivityLog::query()->distinct()->orderBy('action')->pluck('action')->all(),
+                'targets' => AdminActivityLog::query()->whereNotNull('target_type')->distinct()->orderBy('target_type')->pluck('target_type')->all(),
+            ],
         ]);
     }
 

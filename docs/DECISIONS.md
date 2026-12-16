@@ -708,10 +708,24 @@ Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
 - **Background toast:** the same reason. The status response and the shared notices have a new `failure_message`.
 - **The provider's own words:** users see them only for 503. Other errors' texts are about our account (quota, billing, key), so users get our wording.
 - **Logging:** every failed call writes one Warning (Error for a refused request), so it is in `laravel.log` and System Errors, with the provider's words masked. The text of a refused request (4xx) is never kept, because it could quote the prompt (G-9). Safety blocks are not logged.
-- **HLD not edited yet** (A6 U2 message table and text, B2.2, C5.1, C6, C6.5). Needs the owner's approval.
+- **HLD updated** (A6 U2, B2.2, C5.1, C6, C6.5) with the owner's approval.
 
 ## D-073 — Seeded template prompts no longer fix a length (owner, 2026-12-16; follows D-071)
 
 - **Owner's rule:** the length comes only from the user's choice. Word, character, second and item counts are removed from the system prompts and descriptions in `TemplateSeeder`; a test checks this.
 - **Kept:** limits for one item, not the output: Google headline 30, Meta headline 40 and description 30, product title 70 characters. The three hashtag groups also stay (`output_lengths.php` counts per group).
 - **Existing databases are not changed** (owner's choice): the seeder skips a database that has categories, so the dev templates keep the old prompts until an admin edits them or the database is seeded fresh. The length section still tells the AI model to ignore a total length in a template.
+
+## D-074 — Phase 11.5: one Settings page and optional superadmin 2FA (2026-12-16)
+
+- **Owner's choices:** connect the whole Settings page (all tabs at `/settings?tab=<name>`, replacing D-020's preview-only scheme) and the user Dashboard. The starter settings pages are removed.
+- **2FA (technical):** managed only through `/settings/two-factor/*`; Fortify's own management routes answer 403 and only the challenge stays open. A new secret waits encrypted in the session for 15 minutes and replaces nothing until a code from it is confirmed. A new device keeps the recovery codes; a used recovery code is removed, not replaced. Each change is in the Admin Activity Log.
+- **Deletion and password (technical):** the typed DELETE is checked on the server; a Google-only user is deleted in the Google callback after `prompt=login`. Password change is read-only during maintenance (HLD A2).
+- **Dashboard (technical):** "this month" is the UTC calendar month; "Total Generations" counts Completed only.
+- **Open:** HLD A2 lets unverified users delete their account; the route still requires `verified` (D-044).
+
+## D-075 — The seeder sets up all models in config, switched on (owner, 2026-12-16; replaces the seeder part of D-045)
+
+- **Owner's rule:** after a seeder run, every model in `config('ai.gemini.models')` is ready in the UI and usable, with its limits (`RPM`, `TPM`, `RPD`, `max_concurrency`, `languages`) taken from config.
+- **Key:** `GEMINI_API_KEY` from `.env` is stored encrypted by the seeder. Without it the models are on but not offered until the admin adds a key.
+- **Re-runs (technical):** adds missing models and finishes ones with no limits; never overwrites limits, switches or a saved key.

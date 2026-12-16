@@ -395,5 +395,14 @@ After each step: run the affected tests, report real results, give a `git commit
 - 2026-12-16 also uncommitted: D-069 (users choose the AI model; tests in `tests/Feature/Generation/ModelChoiceTest.php`). Open: update the HLD lines listed in D-069 (owner's approval). Run `php artisan migrate` on any other database.
 - 2026-12-16 also uncommitted: D-070 (every model that is on is active; choosing one is required). HLD lines for D-069/D-070 still need the owner's approval.
 - 2026-12-16 also uncommitted: D-071 (output length, `config/output_lengths.php`, tests in `tests/Feature/Generation/OutputLengthTest.php`). The HLD now matches D-068 to D-071; the open HLD items above are done.
-- 2026-12-16 also uncommitted: D-072 (failure messages in `GenerationEvents::FAILURES`, failed calls logged by `RunGeneration::logFailure`). Open: HLD A6 U2, B2.2, C5.1, C6 and C6.5 still have the old text; needs the owner's approval.
+- 2026-12-16 also uncommitted: D-072 (failure messages in `GenerationEvents::FAILURES`, failed calls logged by `RunGeneration::logFailure`). The HLD (A6 U2, B2.2, C5.1, C6, C6.5) is updated for it.
 - 2026-12-16 also uncommitted: D-073 (`TemplateSeeder` prompts without lengths). The dev database still has the old prompts, by the owner's choice.
+
+## Update 2026-12-16 — 11.4, 11.5, Dashboard and 11.6 done (uncommitted)
+- Phase 11 is built. See D-074 and the CURRENT_STATUS entry of the same date.
+- Owner to try in the browser: Settings tabs, turning 2FA on and off, a new device, Google connect/unlink, Quick Generate on `/dashboard`.
+- Open: HLD A2 lets unverified users delete their account, the route still requires `verified`; `resources/js/pages/Dashboard.vue` (starter placeholder) is now unused and can be deleted; `password-if-set` middleware is unused.
+- The dev database's Gemini provider and model are off with no limits, so the form shows "No AI model available" (set up in Admin → AI Providers).
+- `config/ai.php` has uncommitted edits (limits, concurrency, languages, fixed model id) not made as part of these steps; no code reads the new keys as far as searched.
+- Next: Stage E (testing and hardening), after approval.
+- 2026-12-16 D-075: `AiProviderSeeder` sets up all four models. Owner: add `GEMINI_API_KEY` to `.env`, then `php artisan db:seed --class=AiProviderSeeder`. Uncommitted.

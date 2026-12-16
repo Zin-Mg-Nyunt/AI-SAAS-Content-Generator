@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Laravel\Fortify\Events\RecoveryCodeReplaced;
+use Laravel\Fortify\Fortify;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
@@ -168,6 +170,24 @@ class User extends Authenticatable implements MustVerifyEmail
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new ResetPasswordNotification($token));
+    }
+
+    /**
+     * A used recovery code is removed, not replaced by an unseen new one as Fortify does, so each
+     * code works once and Settings → Two-Factor can show how many are left (HLD A5, U6).
+     *
+     * @param  string  $code
+     */
+    public function replaceRecoveryCode($code): void
+    {
+        $remaining = array_values(array_filter(
+            $this->recoveryCodes(),
+            fn (string $stored): bool => ! hash_equals($stored, $code),
+        ));
+
+        $this->forceFill(['two_factor_recovery_codes' => Fortify::currentEncrypter()->encrypt(json_encode($remaining))])->save();
+
+        RecoveryCodeReplaced::dispatch($this, $code);
     }
 
     /** An elapsed temporary suspension no longer counts (HLD B5.4). */

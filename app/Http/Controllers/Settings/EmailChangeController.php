@@ -91,7 +91,7 @@ class EmailChangeController extends Controller
      */
     public function confirm(Request $request, string $token, ConfirmEmailChange $confirm): RedirectResponse
     {
-        $destination = $request->user() !== null ? route('profile.edit') : route('login');
+        $destination = $request->user() !== null ? SettingsPageController::url('email') : route('login');
 
         try {
             $result = $confirm->handle($token, $request->session()->getId());

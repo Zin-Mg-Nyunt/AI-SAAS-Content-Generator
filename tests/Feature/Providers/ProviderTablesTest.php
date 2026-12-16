@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Generation\ModelChoices;
 use App\Domain\Providers\Enums\HealthStatus;
 use App\Domain\Providers\Models\AiProvider;
 use App\Domain\Providers\Models\AiProviderModel;
@@ -125,30 +126,46 @@ test('the tables have the HLD columns', function () {
         ->and(Schema::getColumnListing('provider_usage_windows'))->toContain('window', 'window_start', 'requests', 'tokens');
 });
 
-test('the seeder creates only the free-tier model from config: off, no key, no limits', function () {
-    config(['ai.gemini.default_model' => 'configured-model-id']);
+test('the seeder sets up every model in config, on and with its limits', function () {
+    config(['ai.gemini.api_key' => 'seed-key']);
 
     $this->seed(AiProviderSeeder::class);
 
     $provider = AiProvider::sole();
-    $model = $provider->models()->sole();
 
-    expect($provider->driver)->toBe('gemini')
-        ->and($provider->credentials)->toBeNull()
-        ->and($provider->is_enabled)->toBeFalse()
-        ->and($model->model_id)->toBe('configured-model-id')
-        ->and($model->is_enabled)->toBeFalse()
-        ->and([$model->rpm_limit, $model->tpm_limit, $model->rpd_limit])->toBe([null, null, null]);
+    expect($provider->is_enabled)->toBeTrue()
+        ->and($provider->credentials)->toBe(['api_key' => 'seed-key'])
+        ->and($provider->models()->orderBy('priority')->pluck('model_id')->all())->toBe(array_keys(config('ai.gemini.models')))
+        ->and($provider->models()->where('is_enabled', true)->count())->toBe(4)
+        ->and(app(ModelChoices::class)->options())->toHaveCount(4);
 });
 
-test('the seeder defaults to the free-tier model id and never overwrites existing providers', function () {
-    expect(config('ai.gemini.default_model'))->toBe('gemini-3.5-flash-lite');
+test('without a key the models are ready but not offered to users', function () {
+    config(['ai.gemini.api_key' => null]);
 
     $this->seed(AiProviderSeeder::class);
-    AiProvider::sole()->update(['label' => 'Edited by admin']);
+
+    expect(AiProvider::sole()->credentials)->toBeNull()
+        ->and(AiProviderModel::query()->where('is_enabled', true)->count())->toBe(4)
+        ->and(app(ModelChoices::class)->options())->toBe([]);
+});
+
+test('running the seeder again finishes an unset model and keeps what the admin set', function () {
+    config(['ai.gemini.api_key' => 'seed-key']);
+    $provider = AiProvider::factory()->create(['driver' => 'gemini', 'is_enabled' => false, 'credentials' => null]);
+    $unset = AiProviderModel::factory()->for($provider, 'provider')->create([
+        'model_id' => 'gemini-3.5-flash-lite', 'label' => 'Kept label', 'is_enabled' => false,
+        'rpm_limit' => null, 'tpm_limit' => null, 'rpd_limit' => null,
+    ]);
+    $edited = AiProviderModel::factory()->for($provider, 'provider')->create([
+        'model_id' => 'gemini-3.6-flash', 'is_enabled' => false, 'rpm_limit' => 2, 'tpm_limit' => 100, 'rpd_limit' => 9,
+    ]);
+
+    $this->seed(AiProviderSeeder::class);
     $this->seed(AiProviderSeeder::class);
 
     expect(AiProvider::count())->toBe(1)
-        ->and(AiProviderModel::count())->toBe(1)
-        ->and(AiProvider::sole()->label)->toBe('Edited by admin');
+        ->and(AiProviderModel::count())->toBe(4)
+        ->and($unset->refresh()->only(['label', 'is_enabled', 'rpm_limit']))->toBe(['label' => 'Kept label', 'is_enabled' => true, 'rpm_limit' => 15])
+        ->and($edited->refresh()->only(['is_enabled', 'rpm_limit']))->toBe(['is_enabled' => false, 'rpm_limit' => 2]);
 });

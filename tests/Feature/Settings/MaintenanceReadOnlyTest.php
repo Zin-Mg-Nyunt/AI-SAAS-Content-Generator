@@ -68,7 +68,7 @@ test('during maintenance saving, deleting and starting a generation or purchase 
 test('the superadmin keeps their own features during maintenance, except buying credits', function () {
     ($this->maintenance)();
 
-    $this->actingAs($this->admin)->patch(route('profile.update'), ['name' => 'Boss 2'])->assertRedirect(route('profile.edit'));
+    $this->actingAs($this->admin)->patch(route('profile.update'), ['name' => 'Boss 2'])->assertRedirect('/settings?tab=profile');
     $this->actingAs($this->admin)->post(route('tones.store'), newTone())->assertRedirect();
     $this->actingAs($this->admin)->get(route('admin.settings.show'))->assertOk();
 
@@ -80,7 +80,7 @@ test('the superadmin keeps their own features during maintenance, except buying 
 test('with maintenance off nothing is refused', function () {
     ($this->maintenance)(false);
 
-    $this->actingAs($this->user)->patch(route('profile.update'), ['name' => 'New'])->assertRedirect(route('profile.edit'));
+    $this->actingAs($this->user)->patch(route('profile.update'), ['name' => 'New'])->assertRedirect('/settings?tab=profile');
     $this->actingAs($this->user)->post(route('tones.store'), newTone())->assertRedirect();
 
     expect($this->user->fresh()->name)->toBe('New')->and(CustomTone::query()->count())->toBe(1);

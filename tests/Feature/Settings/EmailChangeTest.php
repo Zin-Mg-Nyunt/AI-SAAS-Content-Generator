@@ -141,16 +141,16 @@ test('a pending change can be cancelled', function () {
     expect(EmailChangeRequest::count())->toBe(0);
 });
 
-test('the profile page shows the pending change until it expires', function () {
+test('the settings page shows the pending change until it expires', function () {
     $user = User::factory()->create();
     requestChange($user, 'new@example.com', $this);
 
-    $this->actingAs($user)->get(route('profile.edit'))
+    $this->actingAs($user)->get(route('settings.edit', ['tab' => 'email']))
         ->assertInertia(fn ($page) => $page->where('pendingEmailChange.email', 'new@example.com'));
 
     $this->travel(61)->minutes();
 
-    $this->actingAs($user)->get(route('profile.edit'))
+    $this->actingAs($user)->get(route('settings.edit', ['tab' => 'email']))
         ->assertInertia(fn ($page) => $page->where('pendingEmailChange', null));
 });
 
@@ -180,7 +180,7 @@ test('confirming while signed in keeps this browser and goes to Settings', funct
     $user = User::factory()->create();
     $token = requestChange($user, 'new@example.com', $this);
 
-    $this->actingAs($user)->post(route('email-change.apply', $token))->assertRedirect(route('profile.edit'));
+    $this->actingAs($user)->post(route('email-change.apply', $token))->assertRedirect('/settings?tab=email');
 
     $this->assertAuthenticatedAs($user);
 });

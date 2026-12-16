@@ -82,6 +82,8 @@ class AppServiceProvider extends ServiceProvider
                 'code' => 'rate_limited',
                 'message' => 'Too many purchase attempts. Please wait a minute and try again.',
             ], 429, $headers)));
+        // Settings → Two-Factor code checks and switch-off (HLD A5: 5 attempts per minute, as the challenge).
+        RateLimiter::for('two-factor-manage', fn ($request) => Limit::perMinute(5)->by('two-factor-manage:'.$request->user()?->getAuthIdentifier()));
         RateLimiter::for('password-setup', fn ($request) => Limit::perHour(3)->by((string) $request->user()?->getAuthIdentifier()));
     }
 

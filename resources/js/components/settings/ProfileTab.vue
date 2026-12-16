@@ -11,15 +11,23 @@ import { Spinner } from '@/components/ui/spinner';
 import { useSettingsActions } from '@/composables/actions/settings';
 import { getInitials } from '@/composables/useInitials';
 import { ERROR_TOAST_DURATION_MS } from '@/lib/flashToast';
+import { useNavTarget } from '@/lib/navigation';
+import { toUrl } from '@/lib/utils';
 import { memberSince, validateName } from '@/lib/settings';
 import type { User } from '@/types';
 import { toast } from 'vue-sonner';
+import GoogleUnlinkDialog from './GoogleUnlinkDialog.vue';
 import SettingsCard from './SettingsCard.vue';
 
-/** Profile tab (HLD U6, design p6): editable name; the email changes in the Email tab. */
+/**
+ * Profile tab (HLD U6, design p6): editable name; the email changes in the Email
+ * tab. Sign-in methods with Connect Google or Unlink Google (one Google account at
+ * a time, D-041).
+ */
 const props = defineProps<{
     user: User;
     googleEmail: string | null;
+    googleReauthenticated: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -27,6 +35,10 @@ const emit = defineEmits<{
 }>();
 
 const settings = useSettingsActions();
+const navTarget = useNavTarget();
+/** A full page visit: password confirmation first if needed, then Google. */
+const connectGoogle = computed(() => navTarget('/settings/google/connect'));
+const unlinkOpen = ref(false);
 
 const savedName = ref(props.user.name);
 const name = ref(props.user.name);
@@ -34,6 +46,10 @@ const error = ref<string>();
 const isSaving = ref(false);
 
 const changed = computed(() => name.value.trim() !== savedName.value);
+
+function connect(): void {
+    window.location.assign(toUrl(connectGoogle.value.href));
+}
 
 async function save(): Promise<void> {
     error.value = validateName(name.value).name;
@@ -50,13 +66,19 @@ async function save(): Promise<void> {
 
     if (!result.ok) {
         error.value = result.errors?.name;
-        toast.error(result.message, { duration: ERROR_TOAST_DURATION_MS });
+
+        if (result.message) {
+            toast.error(result.message, { duration: ERROR_TOAST_DURATION_MS });
+        }
 
         return;
     }
 
     savedName.value = name.value.trim();
-    toast.success(result.message);
+
+    if (result.message) {
+        toast.success(result.message);
+    }
 }
 </script>
 
@@ -149,6 +171,26 @@ async function save(): Promise<void> {
                         }}</span
                     >
                 </Badge>
+                <Button
+                    v-if="user.has_google"
+                    variant="ghost"
+                    size="sm"
+                    class="h-6 px-2 text-xs"
+                    @click="unlinkOpen = true"
+                >
+                    Unlink Google
+                </Button>
+                <Button
+                    v-else
+                    variant="outline"
+                    size="sm"
+                    class="h-6 px-2 text-xs"
+                    :disabled="!connectGoogle.available"
+                    @click="connect"
+                >
+                    <span class="font-semibold" aria-hidden="true">G</span>
+                    Connect Google
+                </Button>
             </div>
         </div>
 
@@ -170,4 +212,10 @@ async function save(): Promise<void> {
             </Button>
         </template>
     </SettingsCard>
+
+    <GoogleUnlinkDialog
+        v-model:open="unlinkOpen"
+        :user="user"
+        :reauthenticated="googleReauthenticated"
+    />
 </template>

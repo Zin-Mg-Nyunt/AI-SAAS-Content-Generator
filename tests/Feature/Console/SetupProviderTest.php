@@ -20,7 +20,7 @@ test('it creates the provider, stores the key encrypted, and turns generation on
         ->doesntExpectOutputToContain('test-key-123')
         ->assertSuccessful();
 
-    $model = AiProviderModel::query()->sole();
+    $model = AiProviderModel::query()->where('model_id', config('ai.gemini.default_model'))->sole();
 
     expect($model->only(['rpm_limit', 'tpm_limit', 'rpd_limit', 'is_enabled']))
         ->toBe(['rpm_limit' => 15, 'tpm_limit' => 250000, 'rpd_limit' => 1000, 'is_enabled' => true])
@@ -51,7 +51,8 @@ test('a limit that is not a positive number saves nothing', function (string $li
         ->assertFailed();
 
     expect(AiProvider::query()->sole()->credentials)->toBeNull()
-        ->and(AiProviderModel::query()->sole()->is_enabled)->toBeFalse();
+        // What the seeder wrote stays as it was (D-075).
+        ->and(AiProviderModel::query()->where('model_id', config('ai.gemini.default_model'))->sole()->rpm_limit)->toBe(15);
 })->with(['0', '-1', 'many', '']);
 
 test('the key is required the first time', function () {

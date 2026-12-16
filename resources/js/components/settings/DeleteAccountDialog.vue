@@ -48,6 +48,7 @@ const fields = reactive<DeleteAccountFields>({
 const errors = ref<Partial<Record<keyof DeleteAccountFields, string>>>({});
 const busy = ref(false);
 
+/** Preview only: the server never offers deletion to a superadmin (D-039). */
 const isAdmin = computed(() => props.user.role === 'admin');
 const needsPassword = computed(() => props.user.has_password);
 const canSubmit = computed(
@@ -92,13 +93,19 @@ async function submit(): Promise<void> {
 
     if (!result.ok) {
         errors.value = (result.errors ?? {}) as typeof errors.value;
-        toast.error(result.message, { duration: ERROR_TOAST_DURATION_MS });
+
+        if (result.message) {
+            toast.error(result.message, { duration: ERROR_TOAST_DURATION_MS });
+        }
 
         return;
     }
 
     open.value = false;
-    toast.success(result.message);
+
+    if (result.message) {
+        toast.success(result.message);
+    }
 }
 </script>
 
@@ -243,6 +250,13 @@ async function submit(): Promise<void> {
                         autocomplete="off"
                         autocapitalize="characters"
                         spellcheck="false"
+                        :aria-invalid="errors.confirmation ? 'true' : undefined"
+                        aria-describedby="delete-confirmation-error"
+                        @input="clearError('confirmation')"
+                    />
+                    <FieldError
+                        id="delete-confirmation-error"
+                        :message="errors.confirmation"
                     />
                 </div>
             </form>

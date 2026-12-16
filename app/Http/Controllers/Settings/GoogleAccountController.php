@@ -49,7 +49,10 @@ class GoogleAccountController extends Controller
             return redirect(self::SETTINGS_URL)->withErrors(['google' => 'Google is not linked to this account.']);
         }
 
-        GoogleIntent::start($request->session(), $user, GoogleIntent::REAUTH);
+        // Back to the tab that asked for it: Profile (unlink) or Email (email change, D-044).
+        $tab = $request->query('tab') === 'email' ? 'email' : 'profile';
+
+        GoogleIntent::start($request->session(), $user, GoogleIntent::REAUTH, $tab);
 
         /** @var GoogleProvider $google */
         $google = Socialite::driver('google');

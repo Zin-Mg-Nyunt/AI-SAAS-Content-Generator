@@ -21,9 +21,11 @@ import type { AuthHeading } from '@/lib/auth';
 import { isCompleteCode, recoveryCodesText } from '@/lib/twoFactor';
 
 /**
- * Admin 2FA enrolment (HLD A3 P2c, A5, G-22): scan the QR code or enter the key,
- * confirm one code, then save 8 single-use recovery codes. The codes live only in
- * this component's memory and are never shown again.
+ * Superadmin 2FA setup (HLD A3 P2c, A5, D-040), opened from Settings → Two-Factor:
+ * scan the QR code or enter the key, confirm one code (2FA is on from then, and the
+ * admin stays signed in), then save 8 single-use recovery codes. The codes live only
+ * in this component's memory and are never shown again. Cancel goes back to Settings
+ * and changes nothing.
  */
 const props = defineProps<{
     qrSvg: string;
@@ -33,7 +35,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     heading: [heading: AuthHeading | null];
-    logout: [];
+    cancel: [];
 }>();
 
 const twoFactor = useTwoFactorActions();
@@ -179,9 +181,10 @@ async function finish(): Promise<void> {
             type="button"
             variant="ghost"
             class="w-full"
-            @click="emit('logout')"
+            :disabled="isVerifying"
+            @click="emit('cancel')"
         >
-            Log out
+            Cancel
         </Button>
     </form>
 
@@ -228,7 +231,7 @@ async function finish(): Promise<void> {
             @click="finish"
         >
             <Spinner v-if="isFinishing" class="size-4" />
-            Finish and go to Admin
+            Finish and go to Settings
         </Button>
     </div>
 </template>

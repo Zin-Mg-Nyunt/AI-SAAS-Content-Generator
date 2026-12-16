@@ -2,33 +2,21 @@
 
 namespace App\Http\Controllers\Settings;
 
-use App\Domain\Admin\SettingsRepository;
-use App\Domain\Identity\Actions\DeleteAccount;
+use App\Domain\Identity\Actions\DeleteOwnAccount;
+use App\Domain\Identity\GoogleIntent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Inertia\Response;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\GoogleProvider;
+use Symfony\Component\HttpFoundation\Response;
 
 class ProfileController extends Controller
 {
-    /**
-     * Show the user's profile settings page.
-     */
-    public function edit(Request $request): Response
-    {
-        return Inertia::render('settings/Profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
-            'status' => $request->session()->get('status'),
-            'pendingEmailChange' => $this->pendingEmailChange($request),
-        ]);
-    }
-
     /**
      * Update the user's name. The email changes only through a confirmed request (HLD B1.3).
      */
@@ -38,52 +26,40 @@ class ProfileController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 
-        return to_route('profile.edit');
+        return redirect(SettingsPageController::url('profile'));
     }
 
-    /**
-     * Delete the user's profile.
-     */
     /**
      * Deletes the user's own account (HLD B1.4) through the same DeleteAccount process an admin
-     * uses. A superadmin has no Delete Account option; ordinary users can't delete during
-     * maintenance (read-only, B5.7).
+     * uses. A superadmin has no Delete Account option (the request refuses with 403); ordinary
+     * users can't delete during maintenance (read-only, B5.7). A password user confirms with the
+     * current password here; a Google-only user is sent to Google (`prompt=login`) and the
+     * callback finishes the deletion once the same linked Google account comes back within
+     * 5 minutes (D-041).
      */
-    public function destroy(ProfileDeleteRequest $request, DeleteAccount $deleteAccount, SettingsRepository $settings): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, DeleteOwnAccount $deleteOwnAccount): Response
     {
+        /** @var User $user */
         $user = $request->user();
+        $field = $user->password === null ? 'confirmation' : 'password';
 
-        abort_if($user->isSuperAdmin(), 403);
-
-        $maintenance = $settings->group('maintenance');
-
-        if (filter_var($maintenance['enabled'], FILTER_VALIDATE_BOOL)) {
-            throw ValidationException::withMessages(['password' => (string) $maintenance['message']]);
+        if (($message = $deleteOwnAccount->blockedMessage()) !== null) {
+            throw ValidationException::withMessages([$field => $message]);
         }
 
-        $deleteAccount->handle($user);
-
-        Auth::logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Your account was deleted.']);
-
-        return redirect('/');
-    }
-
-    /**
-     * @return array{email: string, expires_at: string}|null
-     */
-    private function pendingEmailChange(Request $request): ?array
-    {
-        $pending = $request->user()->emailChangeRequest;
-
-        if ($pending === null || $pending->isExpired()) {
-            return null;
+        if ($user->password !== null) {
+            return $deleteOwnAccount->handle($request, $user);
         }
 
-        return ['email' => $pending->new_email, 'expires_at' => $pending->expires_at->toIso8601String()];
+        if (! $user->socialAccounts()->where('provider', 'google')->exists()) {
+            throw ValidationException::withMessages(['confirmation' => 'Set a password first, then delete the account with it.']);
+        }
+
+        GoogleIntent::start($request->session(), $user, GoogleIntent::DELETE, 'delete-account');
+
+        /** @var GoogleProvider $google */
+        $google = Socialite::driver('google');
+
+        return Inertia::location($google->with(['prompt' => 'login'])->redirect());
     }
 }

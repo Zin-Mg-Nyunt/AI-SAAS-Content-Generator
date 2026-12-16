@@ -10,12 +10,13 @@ use Illuminate\Support\Facades\Route;
 
 // Admin area (HLD A7): the superadmin only; the 2FA gate applies while they have 2FA on (D-040).
 Route::middleware(['auth', 'role:superadmin'])->prefix('admin')->name('admin.')->group(function () {
-    // Dashboard, Contact Messages and Transactions (A7): read-only apart from a message's status.
+    // Dashboard, Contact Messages, Transactions and Activity Logs (A7): read-only apart from a message's status.
     Route::controller(RecordsController::class)->group(function () {
         Route::get('/', 'dashboard')->name('dashboard');
         Route::get('messages', 'messages')->name('messages.index');
         Route::patch('messages/{message}', 'updateMessage')->whereNumber('message')->name('messages.update');
         Route::get('transactions', 'transactions')->name('transactions.index');
+        Route::get('activity-logs', 'logs')->name('activity-logs.index');
     });
 
     // Settings (A7, B5.7): one save per tab, each audited; the logo and favicon go with General.

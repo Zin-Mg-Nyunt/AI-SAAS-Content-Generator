@@ -76,6 +76,15 @@ async function logout(): Promise<void> {
     }
 }
 
+/** Leaving the 2FA setup goes back to Settings; nothing was changed (D-040). */
+async function cancelSetup(): Promise<void> {
+    const result = await twoFactorActions.cancelSetup();
+
+    if (result.message) {
+        toast.info(result.message);
+    }
+}
+
 function switchMode(mode: AuthMode): void {
     if (mode === props.mode) {
         return;
@@ -222,7 +231,7 @@ function switchMode(mode: AuthMode): void {
                         :secret="twoFactor.secret"
                         :site-name="settings.site_name"
                         @heading="(value) => (headingOverride = value)"
-                        @logout="logout"
+                        @cancel="cancelSetup"
                     />
                     <TwoFactorChallenge
                         v-else-if="mode === 'two-factor'"

@@ -35,6 +35,6 @@ test('a guest cannot save a theme', function () {
 test('the page uses the saved theme of a signed-in user over the cookie', function () {
     $user = User::factory()->create(['theme' => 'dark']);
 
-    $this->actingAs($user)->withUnencryptedCookie('appearance', 'light')->get(route('appearance.edit'))
+    $this->actingAs($user)->withUnencryptedCookie('appearance', 'light')->get(route('settings.edit', ['tab' => 'appearance']))
         ->assertViewHas('appearance', 'dark');
 });

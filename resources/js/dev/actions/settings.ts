@@ -83,6 +83,54 @@ export const mockSettingsActions: SettingsActions = {
         return { ok: true, message: 'Appearance saved.' };
     },
 
+    async unlinkGoogle(fields) {
+        await pause();
+
+        if (
+            'current_password' in fields &&
+            fields.current_password === 'wrong'
+        ) {
+            return {
+                ok: false,
+                message: 'Please check the highlighted field.',
+                errors: {
+                    current_password: 'The password is incorrect.',
+                },
+            };
+        }
+
+        return {
+            ok: true,
+            message: 'Preview: Google would be unlinked from this account.',
+        };
+    },
+
+    async turnOnTwoFactor() {
+        await pause();
+
+        return {
+            ok: true,
+            message: 'Preview: the 2FA setup page would open next.',
+        };
+    },
+
+    async turnOffTwoFactor(password) {
+        await pause();
+
+        if (password === 'wrong') {
+            return {
+                ok: false,
+                message: 'Please check the highlighted field.',
+                errors: { password: 'The password is incorrect.' },
+            };
+        }
+
+        return {
+            ok: true,
+            message: 'Preview: two-factor authentication would be off.',
+        };
+    },
+
     async regenerateRecoveryCodes(code) {
         await pause();
 

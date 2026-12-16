@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleCheck, Mail } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import FieldError from '@/components/FieldError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,8 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useSettingsActions } from '@/composables/actions/settings';
 import { ERROR_TOAST_DURATION_MS } from '@/lib/flashToast';
+import { useNavTarget } from '@/lib/navigation';
+import { toUrl } from '@/lib/utils';
 import { validateEmailChange } from '@/lib/settings';
 import type { PendingEmailChange, User } from '@/types';
 import SettingsCard from './SettingsCard.vue';
@@ -17,13 +19,35 @@ import SettingsCard from './SettingsCard.vue';
 /**
  * Email tab (HLD U6, B1.3, design p7): a link goes to the new address; the
  * current email stays active until it is confirmed. Resend and Cancel while pending.
+ * Asking for a change needs a recent password confirmation (the server opens it and
+ * the user sends again), or for a Google-only user a fresh Google sign-in (D-044).
  */
 const props = defineProps<{
     user: User;
     pendingEmailChange: PendingEmailChange | null;
+    /** Field errors from the server (`errors` prop). */
+    serverErrors: Record<string, string>;
 }>();
 
 const settings = useSettingsActions();
+const navTarget = useNavTarget();
+const reauthenticate = computed(() =>
+    navTarget('/settings/google/reauthenticate?tab=email'),
+);
+/** Set when the server asks a Google-only user to sign in with Google again. */
+const reauthMessage = ref<string | undefined>(
+    props.serverErrors.reauthenticate,
+);
+watch(
+    () => props.serverErrors.reauthenticate,
+    (value) => {
+        reauthMessage.value = value;
+    },
+);
+
+function continueWithGoogle(): void {
+    window.location.assign(toUrl(reauthenticate.value.href));
+}
 
 const pending = ref<PendingEmailChange | null>(props.pendingEmailChange);
 watch(
@@ -38,7 +62,15 @@ const error = ref<string>();
 const busy = ref<'send' | 'resend' | 'cancel' | null>(null);
 
 function fail(message: string): void {
-    toast.error(message, { duration: ERROR_TOAST_DURATION_MS });
+    if (message) {
+        toast.error(message, { duration: ERROR_TOAST_DURATION_MS });
+    }
+}
+
+function succeed(message: string): void {
+    if (message) {
+        toast.success(message);
+    }
 }
 
 async function send(): Promise<void> {
@@ -57,17 +89,19 @@ async function send(): Promise<void> {
 
     if (!result.ok) {
         error.value = result.errors?.email;
-        fail(result.message);
+        reauthMessage.value = result.errors?.reauthenticate;
+        fail(reauthMessage.value ? '' : result.message);
 
         return;
     }
 
-    pending.value = {
+    pending.value = props.pendingEmailChange ?? {
         email,
         expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
     };
     newEmail.value = '';
-    toast.success(result.message);
+    reauthMessage.value = undefined;
+    succeed(result.message);
 }
 
 async function resend(): Promise<void> {
@@ -78,7 +112,7 @@ async function resend(): Promise<void> {
     busy.value = null;
 
     if (result.ok) {
-        toast.success(result.message);
+        succeed(result.message);
     } else {
         fail(result.message);
     }
@@ -98,7 +132,7 @@ async function cancel(): Promise<void> {
     }
 
     pending.value = null;
-    toast.success(result.message);
+    succeed(result.message);
 }
 </script>
 
@@ -167,6 +201,33 @@ async function cancel(): Promise<void> {
                         Cancel change
                     </Button>
                 </div>
+            </div>
+        </div>
+
+        <div
+            v-if="reauthMessage && !pending"
+            role="alert"
+            class="flex gap-3 rounded-md border border-border bg-muted/40 p-4 text-sm"
+        >
+            <span
+                class="mt-0.5 shrink-0 font-semibold text-muted-foreground"
+                aria-hidden="true"
+                >G</span
+            >
+            <div class="flex min-w-0 flex-col gap-2">
+                <p class="font-semibold">{{ reauthMessage }}</p>
+                <p class="text-[13px] text-muted-foreground">
+                    You sign in with Google, so confirm it's you with Google,
+                    then send the link again.
+                </p>
+                <Button
+                    size="sm"
+                    class="self-start"
+                    :disabled="!reauthenticate.available"
+                    @click="continueWithGoogle"
+                >
+                    Continue with Google
+                </Button>
             </div>
         </div>
 

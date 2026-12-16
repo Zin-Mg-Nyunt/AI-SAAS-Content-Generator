@@ -4,8 +4,8 @@ use App\Domain\Providers\Drivers\GeminiDriver;
 
 /*
  * AI provider settings, developer-controlled only (HLD C4, Part E). Values
- * marked "Starting value" in the HLD are tuned after launch. API keys are not
- * here: they are stored encrypted in the database (HLD C4.2).
+ * marked "Starting value" in the HLD are tuned after launch. API keys in use are
+ * stored encrypted in the database (HLD C4.2); the seeder's one comes from the environment.
  */
 return [
 
@@ -18,32 +18,58 @@ return [
     ],
 
     'gemini' => [
-        // The model the seeder creates, off until the admin turns it on (D-045). Free-tier only:
-        // the id is an environment value, never repeated elsewhere in the code.
+        // Read only by AiProviderSeeder, which stores it encrypted (D-075).
+        'api_key' => env('GEMINI_API_KEY'),
+
+        // The model `app:setup-provider` sets up.
         'default_model' => env('GEMINI_MODEL_ID', 'gemini-3.5-flash-lite'),
 
+        // RPM, TPM, RPD, max_concurrency and languages are the seeder's starting values (D-075);
+        // afterwards the admin's own values in the database are what count.
         // Model id => developer settings (HLD C4.2, G-32; D-046). A model missing here can't be
         // called: there is no default output budget. gemini-3.5-flash-lite: output limit 65,536
         // per Google's model page; 16,384 chosen by the owner. Thinking levels: minimal, low,
         // medium, high; minimal is the model default ("near-off", lowest latency).
         // `description` is what users see under the model id until the admin writes another (D-071).
         'models' => [
-            env('GEMINI_MODEL_ID', 'gemini-3.5-flash-lite') => [
+            'gemini-3.5-flash-lite' => [
                 'description' => 'Fast. Good for everyday content.',
                 'max_output_tokens' => 16384,
+                'RPM' => 15,
+                'TPM' => 250000,
+                'RPD' => 500,
                 'thinking_level' => 'minimal',
+                'max_concurrency' => 2,
+                'languages' => ['en', 'my'],
             ],
             'gemini-3.8-flash' => [
                 'description' => 'Newest model. Thinks before it writes, so it starts slower.',
                 'max_output_tokens' => 16384,
+                'RPM' => 5,
+                'TPM' => 250000,
+                'RPD' => 20,
+                'thinking_level' => 'low',
+                'max_concurrency' => 2,
+                'languages' => ['en', 'my'],
             ],
             'gemini-3.6-flash' => [
                 'description' => 'Thinks before it writes, so it starts slower.',
                 'max_output_tokens' => 16384,
+                'RPM' => 5,
+                'TPM' => 250000,
+                'RPD' => 20,
+                'thinking_level' => 'minimal',
+                'max_concurrency' => 2,
+                'languages' => ['en', 'my'],
             ],
             'gemini-3.1-flash-lite' => [
                 'description' => 'Fast and light. Good for short, simple content.',
                 'max_output_tokens' => 16384,
+                'RPM' => 15,
+                'TPM' => 250000,
+                'RPD' => 500,
+                'max_concurrency' => 2,
+                'languages' => ['en', 'my'],
             ],
         ],
 

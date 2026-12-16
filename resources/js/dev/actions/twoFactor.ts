@@ -70,6 +70,15 @@ export const mockTwoFactorActions: TwoFactorActions = {
         };
     },
 
+    async cancelSetup() {
+        await delay(300);
+
+        return {
+            ok: true,
+            message: 'Setup cancelled. (preview: nothing changed)',
+        };
+    },
+
     async logout() {
         await delay(300);
 

@@ -56,7 +56,16 @@ function clearError(field: keyof PasswordChangeFields): void {
 }
 
 function fail(message: string): void {
-    toast.error(message, { duration: ERROR_TOAST_DURATION_MS });
+    if (message) {
+        toast.error(message, { duration: ERROR_TOAST_DURATION_MS });
+    }
+}
+
+/** Empty when the server's own toast already said it. */
+function succeed(message: string): void {
+    if (message) {
+        toast.success(message);
+    }
 }
 
 async function save(): Promise<void> {
@@ -83,7 +92,7 @@ async function save(): Promise<void> {
     fields.current_password = '';
     fields.password = '';
     fields.password_confirmation = '';
-    toast.success(result.message);
+    succeed(result.message);
 }
 
 async function sendSetPasswordLink(): Promise<void> {
@@ -94,7 +103,7 @@ async function sendSetPasswordLink(): Promise<void> {
     isSending.value = false;
 
     if (result.ok) {
-        toast.success(result.message);
+        succeed(result.message);
     } else {
         fail(result.message);
     }

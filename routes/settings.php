@@ -7,13 +7,15 @@ use App\Http\Controllers\Settings\GoogleAccountController;
 use App\Http\Controllers\Settings\PasswordSetupController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\SettingsPageController;
+use App\Http\Controllers\Settings\TwoFactorController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
-    Route::redirect('settings', '/settings/profile');
+    // One Settings page with tabs (HLD A6 U6): /settings?tab=profile|email|password|appearance|two-factor|delete-account.
+    Route::get('settings', SettingsPageController::class)->name('settings.edit');
 
-    Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->middleware('maintenance-readonly')->name('profile.update');
 
     // Google link management (D-041): one Google account at a time. The round trips are GET so the
@@ -37,19 +39,16 @@ Route::middleware(['auth'])->group(function () {
         ->name('email-change.resend');
     Route::delete('settings/email', [EmailChangeController::class, 'destroy'])->name('email-change.destroy');
 
-    // Password change and first password (HLD A2: unverified users included). Google-only users
-    // reach the page without a password to confirm.
-    Route::get('settings/security', [SecurityController::class, 'edit'])
-        ->middleware('password-if-set')
-        ->name('security.edit');
+    // Password change and first password (HLD A2: unverified users included). Changing a password
+    // is a profile change, so it is read-only during maintenance (HLD A2); setting a first password
+    // is an account-security flow and stays open (F-10).
     Route::put('settings/password', [SecurityController::class, 'update'])
-        ->middleware('throttle:6,1')
+        ->middleware(['maintenance-readonly', 'throttle:6,1'])
         ->name('user-password.update');
     Route::post('settings/password/setup', [PasswordSetupController::class, 'store'])
         ->middleware('throttle:password-setup')
         ->name('user-password.setup');
 
-    Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
     Route::patch('settings/appearance', [AppearanceController::class, 'update'])->name('appearance.update');
 
     // My Tones (HLD U4): unverified users may manage tones (HLD A2).
@@ -61,10 +60,25 @@ Route::middleware(['auth'])->group(function () {
     });
 });
 
-// Only account deletion still needs a verified email (HLD A2).
+// Only account deletion still needs a verified email (D-044).
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+// Settings → Two-Factor, superadmin only (HLD A5, U6, D-040). Turning 2FA on needs a recent
+// password confirmation; the code checks share a limit of 5 per minute. Account-security routes:
+// not read-only during maintenance (F-10).
+Route::middleware(['auth', 'role:superadmin'])->prefix('settings/two-factor')->name('settings.two-factor.')
+    ->controller(TwoFactorController::class)->group(function () {
+        Route::post('/', 'store')->middleware(RequirePassword::class)->name('store');
+        Route::delete('/', 'destroy')->middleware('throttle:two-factor-manage')->name('destroy');
+        Route::middleware('throttle:two-factor-manage')->group(function () {
+            Route::post('confirm', 'confirm')->name('confirm');
+            Route::post('recovery-codes', 'regenerateRecoveryCodes')->name('recovery-codes');
+            Route::post('device', 'startNewDevice')->name('device');
+            Route::post('device/confirm', 'confirmNewDevice')->name('device.confirm');
+        });
+    });
 
 // The link in the email to the new address opens a confirmation page (GET, changes nothing); the
 // change is applied only by the POST behind its Confirm button (D-044). Both prove the inbox, work

@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Auth;
 use App\Domain\Admin\PublicSiteSettings;
 use App\Domain\Identity\AuthNotice;
 use App\Domain\Identity\PendingGoogleLink;
+use App\Domain\Identity\TwoFactorEnrolment;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Settings\SettingsPageController;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +18,7 @@ use Inertia\Response;
 /**
  * The single public authentication page `/auth` (HLD A5, A3 P2–P2e, D-019). The mode comes from
  * `?mode=`; the forms post to Fortify's routes, which stay unchanged. Fortify's own GET pages
- * (/login, /register, …) redirect here. Admin 2FA setup comes with the admin phases.
+ * (/login, /register, …) redirect here. A signed-in superadmin opens 2FA setup from Settings.
  */
 class AuthPageController extends Controller
 {
@@ -31,6 +33,10 @@ class AuthPageController extends Controller
         $session = $request->session();
 
         if ($user !== null) {
+            if ($mode === 'two-factor-setup' && $user->isSuperAdmin()) {
+                return $this->renderTwoFactorSetup($request, $publicSettings, $user);
+            }
+
             return $mode === 'verification-expired'
                 ? $this->render($request, $publicSettings, 'verification-expired', email: $user->email)
                 : redirect($user->isSuperAdmin() ? '/admin' : config()->string('fortify.home'));
@@ -75,6 +81,27 @@ class AuthPageController extends Controller
         );
     }
 
+    /**
+     * 2FA setup (HLD A3 P2c), opened from Settings → Two-Factor → Turn on: the QR code and key of
+     * the secret waiting in the session. Without a fresh enrolment the admin goes back to Settings.
+     */
+    private function renderTwoFactorSetup(Request $request, PublicSiteSettings $publicSettings, User $user): Response|RedirectResponse
+    {
+        $secret = TwoFactorEnrolment::secret($request->session(), $user, TwoFactorEnrolment::TURN_ON);
+
+        if ($secret === null || $user->two_factor_confirmed_at !== null) {
+            return redirect(SettingsPageController::url('two-factor'));
+        }
+
+        return $this->render($request, $publicSettings, 'two-factor-setup', twoFactor: [
+            'qrSvg' => TwoFactorEnrolment::qrCodeSvg($user, $secret),
+            'secret' => TwoFactorEnrolment::displaySecret($secret),
+        ]);
+    }
+
+    /**
+     * @param  array{qrSvg: string, secret: string}|null  $twoFactor
+     */
     private function render(
         Request $request,
         PublicSiteSettings $publicSettings,
@@ -83,6 +110,7 @@ class AuthPageController extends Controller
         ?string $resetToken = null,
         bool $resetLinkExpired = false,
         ?string $intended = null,
+        ?array $twoFactor = null,
     ): Response {
         $settings = $publicSettings->toArray();
 
@@ -100,7 +128,7 @@ class AuthPageController extends Controller
             'resetLinkExpired' => $resetLinkExpired,
             'intended' => $intended,
             'notice' => AuthNotice::current($request->session()),
-            'twoFactor' => null,
+            'twoFactor' => $twoFactor,
         ]);
     }
 

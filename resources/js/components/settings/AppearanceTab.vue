@@ -44,7 +44,7 @@ async function choose(value: Appearance): Promise<void> {
 
     const result = await settings.saveTheme(value);
 
-    if (!result.ok) {
+    if (!result.ok && result.message) {
         toast.error(result.message, { duration: ERROR_TOAST_DURATION_MS });
     }
 }

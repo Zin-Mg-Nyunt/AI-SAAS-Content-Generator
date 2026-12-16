@@ -1,6 +1,9 @@
 import type { Appearance } from '../ui';
 
-/** Settings tabs (HLD U6). `two-factor` is shown to admins only. */
+/**
+ * Settings tabs (HLD U6), opened with `/settings?tab=<name>`. `two-factor` is the
+ * superadmin's only (D-040); `delete-account` is never shown to a superadmin (D-039).
+ */
 export type SettingsTab =
     | 'profile'
     | 'email'
@@ -16,8 +19,10 @@ export type PendingEmailChange = {
     expires_at: string;
 };
 
-/** Admin 2FA status for the Two-Factor tab (HLD U6, G-22). */
+/** Superadmin 2FA status for the Two-Factor tab (HLD U6, A5; optional per D-040). */
 export type TwoFactorStatus = {
+    enabled: boolean;
+    /** Unused recovery codes; 0 while 2FA is off. */
     recoveryCodesLeft: number;
     recoveryCodesTotal: number;
 };
@@ -35,10 +40,15 @@ export type SettingsPageProps = {
     tab: SettingsTab;
     /** Email of the linked Google account, shown under sign-in methods. */
     googleEmail: string | null;
+    /**
+     * True for a few minutes after the user signed in with the linked Google account
+     * again (D-041): a Google-only user may then unlink it or change the email.
+     */
+    googleReauthenticated: boolean;
     pendingEmailChange: PendingEmailChange | null;
     /** Saved theme (`users.theme`), applied before the page paints. */
     theme: Appearance;
-    /** Admins only; null for ordinary users. */
+    /** The superadmin only; null for ordinary users. */
     twoFactor: TwoFactorStatus | null;
     account: AccountDeletionInfo;
 };

@@ -3,12 +3,12 @@
 use App\Domain\Identity\Enums\UserStatus;
 use App\Models\User;
 
-test('profile page is displayed', function () {
+test('the settings page is displayed', function () {
     $user = User::factory()->create();
 
     $response = $this
         ->actingAs($user)
-        ->get(route('profile.edit'));
+        ->get(route('settings.edit'));
 
     $response->assertOk();
 });
@@ -22,7 +22,7 @@ test('profile name can be updated', function () {
 
     $response
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('profile.edit'));
+        ->assertRedirect('/settings?tab=profile');
 
     expect($user->refresh()->name)->toBe('Test User');
 });
@@ -51,7 +51,7 @@ test('email verification status is unchanged when the email address is unchanged
 
     $response
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('profile.edit'));
+        ->assertRedirect('/settings?tab=profile');
 
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
@@ -63,6 +63,7 @@ test('user can delete their account, which leaves a tombstone', function () {
         ->actingAs($user)
         ->delete(route('profile.destroy'), [
             'password' => 'password',
+            'confirmation' => 'DELETE',
         ]);
 
     $response
@@ -81,14 +82,15 @@ test('correct password must be provided to delete account', function () {
 
     $response = $this
         ->actingAs($user)
-        ->from(route('profile.edit'))
+        ->from('/settings?tab=delete-account')
         ->delete(route('profile.destroy'), [
             'password' => 'wrong-password',
+            'confirmation' => 'DELETE',
         ]);
 
     $response
         ->assertSessionHasErrors('password')
-        ->assertRedirect(route('profile.edit'));
+        ->assertRedirect('/settings?tab=delete-account');
 
     expect($user->fresh())->not->toBeNull();
 });

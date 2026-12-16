@@ -51,6 +51,25 @@ class ContentHistory
     }
 
     /**
+     * The newest saved items for the Dashboard (HLD A6 U1).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function recent(User $user, int $limit = 5): array
+    {
+        return array_values(Content::query()
+            ->where('user_id', $user->getKey())
+            ->select(['id', 'title', 'template_snapshot', 'tone_snapshot', 'language', 'created_at', 'updated_at'])
+            ->selectRaw('SUBSTRING(content_text, 1, ?) AS snippet_source', [self::SNIPPET_SOURCE_LENGTH])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (Content $content): array => $this->summary($user, $content, (string) $content->getAttribute('snippet_source')))
+            ->all());
+    }
+
+    /**
      * The full text for Copy (D-050), only through the owner-scoped show route.
      *
      * @return array{id: string, content_html: string, content_text: string}

@@ -21,9 +21,9 @@ test('a superadmin is sent to the admin area after login', function () {
 test('the intended URL wins over the default redirect', function () {
     $user = User::factory()->create();
 
-    $this->get(route('profile.edit'));
+    $this->get(route('settings.edit'));
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
-        ->assertRedirect(route('profile.edit', absolute: false));
+        ->assertRedirect(route('settings.edit', absolute: false));
 });
 
 test('the email is matched without regard to case', function () {

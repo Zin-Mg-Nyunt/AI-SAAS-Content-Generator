@@ -32,7 +32,7 @@ const navTarget = useNavTarget();
 const homeTarget = computed(() => navTarget('/admin'));
 const workspaceTarget = computed(() => navTarget(dashboard()));
 
-/** Admin area: 9 sidebar sections (HLD A7). Activity Logs goes live in phase 11. */
+/** Admin area: 9 sidebar sections (HLD A7). */
 const adminNavItems: NavItem[] = [
     {
         title: 'Dashboard',
@@ -72,7 +72,6 @@ const adminNavItems: NavItem[] = [
         title: 'Activity Logs',
         href: '/admin/activity-logs',
         icon: ScrollText,
-        comingSoon: true,
     },
     {
         title: 'Settings',

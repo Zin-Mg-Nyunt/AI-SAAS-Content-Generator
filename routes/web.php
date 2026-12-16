@@ -6,6 +6,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\ContentController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GenerateController;
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\LandingController;
@@ -33,7 +34,7 @@ Route::prefix('auth/google')->name('auth.google.')->controller(GoogleLoginContro
 // An unverified user can open the dashboard and sees the verify banner (HLD B1.1);
 // starting a generation or a checkout needs `verified`.
 Route::middleware(['auth'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
     // The page opens for an unverified user; starting a generation needs `verified` (HLD A2).
     Route::get('generate', GenerateController::class)->name('generate');
 });

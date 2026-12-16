@@ -57,7 +57,7 @@ export function authHeading(
                 eyebrow: { badge: 'Admin account', step: 'Step 1 of 2' },
                 title: 'Set up two-factor authentication',
                 subtitle:
-                    'Required for every admin. Scan with an authenticator app, then enter the 6-digit code.',
+                    'Scan with an authenticator app, then enter the 6-digit code.',
             };
         case 'two-factor':
             return {

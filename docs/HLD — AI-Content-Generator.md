@@ -558,7 +558,7 @@ flowchart LR
 - *Output Box ownership* **\[Confirmed v0.8: D-024; simplified by D-028\]:** the Output Box (here and in Dashboard Quick Generate) shows exactly one generation, its **owner**: the user's most recently created generation. Because a new generation can start only after the previous one has ended, the owner is the user's active generation whenever one exists (also after a lost connection, the 60-second deadline or a refresh), and no older active generation can exist beside it. After a refresh or navigation the owner is recomputed on the server (newest generation) and restored as described in "Navigating away and back".
 - *Completed:* the output is shown exactly as delivered, with the short status line "Saved to your Content History." It was saved to Content History automatically when it completed. Later edits in the TipTap editor are **not auto-saved**: the explicit **Save** button updates that same history record in place (no new version, no new record, no credits), and leaving the page with unsaved edits shows a confirmation prompt and then discards them **\[Confirmed v0.5: G-28\]**. Other buttons: **Copy**, **Export TXT**, **Open in History**, **New generation**. The generation cost (default 1 credit) is charged.
 - *Incomplete (output token limit reached):* the partial text stays visible, read-only, under a clear amber notice: "This response was cut off because it reached the maximum length. It was not saved and no credit was used. You can copy it or start a new generation." Buttons: **Copy** and **New generation** only. No Save, no TXT export, no history entry, no charge, no automatic retry. **\[Confirmed v0.4: G-33.1\]**
-- *Failed (a server-side failure, not a lost browser connection):* any text that had already streamed **stays visible** in the output panel, under a clear message: "Generation failed because of a technical problem. No credit was used. Please try again." (code `blocked`: "This request couldn't be completed. No credit was used."). The form stays filled and Generate is enabled. The partial text is never saved to Content History or kept as a content record, and the credit is released. **\[Confirmed v0.8: D-025, replaces G-33.3\]**
+- *Failed (a server-side failure, not a lost browser connection):* any text that had already streamed **stays visible** in the output panel, under a message that says the real reason, then "No credit was used." and what to do (table below; D-072). The words "technical problem" are never used: they suggest a fault in our software and lower trust. The form stays filled and Generate is enabled. The partial text is never saved to Content History or kept as a content record, and the credit is released. **\[Confirmed v0.8: D-025, replaces G-33.3\]**
 - *Cancelled* (B2.1 step 10): cancelled before any output was accepted, "Generation cancelled. No credit was used."; cancelled after output was accepted and the user confirmed, "Generation cancelled. The credit was used because output had already started. The partial text was not saved." **\[Confirmed v0.8: D-028; wording Technical decision D-028\]** *Expired* (not claimed by a worker within the 5-minute Queue Wait Expiry, C5), shown as an alert in the panel: "The generation waited too long in the queue and was stopped. No credit was used. Please try again." The form stays filled and Generate is enabled. **\[Confirmed v0.8: D-021, D-027 Q1, Q7\]** Expired is only ever about the queue; the end of the 10-minute Stream Replay Retention (C6.2) is never shown to the user as "expired" or as any message.
 - *Incomplete, Failed and Cancelled text is temporary UI state.* It lives only in the open page view. It is cleared when the user starts a new generation or leaves the page (navigation, reload, closing the tab), and it is **never restored** later. **\[Confirmed v0.4: G-33.2; v0.8: D-025 extends it to Failed; Technical decision D-028 extends it to Cancelled\]**
 - *Navigating away and back, or refreshing* **\[Confirmed v0.8: D-024, D-025; replaces the v0.4 rule\]:** the page receives the user's tracked generations and the Output Box owner in its props (C6.3). Resuming never sends a new generation request.
@@ -573,7 +573,7 @@ flowchart LR
 Rules, so no message can be mistaken for another:
 
 1. *Connection words* ("Reconnecting…", "We lost the connection…") are used only for the browser connection states (C6.1). They never say the generation failed and never mention credits, because the server may still complete and charge it.
-2. *Failure words* ("failed", "technical problem", "couldn't be completed") are used only when the server reports `failed`.
+2. *Failure words* ("failed", "didn't finish", "couldn't be completed", "took too long") are used only when the server reports `failed`.
 3. *Queue words* ("waited too long in the queue") are used only for the `expired` status (Queue Wait Expiry). The word "expired" is never shown for the Stream Replay Retention window, which has no user-facing message at all.
 4. Every final outcome other than Completed says "No credit was used.", except a cancel the user confirmed after output had started, which says the credit was used (D-028). Completed says where the content is ("Saved to your Content History."). No message promises a credit result before the server has reported the outcome.
 5. Status labels while active are short and end with "…": "Waiting…", "Generating…", "Reconnecting…". Nothing shows a queue position or a wait time.
@@ -590,17 +590,36 @@ Rules, so no message can be mistaken for another:
 | Connection Lost (after 60 s) | Output Box | "We lost the connection to this generation. If it finishes, you'll find it in your Content History." |
 | Completed | Output Box | "Saved to your Content History." |
 | Incomplete | Output Box (amber notice) | "This response was cut off because it reached the maximum length. It was not saved and no credit was used. You can copy it or start a new generation." |
-| Failed | Output Box (alert) | "Generation failed because of a technical problem. No credit was used. Please try again." |
-| Failed, code `blocked` | Output Box (alert) | "This request couldn't be completed. No credit was used." |
+| Failed | Output Box (alert) | The reason for its failure code, as in the table below (D-072), then "No credit was used." and what to do |
 | Cancelled (no output accepted) | Output Box | "Generation cancelled. No credit was used." |
 | Cancelled after output started (confirmed) | Output Box (partial text stays) | "Generation cancelled. The credit was used because output had already started. The partial text was not saved." |
 | Expired (Queue Wait Expiry) | Output Box (alert) | "The generation waited too long in the queue and was stopped. No credit was used. Please try again." |
 | Generate blocked: the user's generation is active (any connection state), or 409 `generation_active` | Reason beside Generate (and an error toast for a 409) | "A generation is already running." |
 | Background or unseen Completed | Success toast with **Open** | "Your earlier generation is ready and saved to Content History." |
-| Background or unseen Failed | Error toast | "Your earlier generation failed because of a technical problem. No credit was used." |
+| Background or unseen Failed | Error toast | "Your earlier generation didn't finish." followed by the same reason |
 | Background or unseen Incomplete | Warning toast | "Your earlier generation was cut off at the maximum length and wasn't saved. No credit was used." |
 | Background or unseen Expired | Warning toast | "Your earlier generation waited too long in the queue and was stopped. No credit was used." |
 | Background Cancelled | None | The user's own cancel is acknowledged when it is made (B2.1 step 10); a cancel caused by a suspension (B5.4) is acknowledged in the same transaction, because the suspension is itself the notice |
+
+**Failure reasons (D-072).** The server picks the code from the technical facts and sends `{code, message}`; the texts live in one place (`GenerationEvents`). Each is "reason + No credit was used. + advice":
+
+| Code | Cause | Reason shown |
+| --- | --- | --- |
+| `provider_busy` | HTTP 503, or 503 inside the stream | "This AI model is very busy: too many people are using it right now." The provider's own sentence is appended as "The AI service said: …" (only here) |
+| `rate_limited` | 429 | "This AI model has reached its limit of requests for the moment." |
+| `daily_quota` | Daily quota exhausted | "This AI model has reached its limit for today." |
+| `timeout` | No first token in time, connect timeout, 408/504 | "The AI model took too long to answer, so we stopped waiting." |
+| `unreachable` | Connection failed | "We couldn't connect to the AI service." |
+| `provider_error` | Other 5xx | "The AI service had a problem on its side and couldn't answer." |
+| `model_unavailable` | 401, 402, 403, 404 | "This AI model isn't available right now." |
+| `request_rejected` | Other 4xx | "The AI service didn't accept this request." |
+| `too_large` | Request can never fit the model's limits | "This request is too large for this AI model." |
+| `interrupted` | Stream stopped after text started, or the watchdog | "The AI service stopped before the text was finished." |
+| `malformed`, `empty_output` | Unusable or empty answer | "The AI model sent an answer we couldn't use." / "The AI model returned no text." |
+| `blocked` | Safety or policy block | "This request couldn't be completed." (no advice) |
+| `stopped` | Our worker stopped before any text arrived | "The generation stopped before it could finish." |
+
+The provider's texts for other errors concern our account (quota, billing, key), so users never see them. Every failed call is also logged once as a Warning (an Error for a refused request, 4xx) with the provider's text masked; the text of a refused request is not kept, because it can quote the prompt (G-9). Safety blocks are not logged.
 
 Messages not listed here (unverified, out of credits, maintenance, form validation, the 6/min rate limit) are outside this table and keep their existing block reasons and toasts; they must follow the same rules.
 
@@ -1049,11 +1068,11 @@ The outcome is decided only by technical facts: the provider's finish reason, wh
 | Normal finish | Gemini `finishReason = STOP` and non-empty text | **Completed** | Charged (1) | Yes | Editor with Save, Copy, Export TXT |
 | Output token limit reached | `finishReason = MAX_TOKENS` and non-empty text | **Incomplete** | Released (0) | No | Partial text + "cut off at maximum length" notice; Copy and New generation only; cleared on leaving the page (G-33.1, G-33.2) |
 | Token limit reached with no visible text | `MAX_TOKENS` and empty text | Failed | Released | No | Error toast |
-| Provider / API error before output | HTTP error, auth error, 429, network error, first-token timeout | Failed | Released | No | Error toast |
-| Empty or missing output | Stream ends with no text | Failed | Released | No | Error toast |
+| Provider / API error before output | HTTP error, auth error, 429, network error, first-token timeout | Failed (code by cause: `provider_busy`, `rate_limited`, `daily_quota`, `timeout`, `unreachable`, `provider_error`, `model_unavailable`, `request_rejected`, `too_large`) | Released | No | The reason for the code (D-072) |
+| Empty or missing output | Stream ends with no text | Failed (`empty_output`) | Released | No | "The AI model returned no text. …" |
 | Blocked by provider safety or policy | `finishReason` such as `SAFETY`, `RECITATION`, `BLOCKLIST`, `PROHIBITED_CONTENT`, `SPII`, or a prompt block reason | Failed (code `blocked`) | Released | No | "This request couldn't be completed. No credit was used." |
-| Malformed response | Unparseable stream, missing or unknown finish reason (e.g. `OTHER`) | Failed | Released | No | Error toast |
-| Provider stream interrupted after text started | Laravel ↔ Gemini connection drop, stream-idle timeout, total timeout | Failed | Released | No | Streamed text stays visible in the current view under the technical failure message; not saved, not restored after a refresh (D-025) |
+| Malformed response | Unparseable stream, missing or unknown finish reason (e.g. `OTHER`) | Failed (`malformed`) | Released | No | "The AI model sent an answer we couldn't use. …" |
+| Provider stream interrupted after text started | Laravel ↔ Gemini connection drop, stream-idle timeout, total timeout | Failed (`interrupted`) | Released | No | Streamed text stays visible in the current view under "The AI service stopped before the text was finished. …"; not saved, not restored after a refresh (D-025) |
 | Browser ↔ server connection lost | The page's status checks or stream fail | **Not an outcome**: the generation continues and ends in one of the rows above; Cancel is disabled meanwhile | Unchanged by the browser | Only if it later completes | "Reconnecting…", then Connection Lost after 60 s (A6 U2, C6) |
 | User cancels before Laravel accepted any output (D-028) | Cancel transaction finds `queued` or `processing` (B2.1 step 10) | **Cancelled** | Released (0) | No | "Generation cancelled. No credit was used." |
 | User confirms a cancel after output was accepted (D-028) | Cancel with `accept_charge` finds `streaming` | **Cancelled** | Charged (1) | No | Partial text stays in the current view under the cancelled-after-output message; not saved, not restored after a refresh |
@@ -1746,7 +1765,7 @@ A database queue delivers each job **at least once**, and no queue can make an e
 - *Finalise is conditional:* the finalise transaction locks the generation row and commits only if it is still `streaming` with this run's `claim_token`; otherwise it writes nothing (this also covers deletion mid-stream, B1.4, and a cancel, B2.1 step 10).
 - *Cancelling a running generation* **\[Confirmed v0.8: D-028; mechanism Technical decision D-028\]:** a cancel stops only that generation's work. The worker process is never killed, signalled or restarted for a cancel (no `queue:restart`, no process kill): the job closes the Gemini HTTP stream with the HTTP client's own abort mechanism, writes nothing more, deletes its lease and returns normally, so the same worker takes the next job. *Detection without Redis (database only)* **\[Confirmed v0.8: D-028 final\]:** the worker reads the generation status from MySQL (one primary-key read) right before opening the request and about once per second while waiting for Gemini's first chunk; if it finds `cancelled` it stops waiting and closes only that generation's HTTP stream. Waiting for the first chunk therefore needs a stream read that returns at least every second (a short read timeout or a progress callback) instead of blocking for the whole first-token timeout. After chunks begin there is **no separate status SELECT per chunk**: the cancel check rides on the existing accept and chunk-flush transactions (the HLD batches flushes about every 250 ms or 200 characters, so the check runs once per flush), each a short transaction that locks the generation row and writes only while it is `streaming` with this run's claim token (equivalently `UPDATE … WHERE id = ? AND status = 'streaming' AND claim_token = ?` with an affected-rows check). Zero rows → cancelled (or failed by the watchdog): discard the buffered text and stop. No database lock is ever held while waiting on Gemini network I/O. The database is the source of truth; even a late detection never stores, forwards or charges anything after the cancel. *Best-effort provider abort:* closing the connection does not guarantee that Gemini stops generating or counting tokens at once, and it is not claimed to; any provider token cost already incurred or still incurred is borne by the website. The attempt is recorded in `generation_attempts` with outcome `cancelled` (token counts may be unknown). The exact abort mechanism for Gemini's stream in PHP is verified in Stage C (G.3). A cancelled generation is never called again, so at most one Gemini call per generation still holds.
 
-**Limitations, stated honestly:** at-most-once means a crash can turn a request into Failed even if Gemini finished it; the user sees "technical problem, no credit used" and may press Generate again, which is a new request. Gemini may count a call that the app records as Failed against the free-tier quota. The queue settings above only make duplicate deliveries rare; the guarantee itself comes from the claim and the call marker on the `generations` row, which is the single source of truth.
+**Limitations, stated honestly:** at-most-once means a crash can turn a request into Failed even if Gemini finished it; the user sees that the generation stopped and that no credit was used, and may press Generate again, which is a new request. Gemini may count a call that the app records as Failed against the free-tier quota. The queue settings above only make duplicate deliveries rare; the guarantee itself comes from the claim and the call marker on the `generations` row, which is the single source of truth.
 
 ## C6. SSE streaming architecture
 
@@ -1803,7 +1822,7 @@ sequenceDiagram
 | Completed | `done` {content\_id} is written in the same transaction that saves the content and finalises the credit |
 | Cancelled | `cancelled` {credit} is written in the cancel transaction; the stream sends it and closes. The page that cancelled already has the result from the cancel response; any text it received stays in the current view, is not saved and is not restored after a refresh **\[Confirmed v0.8: D-028; event Technical decision D-028\]** |
 | Incomplete | `incomplete` {reason: `max_tokens`} is written with the status change and credit release. The browser keeps the text it already received, read-only, with the notice and **Copy** / **New generation** buttons. It lives only in that page view and is not restored after a refresh **\[Confirmed v0.4: G-33.1, G-33.2; v0.8: D-025\]** |
-| Failed | `error` {code, message} is written with the credit release. The browser **keeps** any text it already received under the technical failure message; the text is not saved and not restored after a refresh **\[Confirmed v0.8: D-025, replaces G-33.3\]** |
+| Failed | `error` {code, message} is written with the credit release. The browser **keeps** any text it already received under the failure message; the text is not saved and not restored after a refresh **\[Confirmed v0.8: D-025, replaces G-33.3\]** |
 | Navigate away and back, refresh | The page receives the tracked generations and the Output Box owner (C6.3) and restores the owner as described in A6 U2 **\[Confirmed v0.8: D-024, D-025, replaces the v0.4 rule\]** |
 | Cleanup | Replay window and purge in C6.2 **\[Confirmed v0.8: D-025, replaces F-09\]** |
 
@@ -1904,7 +1923,7 @@ The frontend keeps generation records by id in the app-level tracker (the user's
 
 Status checks are not AI generation requests. They never count against the 6/min generation limit, which stays on `POST /generations` only. **\[Confirmed v0.8: D-026\]**
 
-- *Response:* `{id, status, ended_at, replay_available, content_id, failure_code}`, a few dozen bytes from one primary-key read with the owner check. It never contains output text, so polling is cheap; text travels only through the stream.
+- *Response:* `{id, status, ended_at, replay_available, content_id, failure_code, failure_message}`, a few dozen bytes from one primary-key read with the owner check. It never contains output text, so polling is cheap; text travels only through the stream.
 - *Polling plan* \[Starting values\]:
 
 | Situation | Requests |

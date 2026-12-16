@@ -99,7 +99,7 @@ test('a superadmin account is never deleted', function () {
 test('the superadmin has no self-deletion', function () {
     $admin = User::factory()->superAdmin()->create();
 
-    $this->actingAs($admin)->delete(route('profile.destroy'), ['password' => 'password'])->assertForbidden();
+    $this->actingAs($admin)->delete(route('profile.destroy'), ['password' => 'password', 'confirmation' => 'DELETE'])->assertForbidden();
 
     expect($admin->fresh()->status)->toBe(UserStatus::Active);
 });
@@ -109,7 +109,7 @@ test('users cannot delete their account during maintenance', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->delete(route('profile.destroy'), ['password' => 'password'])
+        ->delete(route('profile.destroy'), ['password' => 'password', 'confirmation' => 'DELETE'])
         ->assertSessionHasErrors(['password' => 'Back soon.']);
 
     expect($user->fresh()->status)->toBe(UserStatus::Active);
@@ -120,7 +120,7 @@ test('a user with ledger rows can delete their own account', function () {
     app(CreditLedger::class)->grant($user, 20);
 
     $this->actingAs($user)
-        ->delete(route('profile.destroy'), ['password' => 'password'])
+        ->delete(route('profile.destroy'), ['password' => 'password', 'confirmation' => 'DELETE'])
         ->assertRedirect('/');
 
     $this->assertGuest();

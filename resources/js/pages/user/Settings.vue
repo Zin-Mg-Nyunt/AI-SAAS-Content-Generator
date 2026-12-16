@@ -9,12 +9,15 @@ import PasswordTab from '@/components/settings/PasswordTab.vue';
 import ProfileTab from '@/components/settings/ProfileTab.vue';
 import SettingsNav from '@/components/settings/SettingsNav.vue';
 import TwoFactorTab from '@/components/settings/TwoFactorTab.vue';
+import { isAdminRole } from '@/lib/adminUsers';
 import { settingsTabUrl, visibleSettingsTabs } from '@/lib/settings';
 import type { SettingsPageProps, SettingsTab } from '@/types';
 
 /**
- * Settings (HLD A6 U6). Tabs switch without a reload; the preview keeps the tab
- * in `?tab=` (D-020, production scheme decided in Stage D).
+ * Settings (HLD A6 U6) at `/settings?tab=<name>`. Tabs switch without a reload and
+ * keep the tab in the URL. The server decides which tabs exist for the account
+ * (Two-Factor for the superadmin only, no Delete Account for a superadmin) and
+ * checks every change again.
  */
 defineOptions({
     layout: { title: 'Settings' },
@@ -24,13 +27,19 @@ const props = defineProps<SettingsPageProps>();
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
-const tabs = computed(() => visibleSettingsTabs(user.value?.role === 'admin'));
+const tabs = computed(() =>
+    visibleSettingsTabs(isAdminRole(user.value?.role ?? 'user')),
+);
+/** A tab the account doesn't have shows Profile instead. */
+const activeTab = computed<SettingsTab>(() =>
+    tabs.value.some((tab) => tab.id === props.tab) ? props.tab : 'profile',
+);
 const serverErrors = computed(
     () => (page.props.errors ?? {}) as Record<string, string>,
 );
 
 function selectTab(tab: SettingsTab): void {
-    if (tab === props.tab) {
+    if (tab === activeTab.value) {
         return;
     }
 
@@ -53,35 +62,37 @@ function selectTab(tab: SettingsTab): void {
         <div
             class="grid grid-cols-1 gap-4 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6"
         >
-            <SettingsNav :tabs="tabs" :active="props.tab" @select="selectTab" />
+            <SettingsNav :tabs="tabs" :active="activeTab" @select="selectTab" />
 
             <div v-if="user" class="min-w-0">
                 <ProfileTab
-                    v-if="props.tab === 'profile'"
+                    v-if="activeTab === 'profile'"
                     :user="user"
                     :google-email="props.googleEmail"
+                    :google-reauthenticated="props.googleReauthenticated"
                     @open-email-tab="selectTab('email')"
                 />
                 <EmailTab
-                    v-else-if="props.tab === 'email'"
+                    v-else-if="activeTab === 'email'"
                     :user="user"
                     :pending-email-change="props.pendingEmailChange"
+                    :server-errors="serverErrors"
                 />
                 <PasswordTab
-                    v-else-if="props.tab === 'password'"
+                    v-else-if="activeTab === 'password'"
                     :user="user"
                     :server-errors="serverErrors"
                 />
                 <AppearanceTab
-                    v-else-if="props.tab === 'appearance'"
+                    v-else-if="activeTab === 'appearance'"
                     :theme="props.theme"
                 />
                 <TwoFactorTab
-                    v-else-if="props.tab === 'two-factor' && props.twoFactor"
+                    v-else-if="activeTab === 'two-factor' && props.twoFactor"
                     :status="props.twoFactor"
                 />
                 <DeleteAccountTab
-                    v-else-if="props.tab === 'delete-account'"
+                    v-else-if="activeTab === 'delete-account'"
                     :user="user"
                     :account="props.account"
                 />

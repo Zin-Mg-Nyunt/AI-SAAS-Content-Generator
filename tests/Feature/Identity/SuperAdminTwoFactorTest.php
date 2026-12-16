@@ -18,6 +18,19 @@ function enrolledSuperAdmin(array $attributes = []): User
     ]);
 }
 
+/** Reads the waiting secret from the setup page the way the admin's app would (the QR key). */
+function setupSecretFromPage(object $test): string
+{
+    $secret = null;
+
+    $test->get('/auth?mode=two-factor-setup')->assertInertia(function ($page) use (&$secret) {
+        $page->where('mode', 'two-factor-setup');
+        $secret = str_replace(' ', '', $page->toArray()['props']['twoFactor']['secret']);
+    });
+
+    return $secret;
+}
+
 function currentCode(User $user): string
 {
     return app(Google2FA::class)->getCurrentOtp(decrypt($user->two_factor_secret));
@@ -102,17 +115,16 @@ describe('superadmin without 2FA', function () {
         $this->get(route('dashboard'))->assertOk();
     });
 
-    test('can turn 2FA on and is then challenged at the next login', function () {
+    test('can turn 2FA on from Settings and is then challenged at the next login', function () {
         $admin = User::factory()->superAdmin()->create();
         $this->post(route('login.store'), ['email' => $admin->email, 'password' => 'password']);
 
-        $this->post(route('two-factor.enable'))->assertRedirect();
-        $admin->refresh();
-        expect($admin->two_factor_secret)->not->toBeNull()
-            ->and($admin->two_factor_confirmed_at)->toBeNull();
+        $this->post(route('settings.two-factor.store'))->assertRedirect('/auth?mode=two-factor-setup');
+        expect($admin->fresh()->two_factor_secret)->toBeNull();
 
-        $this->getJson(route('two-factor.recovery-codes'))->assertOk()->assertJsonCount(8);
-        $this->post(route('two-factor.confirm'), ['code' => currentCode($admin)])->assertRedirect();
+        $secret = setupSecretFromPage($this);
+        $this->postJson(route('settings.two-factor.confirm'), ['code' => app(Google2FA::class)->getCurrentOtp($secret)])
+            ->assertOk()->assertJsonCount(8, 'recoveryCodes');
         expect($admin->fresh()->two_factor_confirmed_at)->not->toBeNull();
         $this->get('/_test/area')->assertOk();
 
@@ -122,12 +134,12 @@ describe('superadmin without 2FA', function () {
         $this->assertGuest();
     });
 
-    test('a wrong setup code leaves 2FA unconfirmed and login unchallenged', function () {
+    test('a wrong setup code leaves 2FA off and login unchallenged', function () {
         $admin = User::factory()->superAdmin()->create();
         $this->post(route('login.store'), ['email' => $admin->email, 'password' => 'password']);
-        $this->post(route('two-factor.enable'));
+        $this->post(route('settings.two-factor.store'));
 
-        $this->post(route('two-factor.confirm'), ['code' => '000000'])->assertSessionHasErrors();
+        $this->postJson(route('settings.two-factor.confirm'), ['code' => '000000'])->assertJsonValidationErrors('code');
 
         expect($admin->fresh()->two_factor_confirmed_at)->toBeNull();
         $this->get('/_test/area')->assertOk();
@@ -135,26 +147,33 @@ describe('superadmin without 2FA', function () {
 });
 
 describe('two-factor routes', function () {
-    test('answer 403 for an ordinary user', function (string $method, string $route) {
+    test('answer 403 for everyone, so 2FA is managed only through Settings', function (string $method, string $route) {
         $user = User::factory()->create();
+        $admin = User::factory()->superAdmin()->create();
 
-        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
-            ->{$method}(route($route))->assertForbidden();
+        foreach ([$user, $admin] as $account) {
+            $this->actingAs($account)->withSession(['auth.password_confirmed_at' => time()])
+                ->{$method}(route($route))->assertForbidden();
 
-        expect($user->fresh()->two_factor_secret)->toBeNull();
+            expect($account->fresh()->two_factor_secret)->toBeNull();
+        }
     })->with([
         'enable' => ['post', 'two-factor.enable'],
+        'confirm' => ['post', 'two-factor.confirm'],
         'qr code' => ['get', 'two-factor.qr-code'],
+        'secret key' => ['get', 'two-factor.secret-key'],
         'recovery codes' => ['get', 'two-factor.recovery-codes'],
+        'regenerate recovery codes' => ['post', 'two-factor.regenerate-recovery-codes'],
+        'disable' => ['delete', 'two-factor.disable'],
     ]);
 
-    test('let a superadmin switch 2FA off after confirming the password', function () {
+    test('let a superadmin switch 2FA off from Settings with the password', function () {
         $admin = enrolledSuperAdmin();
 
         $this->actingAs($admin)
-            ->withSession([TwoFactorGate::SESSION_KEY => $admin->id, 'auth.password_confirmed_at' => time()])
-            ->delete(route('two-factor.disable'))
-            ->assertRedirect();
+            ->withSession([TwoFactorGate::SESSION_KEY => $admin->id])
+            ->deleteJson(route('settings.two-factor.destroy'), ['password' => 'password'])
+            ->assertOk();
 
         expect($admin->fresh())
             ->two_factor_secret->toBeNull()
@@ -169,8 +188,7 @@ describe('two-factor routes', function () {
     test('do not let an ordinary user switch 2FA off', function () {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
-            ->delete(route('two-factor.disable'))->assertForbidden();
+        $this->actingAs($user)->deleteJson(route('settings.two-factor.destroy'), ['password' => 'password'])->assertForbidden();
     });
 });
 

@@ -1,65 +1,45 @@
 <?php
 
+use App\Domain\Admin\SettingsRepository;
 use App\Models\User;
 use App\Notifications\ResetPasswordNotification as ResetPassword;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
-use Laravel\Fortify\Features;
 
-test('security page is displayed', function () {
-    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
-    Features::twoFactorAuthentication([
-        'confirm' => true,
-        'confirmPassword' => true,
-    ]);
-
+test('the settings page opens the password tab without a password confirmation', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['auth.password_confirmed_at' => time()])
-        ->get(route('security.edit'))
+        ->get(route('settings.edit', ['tab' => 'password']))
         ->assertInertia(fn (Assert $page) => $page
-            ->component('settings/Security')
-            ->where('canManageTwoFactor', true)
-            ->where('twoFactorEnabled', false),
+            ->component('user/Settings')
+            ->where('tab', 'password')
+            ->where('auth.user.has_password', true)
+            ->where('auth.user.has_google', false),
         );
 });
 
-test('security page requires password confirmation when enabled', function () {
-    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
-    $user = User::factory()->create();
-
-    Features::twoFactorAuthentication([
-        'confirm' => true,
-        'confirmPassword' => true,
-    ]);
-
-    $response = $this->actingAs($user)
-        ->get(route('security.edit'));
-
-    $response->assertRedirect(route('password.confirm'));
-});
-
-test('security page renders without two factor when feature is disabled', function () {
-    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
-    config(['fortify.features' => []]);
-
+test('an ordinary user gets no two-factor status and no two-factor tab', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['auth.password_confirmed_at' => time()])
-        ->get(route('security.edit'))
-        ->assertOk()
+        ->get(route('settings.edit', ['tab' => 'two-factor']))
         ->assertInertia(fn (Assert $page) => $page
-            ->component('settings/Security')
-            ->where('canManageTwoFactor', false)
-            ->missing('twoFactorEnabled')
-            ->missing('requiresConfirmation'),
+            ->where('tab', 'profile')
+            ->where('twoFactor', null),
+        );
+});
+
+test('a superadmin gets no delete-account tab', function () {
+    $admin = User::factory()->superAdmin()->create();
+
+    $this->actingAs($admin)
+        ->get(route('settings.edit', ['tab' => 'delete-account']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('tab', 'profile')
+            ->where('twoFactor.enabled', false),
         );
 });
 
@@ -68,7 +48,7 @@ test('password can be updated', function () {
 
     $response = $this
         ->actingAs($user)
-        ->from(route('security.edit'))
+        ->from('/settings?tab=password')
         ->put(route('user-password.update'), [
             'current_password' => 'password',
             'password' => 'new-password',
@@ -77,7 +57,7 @@ test('password can be updated', function () {
 
     $response
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('security.edit'));
+        ->assertRedirect('/settings?tab=password');
 
     expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
 });
@@ -87,7 +67,7 @@ test('correct password must be provided to update password', function () {
 
     $response = $this
         ->actingAs($user)
-        ->from(route('security.edit'))
+        ->from('/settings?tab=password')
         ->put(route('user-password.update'), [
             'current_password' => 'wrong-password',
             'password' => 'new-password',
@@ -96,7 +76,7 @@ test('correct password must be provided to update password', function () {
 
     $response
         ->assertSessionHasErrors('current_password')
-        ->assertRedirect(route('security.edit'));
+        ->assertRedirect('/settings?tab=password');
 });
 
 test('changing the password ends other sessions and the remember cookie', function () {
@@ -130,10 +110,24 @@ test('an unverified user can change their password', function () {
     expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
 });
 
-test('a Google-only user reaches the password page without confirming a password', function () {
+test('a Google-only user reaches the password tab without confirming a password', function () {
     $user = User::factory()->create(['password' => null]);
 
-    $this->actingAs($user)->get(route('security.edit'))->assertOk();
+    $this->actingAs($user)->get(route('settings.edit', ['tab' => 'password']))
+        ->assertInertia(fn (Assert $page) => $page->where('tab', 'password')->where('auth.user.has_password', false));
+});
+
+test('changing the password is read-only during maintenance', function () {
+    app(SettingsRepository::class)->update('maintenance', ['enabled' => true, 'message' => 'Back soon.']);
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->putJson(route('user-password.update'), [
+        'current_password' => 'password',
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertStatus(423);
+
+    expect(Hash::check('password', $user->refresh()->password))->toBeTrue();
 });
 
 test('a Google-only user can ask for a link to set a first password', function () {

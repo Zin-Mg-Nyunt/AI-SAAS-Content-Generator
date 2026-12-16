@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Domain\Identity\Actions\CreateGoogleUser;
+use App\Domain\Identity\Actions\DeleteOwnAccount;
 use App\Domain\Identity\Actions\LinkGoogleAccount;
 use App\Domain\Identity\AuthNotice;
 use App\Domain\Identity\Enums\UserStatus;
@@ -12,7 +13,7 @@ use App\Domain\Identity\Models\SocialAccount;
 use App\Domain\Identity\PendingGoogleLink;
 use App\Domain\Identity\RegistrationGate;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Settings\GoogleAccountController;
+use App\Http\Controllers\Settings\SettingsPageController;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,8 @@ use Throwable;
  * - an unknown Google account whose email belongs to a user is never linked automatically:
  *   it waits in the session until the owner logs in with the password (PendingGoogleLink).
  * A superadmin with 2FA on goes to Fortify's challenge instead of being logged in (D-040).
- * The callback also ends the Settings round trips of a signed-in user (connect, re-authenticate; D-041).
+ * The callback also ends the Settings round trips of a signed-in user (connect, re-authenticate,
+ * and a Google-only user's own deletion; D-041, HLD B1.4).
  */
 class GoogleLoginController extends Controller
 {
@@ -146,34 +148,40 @@ class GoogleLoginController extends Controller
      */
     private function signedInCallback(Request $request, User $user, LinkGoogleAccount $link): Response
     {
-        $purpose = GoogleIntent::pull($request->session(), $user);
+        $intent = GoogleIntent::pull($request->session(), $user);
 
-        if ($purpose === null) {
+        if ($intent === null) {
             return redirect(config()->string('fortify.home'));
         }
+
+        ['purpose' => $purpose, 'tab' => $tab] = $intent;
 
         try {
             $google = Socialite::driver('google')->user();
         } catch (Throwable) {
-            return $this->settingsError(self::FAILED_MESSAGE);
+            return $this->settingsError(self::FAILED_MESSAGE, $tab);
         }
 
         $providerUserId = (string) $google->getId();
 
         if ($providerUserId === '') {
-            return $this->settingsError(self::FAILED_MESSAGE);
+            return $this->settingsError(self::FAILED_MESSAGE, $tab);
         }
 
-        if ($purpose === GoogleIntent::REAUTH) {
+        if ($purpose === GoogleIntent::REAUTH || $purpose === GoogleIntent::DELETE) {
             $linkedId = $user->socialAccounts()->where('provider', 'google')->value('provider_user_id');
 
             if ($linkedId !== $providerUserId) {
-                return $this->settingsError('That is not the Google account linked to this account.');
+                return $this->settingsError('That is not the Google account linked to this account.', $tab);
+            }
+
+            if ($purpose === GoogleIntent::DELETE) {
+                return $this->deleteAccount($request, $user, $tab);
             }
 
             GoogleIntent::confirmReauth($request->session(), $user, $providerUserId);
 
-            return redirect(GoogleAccountController::SETTINGS_URL)->with('status', 'google-reauthenticated');
+            return redirect(SettingsPageController::url($tab))->with('status', 'google-reauthenticated');
         }
 
         if (SocialAccount::query()->where('provider_user_id', $providerUserId)->exists()) {
@@ -184,12 +192,31 @@ class GoogleLoginController extends Controller
             return $this->settingsError('Unlink the current Google account first.');
         }
 
-        return redirect(GoogleAccountController::SETTINGS_URL)->with('status', 'google-linked');
+        return redirect(SettingsPageController::url($tab))->with('status', 'google-linked');
     }
 
-    private function settingsError(string $message): RedirectResponse
+    /**
+     * A Google-only user's own deletion (HLD B1.4): the user typed DELETE and was sent here by
+     * `DELETE /settings/profile`; the same linked Google account just signed in again.
+     */
+    private function deleteAccount(Request $request, User $user, string $tab): RedirectResponse
     {
-        return redirect(GoogleAccountController::SETTINGS_URL)->withErrors(['google' => $message]);
+        $deleteOwnAccount = app(DeleteOwnAccount::class);
+
+        if ($user->isSuperAdmin() || $user->password !== null) {
+            return $this->settingsError('Delete the account from Settings.', $tab);
+        }
+
+        if (($message = $deleteOwnAccount->blockedMessage()) !== null) {
+            return $this->settingsError($message, $tab);
+        }
+
+        return $deleteOwnAccount->handle($request, $user);
+    }
+
+    private function settingsError(string $message, string $tab = 'profile'): RedirectResponse
+    {
+        return redirect(SettingsPageController::url($tab))->withErrors(['google' => $message]);
     }
 
     private function failed(): RedirectResponse

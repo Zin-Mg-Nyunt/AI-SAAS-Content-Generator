@@ -37,11 +37,15 @@ class GenerationEvents
     /**
      * Appends one event; the caller holds the generation row lock.
      *
+     * The last `seq` is read with a locking read: a plain read inside a MySQL REPEATABLE READ
+     * transaction sees the snapshot taken at the transaction's first read, which can predate a
+     * chunk the worker committed while this transaction waited for the generation lock.
+     *
      * @param  string|array<string, mixed>  $payload
      */
     public function append(Generation $lockedGeneration, StreamEventType $type, string|array $payload, int $attemptNo = 1): int
     {
-        $seq = (int) GenerationStreamChunk::query()->where('generation_id', $lockedGeneration->id)->max('seq') + 1;
+        $seq = (int) GenerationStreamChunk::query()->where('generation_id', $lockedGeneration->id)->lockForUpdate()->max('seq') + 1;
 
         GenerationStreamChunk::query()->create([
             'generation_id' => $lockedGeneration->id,

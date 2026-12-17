@@ -156,3 +156,13 @@ describe('password reset', function () {
         ])->assertSessionHasNoErrors();
     });
 });
+
+test('a verification link still works during maintenance', function () {
+    app(SettingsRepository::class)->update('maintenance', ['enabled' => true, 'message' => 'Back soon.']);
+    $user = User::factory()->unverified()->create();
+    $link = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), ['id' => $user->id, 'hash' => sha1($user->email)]);
+
+    $this->actingAs($user)->get($link)->assertRedirect();
+
+    expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+});

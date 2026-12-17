@@ -18,7 +18,9 @@ use App\Domain\Identity\Models\LoginEvent;
 use App\Domain\Identity\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Stripe\Exception\InvalidRequestException;
 
 beforeEach(fn () => Queue::fake());
 
@@ -137,4 +139,23 @@ test('the checkout job expires only the pending sessions of the deleted user', f
     (new ExpireOpenCheckouts($user->id))->handle($stripe);
 
     expect($pending->fresh()->status->value)->toBe('pending');
+});
+
+test('a session Stripe refuses to expire is left to the webhook, and the other sessions are still expired', function () {
+    $user = User::factory()->create();
+    $completed = Payment::factory()->for($user)->create(['stripe_session_id' => 'cs_test_completed']);
+    Payment::factory()->for($user)->create(['stripe_session_id' => 'cs_test_open']);
+    $stripe = Mockery::mock(StripeCheckout::class);
+    $stripe->shouldReceive('expire')->once()->with('cs_test_completed')
+        ->andThrow(InvalidRequestException::factory('Session is not in an expirable state.', 400, stripeCode: 'checkout_session_not_expirable'));
+    $stripe->shouldReceive('expire')->once()->with('cs_test_open');
+    Log::spy();
+
+    (new ExpireOpenCheckouts($user->id))->handle($stripe);
+
+    expect($completed->fresh()->status->value)->toBe('pending');
+    Log::shouldHaveReceived('info')->once()->withArgs(fn (string $message, array $context) => $context === [
+        'session_id' => 'cs_test_completed',
+        'stripe_code' => 'checkout_session_not_expirable',
+    ]);
 });

@@ -14,6 +14,8 @@ use App\Domain\Generation\Jobs\ProcessGeneration;
 use App\Domain\Generation\Models\Generation;
 use App\Domain\Generation\Models\GenerationAttempt;
 use App\Domain\Generation\Run\RunGeneration;
+use App\Domain\Identity\Actions\DeleteAccount;
+use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Providers\Enums\HealthStatus;
 use App\Domain\Providers\Exceptions\FirstTokenTimeout;
 use App\Domain\Providers\Models\AiProviderModel;
@@ -388,3 +390,92 @@ test('the saved HTML goes through the generated-content policy: tables and H4 ke
         ->toContain('<a href="https://example.com" rel="noopener noreferrer" target="_blank">site</a>')
         ->not->toContain('<img')->not->toContain('onerror');
 });
+
+test('a job released 100 times while it waits still runs once a slot frees, with exactly one call', function () {
+    $blocker = queuedRun(attributes: ['queued_at' => now()->subSecond()]);
+    $generation = queuedRun();
+    Http::preventStrayRequests();
+    Http::fake(['generativelanguage.googleapis.com/*' => Http::response(geminiSse([['Hi', 'STOP']]))]);
+    ProcessGeneration::dispatch($generation->id)->onConnection('database');
+    $work = fn () => $this->artisan('queue:work', ['connection' => 'database', '--queue' => 'generations', '--once' => true, '--tries' => 1, '--memory' => 4096])->assertSuccessful();
+
+    foreach (range(1, 100) as $release) {
+        $work();
+        $this->travel(2)->seconds();
+    }
+
+    expect(DB::table('jobs')->value('attempts'))->toBe(100)
+        ->and($generation->fresh()->status)->toBe(GenerationStatus::Queued);
+    Http::assertNothingSent();
+
+    $blocker->forceFill(['status' => GenerationStatus::Cancelled, 'active_user_id' => null, 'ended_at' => now()])->save();
+    $work();
+
+    expect($generation->fresh()->status)->toBe(GenerationStatus::Completed)
+        ->and(DB::table('jobs')->count())->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
+    Http::assertSentCount(1);
+});
+
+test('the worker survives a cancel and runs the next job', function () {
+    $cancelled = queuedRun();
+    $next = queuedRun(attributes: ['queued_at' => now()->addSecond()]);
+    $calls = 0;
+    Http::preventStrayRequests();
+    Http::fake(['generativelanguage.googleapis.com/*' => function () use (&$calls, $cancelled) {
+        if (++$calls > 1) {
+            return Http::response(geminiSse([['Next one', 'STOP']]));
+        }
+
+        $chunks = [geminiSse([['Hello', null]], null), geminiSse([[' more', 'STOP']])];
+
+        return Create::promiseFor(new PsrResponse(200, [], FnStream::decorate(Utils::streamFor(''), [
+            'eof' => function () use (&$chunks) {
+                return $chunks === [];
+            },
+            'read' => function () use (&$chunks, $cancelled) {
+                if (count($chunks) === 1) {
+                    app(GenerationLifecycle::class)->cancel($cancelled->id, true);
+                }
+
+                return array_shift($chunks) ?? '';
+            },
+            'close' => fn () => null,
+        ])));
+    }]);
+    ProcessGeneration::dispatch($cancelled->id)->onConnection('database');
+    ProcessGeneration::dispatch($next->id)->onConnection('database');
+
+    $this->artisan('queue:work', ['connection' => 'database', '--queue' => 'generations', '--stop-when-empty' => true, '--tries' => 1, '--memory' => 4096])->assertSuccessful();
+
+    expect($cancelled->fresh()->status)->toBe(GenerationStatus::Cancelled)
+        ->and($next->fresh()->status)->toBe(GenerationStatus::Completed)
+        ->and(DB::table('jobs')->count())->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(0)
+        ->and($calls)->toBe(2);
+});
+
+test('an account deleted while its generation runs stops the worker, saves nothing and charges nothing', function (array $chunks, int $deleteWhenLeft) {
+    $generation = queuedRun();
+    $user = $generation->user;
+    geminiScripted($chunks, function (int $left) use ($user, $deleteWhenLeft) {
+        if ($left === $deleteWhenLeft) {
+            app(DeleteAccount::class)->handle($user);
+        }
+    });
+
+    $outcome = app(RunGeneration::class)->run($generation->id);
+
+    expect($outcome->reason)->toBe('stopped')
+        ->and($user->fresh()->status)->toBe(UserStatus::Deleted)
+        ->and(Generation::query()->whereKey($generation->id)->exists())->toBeFalse()
+        ->and(Content::query()->count())->toBe(0)
+        ->and(CreditTransaction::query()->where('reference_id', $generation->id)->exists())->toBeFalse()
+        ->and(CreditTransaction::query()->where('user_id', $user->id)->pluck('amount')->all())->toBe([5, -5])
+        ->and($user->wallet->fresh()->only(['balance', 'reserved']))->toBe(['balance' => 0, 'reserved' => 0])
+        ->and(ProviderLease::query()->count())->toBe(0);
+    Http::assertSentCount(1);
+})->with([
+    'while streaming' => [[geminiSse([['Hello', null]], null), geminiSse([[' more', 'STOP']])], 1],
+    'before the first text' => [['', '', geminiSse([['Hello', 'STOP']])], 3],
+]);

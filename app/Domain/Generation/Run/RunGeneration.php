@@ -105,6 +105,15 @@ class RunGeneration
 
         try {
             $grant = DB::transaction(function () use ($model, $generationId, $estimate, $claimToken, $config): SlotDecision {
+                // The generation row first, then the model slot: a second delivery of the same job
+                // waits here instead of holding the model while the winner records its attempt,
+                // which deadlocked (D-078).
+                $queued = Generation::query()->whereKey($generationId)->lockForUpdate()->value('status');
+
+                if ($queued !== GenerationStatus::Queued) {
+                    throw new RuntimeException('claim_lost');
+                }
+
                 $grant = $this->slots->acquire($model, ProviderSlots::PURPOSE_USER, $generationId, $estimate);
 
                 if (! $grant->granted) {

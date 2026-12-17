@@ -258,3 +258,15 @@ test('a user may start five checkouts a minute', function () {
 
     ($this->buy)()->assertStatus(429)->assertJsonPath('code', 'rate_limited');
 });
+
+test('the superadmin buys credits for their own wallet like any user', function () {
+    $admin = User::factory()->superAdmin()->create();
+    $this->stripe->answers = [stripeSession()];
+
+    $this->actingAs($admin)->postJson(route('billing.checkout'), [
+        'package_id' => $this->package->id,
+        'purchase_request_id' => $this->attempt,
+    ])->assertOk()->assertJsonPath('checkout_url', 'https://checkout.stripe.com/c/pay/cs_test_1');
+
+    expect(Payment::query()->sole()->user_id)->toBe($admin->id);
+});

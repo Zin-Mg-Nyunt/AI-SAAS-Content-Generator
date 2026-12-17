@@ -739,3 +739,10 @@ Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
 
 - Removed: the "Demo payments" note on Billing and landing Pricing, the admin "Stripe Test Mode" chip, and the test line in the receipt email, with the props that fed them.
 - Unchanged: Stripe still runs in the mode set by `STRIPE_MODE`; no money moves in Test Mode. The HLD text is not edited.
+
+## D-078 — Stage E C9 gap tests; two race bugs fixed (owner, 2026-12-17)
+
+- **Tests added (gaps 1–7 of the C9 check):** real multi-process race tests in `tests/Concurrency` (truncating, needs `pcntl`; helper `tests/Support/Concurrently.php`), killed-worker tests, deletion during a run, 100 releases and worker survival, an admin privacy scan over every admin GET route and the logs, an access matrix over every route, the full one-bonus-per-email story, and small items (superadmin purchase, refused Stripe expiry, verification link in maintenance, hidden-tab typing).
+- **Bug 1 fixed:** `GenerationEvents::append` read the last `seq` with a plain read, which in a REPEATABLE READ transaction could predate a chunk committed while waiting for the generation lock; a confirmed cancel could then fail on a duplicate key. Now a locking read. The repeated-cancel reservation read uses a locking read too.
+- **Bug 2 fixed:** two deliveries of one job at once could deadlock (model row held while the winner inserted its attempt). The claim transaction now locks the generation row before taking the model slot.
+- Still open from C9 (needs approval or the owner): Playwright E2E and browser matrix, Vue component tests, load test, real Safari check.

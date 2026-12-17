@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,6 +18,13 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
+
+// Concurrency tests (HLD C9) run steps in separate processes, which only see committed rows:
+// no wrapping transaction here. Tables are emptied before and after each test.
+pest()->extend(TestCase::class)
+    ->use(DatabaseTruncation::class)
+    ->afterEach(fn () => $this->truncateTablesForAllConnections())
+    ->in('Concurrency');
 
 /*
 |--------------------------------------------------------------------------

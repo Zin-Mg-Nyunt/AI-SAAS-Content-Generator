@@ -6,12 +6,17 @@ use App\Domain\Billing\Enums\CreditTransactionType;
 use App\Domain\Billing\Enums\SignupBonusOutcome;
 use App\Domain\Billing\Models\BonusEmailHash;
 use App\Domain\Billing\Models\CreditTransaction;
+use App\Domain\Identity\Actions\ConfirmEmailChange;
 use App\Domain\Identity\Actions\CreateGoogleUser;
+use App\Domain\Identity\Actions\DeleteAccount;
+use App\Domain\Identity\Actions\RequestEmailChange;
 use App\Domain\Identity\Actions\VerifyEmailAddress;
 use App\Models\User;
+use App\Notifications\VerifyNewEmail;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 
@@ -160,4 +165,64 @@ test('a new Google account with an unverified email gets nothing yet', function 
 
 test('the hash table has no column that links back to an account', function () {
     expect(Schema::getColumnListing('bonus_email_hashes'))->toEqualCanonicalizing(['email_hash', 'created_at']);
+});
+
+/** Registers with A, verifies, moves to B and deletes the account: A has had its bonus. */
+function spendBonusOnFirstAccount(object $test): void
+{
+    Notification::fake();
+    $test->post(route('register.store'), [
+        'name' => 'First', 'email' => 'story@example.com', 'password' => 'long-enough-password',
+        'password_confirmation' => 'long-enough-password', 'terms' => true,
+    ])->assertRedirect();
+    $user = User::query()->where('email', 'story@example.com')->sole();
+    $test->get(verifyLink($user));
+    expect(bonusBalance($user))->toBe(20);
+
+    app(RequestEmailChange::class)->handle($user, 'moved@example.com');
+    $token = null;
+    Notification::assertSentOnDemand(VerifyNewEmail::class, function (VerifyNewEmail $notification, array $channels, object $notifiable) use (&$token) {
+        $token = basename(parse_url($notification->toMail($notifiable)->actionUrl, PHP_URL_PATH));
+
+        return true;
+    });
+    app(ConfirmEmailChange::class)->handle($token);
+    expect($user->fresh()->email)->toBe('moved@example.com');
+
+    app(DeleteAccount::class)->handle($user->fresh());
+    auth()->logout();
+}
+
+describe('one bonus per email over the life of an address (F-Q1)', function () {
+    test('registering again with the first email gets no bonus, by email or by Google, in any letter case', function (Closure $registerAgain) {
+        spendBonusOnFirstAccount($this);
+
+        $again = $registerAgain($this);
+
+        expect($again->hasVerifiedEmail())->toBeTrue()
+            ->and(bonusBalance($again))->toBe(0)
+            ->and($again->signup_bonus_eligible)->toBeFalse()
+            ->and(BonusEmailHash::query()->count())->toBe(1);
+    })->with([
+        'by email, other case' => [function (object $test) {
+            $test->post(route('register.store'), [
+                'name' => 'Again', 'email' => 'Story@Example.COM', 'password' => 'long-enough-password',
+                'password_confirmation' => 'long-enough-password', 'terms' => true,
+            ])->assertRedirect();
+            $user = User::query()->where('email', 'story@example.com')->sole();
+            $test->get(verifyLink($user));
+
+            return $user->fresh();
+        }],
+        'by Google, other case' => [fn () => app(CreateGoogleUser::class)->handle('google-story', 'STORY@example.com', 'Again', emailVerified: true)],
+    ]);
+
+    test('an email that was never used still gets the bonus', function () {
+        spendBonusOnFirstAccount($this);
+
+        $fresh = app(CreateGoogleUser::class)->handle('google-fresh', 'fresh@example.com', 'Fresh', emailVerified: true);
+
+        expect(bonusBalance($fresh))->toBe(20)
+            ->and(BonusEmailHash::query()->count())->toBe(2);
+    });
 });

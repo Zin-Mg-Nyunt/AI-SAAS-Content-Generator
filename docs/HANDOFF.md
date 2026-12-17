@@ -413,3 +413,7 @@ After each step: run the affected tests, report real results, give a `git commit
 ## Update 2026-12-17 — mock UI removed (D-076, uncommitted)
 - `/dev/ui/*` no longer exists; older notes about it are history.
 - Next: Stage E (C9 gap check first), after approval.
+
+## Update 2026-12-17 — C9 gap tests and race fixes (D-078, uncommitted)
+- `tests/Concurrency` runs in separate processes against the test database (truncates; needs pcntl).
+- Next, after approval: Playwright / Vue Test Utils / load test decisions, then the D-016 pre-production gate.

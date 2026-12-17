@@ -155,7 +155,8 @@ class GenerationLifecycle
             }
 
             if ($generation->status === GenerationStatus::Cancelled) {
-                $charged = $generation->reservation()->value('status') === ReservationStatus::Finalized;
+                // Locking read: the snapshot may predate the cancel that ended it (see GenerationEvents::append).
+                $charged = $generation->reservation()->lockForUpdate()->value('status') === ReservationStatus::Finalized;
 
                 return CancelOutcome::cancelled($charged ? 'charged' : 'released');
             }

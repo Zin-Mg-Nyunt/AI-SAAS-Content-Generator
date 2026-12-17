@@ -110,6 +110,26 @@ describe('typing effect (HLD C6.2, D-027 Q6)', () => {
         expect(codePointBoundary(text, 99)).toBe(text.length);
     });
 
+    it('catches up on the first frame after a hidden tab comes back', () => {
+        const text = 'z'.repeat(2_000);
+        let state = revealArrival(
+            initialReveal(),
+            500,
+            0,
+            TYPING_LIVE_CATCH_UP_MS,
+        );
+
+        state = revealFrame(state, text, FRAME, FRAME);
+        // Hidden: the browser runs no frames while more text arrives.
+        state = revealArrival(state, 1_200, 100, TYPING_LIVE_CATCH_UP_MS);
+        state = revealArrival(state, 2_000, 5_000, TYPING_LIVE_CATCH_UP_MS);
+
+        // Back after 20 s: one frame shows everything received, in order.
+        state = revealFrame(state, text, 20_000, 20_000 - FRAME);
+
+        expect(state).toEqual({ cursor: 2_000, received: 2_000, marks: [] });
+    });
+
     it('shows everything at once for reduced motion', () => {
         const state = revealArrival(
             initialReveal(),

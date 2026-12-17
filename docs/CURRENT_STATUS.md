@@ -254,3 +254,4 @@ Open questions for the user: **none in the HLD**. Technical questions (Gemini st
 - 2026-12-16 My Tones connected (Sonnet 5.5): Create, Edit and Delete call the server (they still said "not connected"). Vitest 266, tone Pest 24, vue-tsc, build pass; create, edit, delete checked in Chrome with a temporary tone, then removed.
 - 2026-12-17 Mock-data UI preview removed (Sonnet 5.5, D-076): Pest 1014 passed, Vitest 259, build and verify-build pass, PHPStan 6 older errors.
 - 2026-12-17 Test-mode notices removed from UI and receipt email (Sonnet 5.5, D-077).
+- 2026-12-17 Stage E C9 gap tests 1–7 added; two race bugs fixed (Opus 5.5, D-078): Pest 1044 passed, Vitest 260, PHPStan 6 older errors.

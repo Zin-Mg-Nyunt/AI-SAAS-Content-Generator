@@ -19,11 +19,7 @@ let disconnect: (() => void) | null = null;
 let stopListening: (() => void) | null = null;
 
 setGenerationContentOpener((contentId) => {
-    const target = resolveNavTarget(
-        `/content/${contentId}`,
-        false,
-        page.props.preview?.routes,
-    );
+    const target = resolveNavTarget(`/content/${contentId}`);
 
     return target.available ? () => router.visit(target.href) : null;
 });

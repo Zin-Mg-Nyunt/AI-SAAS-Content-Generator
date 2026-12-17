@@ -729,3 +729,13 @@ Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
 - **Owner's rule:** after a seeder run, every model in `config('ai.gemini.models')` is ready in the UI and usable, with its limits (`RPM`, `TPM`, `RPD`, `max_concurrency`, `languages`) taken from config.
 - **Key:** `GEMINI_API_KEY` from `.env` is stored encrypted by the seeder. Without it the models are on but not offered until the admin adds a key.
 - **Re-runs (technical):** adds missing models and finishes ones with no limits; never overwrites limits, switches or a saved key.
+
+## D-076 — The mock-data UI preview is removed; the guards stay (owner, 2026-12-17; ends the preview part of D-010/D-012)
+
+- **Removed:** `app/Dev`, `routes/dev.php`, `resources/js/dev`, `resources/js/pages/dev`, their tests, the email preview, and the hooks that loaded mocks. Test-only `register…` hooks for generation and verification remain.
+- **Kept:** `.preview-only-paths`, `verify-build.mjs`, `app:verify-production` (incl. `PREVIEW_UI_ENABLED` false), the arch test, the lint rule and the `production-artifact` CI job.
+
+## D-077 — No test-mode wording in the app or emails (owner, 2026-12-17; replaces the test-mode notice in HLD B3.2)
+
+- Removed: the "Demo payments" note on Billing and landing Pricing, the admin "Stripe Test Mode" chip, and the test line in the receipt email, with the props that fed them.
+- Unchanged: Stripe still runs in the mode set by `STRIPE_MODE`; no money moves in Test Mode. The HLD text is not edited.

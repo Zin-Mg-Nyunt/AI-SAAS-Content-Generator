@@ -64,7 +64,7 @@ it('sends a verification email with a signed link that lasts 60 minutes', functi
         ->and((string) $message->render())->toContain('The link works for 60 minutes');
 });
 
-it('shows the receipt as a table and marks test payments', function () {
+it('shows the receipt as a table and without a test-mode note', function () {
     $payment = Payment::factory()->paid()->create(['credits' => 150, 'amount_cents' => 1299, 'livemode' => false]);
 
     $html = renderedMail(new PaymentReceipt($payment), $this->user);
@@ -72,12 +72,9 @@ it('shows the receipt as a table and marks test payments', function () {
     expect($html)
         ->toContain('<table')
         ->toContain('$12.99 USD')
-        ->toContain('Payment number')
-        ->toContain('This was a test payment');
+        ->toContain('Payment number');
 
-    $payment->forceFill(['livemode' => true])->save();
-
-    expect(renderedMail(new PaymentReceipt($payment), $this->user))->not->toContain('This was a test payment');
+    expect($html)->not->toContain('This was a test payment');
 });
 
 it('uses the branded reset email when a password reset is requested', function () {

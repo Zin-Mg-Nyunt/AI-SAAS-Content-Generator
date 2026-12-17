@@ -84,12 +84,7 @@ const serverActions: ContentActions = {
     },
 };
 
-let implementation: ContentActions = serverActions;
-
-/** Local UI preview only: the dev bootstrap registers a mock (D-014). */
-export function registerContentActions(actions: ContentActions): void {
-    implementation = actions;
-}
+const implementation: ContentActions = serverActions;
 
 export function useContentActions(): ContentActions {
     return {
@@ -102,12 +97,7 @@ export function useContentActions(): ContentActions {
 /** Loads the full text of one item for Copy; rejects when it can't. */
 export type ContentCopyLoader = (id: string) => Promise<ContentCopy>;
 
-let copyLoader: ContentCopyLoader | null = null;
-
-/** Local UI preview only: the preview has no saved content to fetch (D-014). */
-export function registerContentCopyLoader(loader: ContentCopyLoader): void {
-    copyLoader = loader;
-}
+const copyLoader: ContentCopyLoader | null = null;
 
 function isContentCopy(value: unknown): value is ContentCopy {
     const data = value as Partial<ContentCopy> | null;

@@ -57,12 +57,7 @@ const serverActions: ContactActions = {
     },
 };
 
-let implementation: ContactActions = serverActions;
-
-/** Local UI preview only: the dev bootstrap registers a mock (D-014). */
-export function registerContactActions(actions: ContactActions): void {
-    implementation = actions;
-}
+const implementation: ContactActions = serverActions;
 
 export function useContactActions(): ContactActions {
     return {

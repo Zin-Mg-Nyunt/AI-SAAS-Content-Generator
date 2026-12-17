@@ -26,8 +26,6 @@ export type PublicSiteSettings = GeneralSettings & {
     registration_enabled: boolean;
     signup_bonus: number;
     maintenance: MaintenanceSettings;
-    /** True while STRIPE_MODE=test: show the demo-payments note. */
-    stripe_test_mode: boolean;
 };
 
 export type MaintenanceSettings = {

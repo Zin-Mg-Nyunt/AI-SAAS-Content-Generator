@@ -30,11 +30,11 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Local UI Preview (Stage A, D-012)
+    | UI preview flag
     |--------------------------------------------------------------------------
     |
-    | Registers the mock-data UI preview under /dev/ui only when APP_ENV is
-    | "local" AND this flag is true. Never enable it on a server.
+    | The mock-data preview has been removed; nothing registers it. The flag stays
+    | because the pre-production checks require it to be false (D-012, D-016).
     |
     */
 

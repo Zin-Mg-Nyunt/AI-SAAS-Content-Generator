@@ -110,12 +110,7 @@ const serverActions: AuthActions = {
     },
 };
 
-let implementation: AuthActions = serverActions;
-
-/** Local UI preview only: the dev bootstrap registers a mock (D-014). */
-export function registerAuthActions(actions: AuthActions): void {
-    implementation = actions;
-}
+const implementation: AuthActions = serverActions;
 
 export function useAuthActions(): AuthActions {
     return {

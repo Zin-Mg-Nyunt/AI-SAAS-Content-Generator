@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
-import { AlertCircle, Check, CreditCard, Info, RotateCw } from '@lucide/vue';
+import { AlertCircle, Check, CreditCard, RotateCw } from '@lucide/vue';
 import { ref } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import LandingSection from '@/components/landing/LandingSection.vue';
@@ -89,14 +89,6 @@ function retry(): void {
                     <Check class="size-4" aria-hidden="true" />
                     New accounts get {{ settings.signup_bonus }} free credits
                     after verifying their email
-                </p>
-                <p
-                    v-if="settings.stripe_test_mode"
-                    class="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-warning"
-                >
-                    <Info class="size-4" aria-hidden="true" />
-                    Demo payments: use Stripe test cards, no real money is
-                    charged
                 </p>
             </div>
         </template>

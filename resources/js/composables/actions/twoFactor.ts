@@ -33,7 +33,7 @@ export type TwoFactorActions = {
 
 const SETTINGS_TWO_FACTOR = '/settings?tab=two-factor';
 
-let implementation: TwoFactorActions = {
+const implementation: TwoFactorActions = {
     async confirmSetup(code) {
         const answer = await sendJson('post', confirmSetupRoute.url(), {
             code,
@@ -79,11 +79,6 @@ let implementation: TwoFactorActions = {
             },
         ),
 };
-
-/** Local UI preview only: the dev bootstrap registers a mock (D-014). */
-export function registerTwoFactorActions(actions: TwoFactorActions): void {
-    implementation = actions;
-}
 
 export function useTwoFactorActions(): TwoFactorActions {
     return {

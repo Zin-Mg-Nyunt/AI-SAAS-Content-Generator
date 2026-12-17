@@ -35,13 +35,10 @@ describe('visibleSettingsTabs', () => {
 describe('settingsTabUrl', () => {
     it('sets the tab and keeps other query values', () => {
         expect(
-            settingsTabUrl(
-                '/dev/ui/settings?as=user&state=email-pending',
-                'email',
-            ),
-        ).toBe('/dev/ui/settings?as=user&state=email-pending&tab=email');
-        expect(settingsTabUrl('/dev/ui/settings?tab=profile', 'password')).toBe(
-            '/dev/ui/settings?tab=password',
+            settingsTabUrl('/settings?as=user&state=email-pending', 'email'),
+        ).toBe('/settings?as=user&state=email-pending&tab=email');
+        expect(settingsTabUrl('/settings?tab=profile', 'password')).toBe(
+            '/settings?tab=password',
         );
     });
 });

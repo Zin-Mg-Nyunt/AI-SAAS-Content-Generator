@@ -84,12 +84,7 @@ const serverActions: AdminUserActions = {
     },
 };
 
-let implementation: AdminUserActions = serverActions;
-
-/** Local UI preview only: the dev bootstrap registers a mock (D-014). */
-export function registerAdminUserActions(actions: AdminUserActions): void {
-    implementation = actions;
-}
+const implementation: AdminUserActions = serverActions;
 
 export function useAdminUserActions(): AdminUserActions {
     return {

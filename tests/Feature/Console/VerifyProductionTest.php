@@ -39,8 +39,8 @@ it('fails and names the preview-only paths still present in the artifact', funct
     [$exitCode, $output] = verifyProductionOutput();
 
     expect($exitCode)->toBe(1);
-    expectCheck($output, 'no preview-only or test-only paths in the artifact (present: app/Dev, routes/dev.php', 'FAIL');
-    expectCheck($output, 'App\\Dev classes are not loadable', 'FAIL');
+    expectCheck($output, 'no preview-only or test-only paths in the artifact (present: tests', 'FAIL');
+    expectCheck($output, 'App\\Dev classes are not loadable', 'PASS');
 });
 
 it('fails when debug or the preview flag are switched on in production', function () {

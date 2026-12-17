@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3';
-import { CircleAlert } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import BillingSummary from '@/components/billing/BillingSummary.vue';
@@ -24,7 +23,7 @@ import type {
 
 /**
  * Credit & Billing (HLD A6 U5, U5a, B3.2, B3.3, design User_Application_Page
- * PDF 2 p1–p5): balance cards, packages (Stripe Checkout in Test Mode),
+ * PDF 2 p1–p5): balance cards, packages (Stripe Checkout),
  * the payment return and the unified transaction history.
  *
  * The success return never adds credits: while the returned payment is
@@ -218,16 +217,7 @@ function filterTransactions(patch: Partial<TransactionFilters>): void {
     <PageHeader
         title="Credit & Billing"
         description="One-time credit packs in USD. 1 credit per completed generation; failed or cut-off ones are free."
-    >
-        <template v-if="page.props.stripeTestMode" #actions>
-            <p
-                class="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-xs font-medium"
-            >
-                <CircleAlert class="size-3.5 text-warning" aria-hidden="true" />
-                Demo payments: use Stripe test cards, no real money is charged
-            </p>
-        </template>
-    </PageHeader>
+    />
 
     <CheckoutBanner v-if="banner" :banner="banner" />
 

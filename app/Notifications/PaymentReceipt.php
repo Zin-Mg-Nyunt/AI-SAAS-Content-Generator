@@ -46,7 +46,6 @@ class PaymentReceipt extends Notification implements ShouldQueue
                 'amount' => '$'.number_format($payment->amount_cents / 100, 2).' '.strtoupper($payment->currency),
                 'paidAt' => $payment->paid_at?->format('j M Y, H:i').' UTC',
                 'paymentNumber' => $payment->id,
-                'isTestPayment' => ! $payment->livemode,
                 'billingUrl' => route('billing'),
                 'salutation' => app(MailBranding::class)->salutation(),
             ]);

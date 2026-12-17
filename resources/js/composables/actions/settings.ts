@@ -263,12 +263,7 @@ const serverActions: SettingsActions = {
         }),
 };
 
-let implementation: SettingsActions = serverActions;
-
-/** Local UI preview only: the dev bootstrap registers a mock (D-014). */
-export function registerSettingsActions(actions: SettingsActions): void {
-    implementation = actions;
-}
+const implementation: SettingsActions = serverActions;
 
 export function useSettingsActions(): SettingsActions {
     return {

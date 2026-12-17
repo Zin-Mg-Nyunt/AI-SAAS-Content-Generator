@@ -16,8 +16,8 @@ describe('authModeUrl', () => {
     });
 
     it('drops the preview state and keeps the preview path', () => {
-        expect(authModeUrl('/dev/ui/auth?state=login-invalid', 'forgot')).toBe(
-            '/dev/ui/auth?mode=forgot',
+        expect(authModeUrl('/auth?state=login-invalid', 'forgot')).toBe(
+            '/auth?mode=forgot',
         );
     });
 });

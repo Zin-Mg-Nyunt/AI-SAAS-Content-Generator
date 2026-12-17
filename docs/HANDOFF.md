@@ -409,3 +409,7 @@ After each step: run the affected tests, report real results, give a `git commit
 
 ## Update 2026-12-16 — My Tones connected (uncommitted)
 - Next: the owner's browser testing, then Stage E.
+
+## Update 2026-12-17 — mock UI removed (D-076, uncommitted)
+- `/dev/ui/*` no longer exists; older notes about it are history.
+- Next: Stage E (C9 gap check first), after approval.

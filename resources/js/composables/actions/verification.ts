@@ -60,7 +60,7 @@ const serverActions: VerificationActions = {
 
 let implementation: VerificationActions = serverActions;
 
-/** Local UI preview only: the dev bootstrap registers a mock (D-014). */
+/** Lets tests replace the server calls. */
 export function registerVerificationActions(
     actions: VerificationActions,
 ): void {

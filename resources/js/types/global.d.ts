@@ -30,18 +30,8 @@ declare module '@inertiajs/core' {
              * Shared from Stage D; in the preview only on some mock states.
              */
             generationTracking?: GenerationTracking;
-            /** Stripe runs in Test Mode (HLD B3.2): show the "Demo payments" note. */
-            stripeTestMode?: boolean;
             /** Maintenance mode (HLD B5.7): shared on every page from Stage C. */
             maintenance?: { enabled: boolean; message: string };
-            /** Local UI preview only (D-012); never shared by production code. */
-            preview?: {
-                enabled: true;
-                persona: 'guest' | 'unverified' | 'user' | 'admin';
-                maintenance: boolean;
-                /** Real path => preview path for screens with a preview route. */
-                routes: Record<string, string>;
-            };
             [key: string]: unknown;
         };
     }

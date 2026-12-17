@@ -14,12 +14,6 @@
 | Payment number | {{ $paymentNumber }} |
 </x-mail::table>
 
-@if ($isTestPayment)
-<x-mail::panel>
-This was a test payment. No real money was charged.
-</x-mail::panel>
-@endif
-
 <x-mail::button :url="$billingUrl">
 View your credits
 </x-mail::button>

@@ -32,7 +32,7 @@ function send(
     });
 }
 
-let implementation: ToneActions = {
+const implementation: ToneActions = {
     create: (fields) =>
         send('post', store.url(), fields, "We couldn't create the tone."),
     update: (id, fields) =>
@@ -40,11 +40,6 @@ let implementation: ToneActions = {
     remove: (id) =>
         send('delete', destroy.url(id), {}, "We couldn't delete the tone."),
 };
-
-/** Local UI preview only: the dev bootstrap registers a mock (D-014). */
-export function registerToneActions(actions: ToneActions): void {
-    implementation = actions;
-}
 
 export function useToneActions(): ToneActions {
     return {

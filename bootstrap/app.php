@@ -27,15 +27,6 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             // Outside the `web` group: no session, no CSRF token; the signature is checked instead.
             Route::post('stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
-
-            // Local-only mock UI preview (D-012, D-015). Three independent locks: the local
-            // environment, PREVIEW_UI_ENABLED, and routes/dev.php being present at all
-            // (it is left out of production artifacts). Never references App\Dev classes.
-            $previewRoutes = base_path('routes/dev.php');
-
-            if (app()->environment('local') && config('app.preview_ui_enabled') === true && is_file($previewRoutes)) {
-                Route::middleware('web')->group($previewRoutes);
-            }
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

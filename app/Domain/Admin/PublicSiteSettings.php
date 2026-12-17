@@ -2,7 +2,6 @@
 
 namespace App\Domain\Admin;
 
-use App\Domain\Billing\StripeConfig;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -14,7 +13,7 @@ class PublicSiteSettings
     public function __construct(private SettingsRepository $settings) {}
 
     /**
-     * @return array{site_name: string, description: string, logo_url: string|null, favicon_url: string|null, support_email: string|null, social_links: array<string, string>, registration_enabled: bool, signup_bonus: int, maintenance: array{enabled: bool, message: string}, stripe_test_mode: bool}
+     * @return array{site_name: string, description: string, logo_url: string|null, favicon_url: string|null, support_email: string|null, social_links: array<string, string>, registration_enabled: bool, signup_bonus: int, maintenance: array{enabled: bool, message: string}}
      */
     public function toArray(): array
     {
@@ -37,7 +36,6 @@ class PublicSiteSettings
                 'enabled' => filter_var($maintenance['enabled'], FILTER_VALIDATE_BOOL),
                 'message' => (string) $maintenance['message'],
             ],
-            'stripe_test_mode' => ! StripeConfig::livemode(),
         ];
     }
 

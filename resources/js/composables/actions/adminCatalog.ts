@@ -153,14 +153,7 @@ const serverActions: AdminCatalogActions = {
     },
 };
 
-let implementation: AdminCatalogActions = serverActions;
-
-/** Local UI preview only: the dev bootstrap registers a mock (D-014). */
-export function registerAdminCatalogActions(
-    actions: AdminCatalogActions,
-): void {
-    implementation = actions;
-}
+const implementation: AdminCatalogActions = serverActions;
 
 export function useAdminCatalogActions(): AdminCatalogActions {
     return {

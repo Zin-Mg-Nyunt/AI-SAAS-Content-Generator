@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Production isolation rules (D-012): preview-only code lives in App\Dev and
- * test-only code in Tests\; production code must reference neither.
+ * Production isolation rules (D-012): App\Dev is reserved for preview-only code and
+ * Tests\ for test-only code; production code must reference neither.
  */
 
 arch('preview-only code is used only by other preview-only code')

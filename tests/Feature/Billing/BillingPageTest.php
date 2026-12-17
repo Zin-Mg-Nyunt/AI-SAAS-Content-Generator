@@ -49,14 +49,7 @@ test('it shows the balance, active packages and an empty history', function () {
         ->where('packages.0.id', $this->package->id)
         ->where('selectedPackageId', null)
         ->has('transactions.data', 0)
-        ->where('checkout', null)
-        ->where('stripeTestMode', true));
-});
-
-test('the test payment note goes away in live mode', function () {
-    config(['services.stripe.mode' => 'live']);
-
-    expect(($this->props)()['stripeTestMode'])->toBeFalse();
+        ->where('checkout', null));
 });
 
 test('a package from the address is selected only while it is for sale', function () {

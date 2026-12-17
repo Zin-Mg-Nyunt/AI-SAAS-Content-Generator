@@ -57,12 +57,7 @@ const serverActions: BillingActions = {
     },
 };
 
-let implementation: BillingActions = serverActions;
-
-/** Local UI preview only: the dev bootstrap registers a mock (D-014). */
-export function registerBillingActions(actions: BillingActions): void {
-    implementation = actions;
-}
+const implementation: BillingActions = serverActions;
 
 export function useBillingActions(): BillingActions {
     return {

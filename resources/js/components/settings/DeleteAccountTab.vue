@@ -8,7 +8,7 @@ import SettingsCard from './SettingsCard.vue';
 
 /**
  * Delete Account tab (HLD U6, B1.4, F-Q3, design p12). Never shown to a superadmin
- * (D-039). Deleting needs a verified email (D-044), so it is off until then.
+ * (D-039). Unverified users may delete too (HLD A2, D-079).
  */
 defineProps<{
     user: User;
@@ -39,18 +39,8 @@ const open = ref(false);
             </li>
         </ul>
 
-        <p
-            v-if="!user.email_verified_at"
-            class="text-[13px] text-muted-foreground"
-        >
-            Verify your email address first to delete your account.
-        </p>
-
         <template #footer>
-            <Button
-                variant="destructive"
-                :disabled="!user.email_verified_at"
-                @click="open = true"
+            <Button variant="destructive" @click="open = true"
                 >Delete my account</Button
             >
         </template>

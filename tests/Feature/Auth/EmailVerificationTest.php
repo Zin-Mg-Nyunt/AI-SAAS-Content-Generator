@@ -21,7 +21,8 @@ test('email verification screen can be rendered', function () {
 test('unverified users are redirected to the email verification prompt', function () {
     $user = User::factory()->unverified()->create();
 
-    $response = $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'password']);
+    // Starting a generation spends credit, so it needs a verified email (HLD A2).
+    $response = $this->actingAs($user)->post(route('generations.store'));
 
     $response->assertRedirect(route('verification.notice'));
 });

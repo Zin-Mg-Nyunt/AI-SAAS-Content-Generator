@@ -401,7 +401,7 @@ After each step: run the affected tests, report real results, give a `git commit
 ## Update 2026-12-16 — 11.4, 11.5, Dashboard and 11.6 done (uncommitted)
 - Phase 11 is built. See D-074 and the CURRENT_STATUS entry of the same date.
 - Owner to try in the browser: Settings tabs, turning 2FA on and off, a new device, Google connect/unlink, Quick Generate on `/dashboard`.
-- Open: HLD A2 lets unverified users delete their account, the route still requires `verified`; `resources/js/pages/Dashboard.vue` (starter placeholder) is now unused and can be deleted; `password-if-set` middleware is unused.
+- Closed by D-079: unverified users can delete their account; Dashboard.vue and password-if-set removed.
 - The dev database's Gemini provider and model are off with no limits, so the form shows "No AI model available" (set up in Admin → AI Providers).
 - `config/ai.php` has uncommitted edits (limits, concurrency, languages, fixed model id) not made as part of these steps; no code reads the new keys as far as searched.
 - Next: Stage E (testing and hardening), after approval.

@@ -159,3 +159,14 @@ test('a session Stripe refuses to expire is left to the webhook, and the other s
         'stripe_code' => 'checkout_session_not_expirable',
     ]);
 });
+
+test('an unverified user can delete their own account', function () {
+    $user = User::factory()->unverified()->create();
+
+    $this->actingAs($user)
+        ->delete(route('profile.destroy'), ['password' => 'password', 'confirmation' => 'DELETE'])
+        ->assertRedirect('/');
+
+    $this->assertGuest();
+    expect($user->fresh()->status)->toBe(UserStatus::Deleted);
+});

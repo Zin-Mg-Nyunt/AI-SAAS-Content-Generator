@@ -255,3 +255,4 @@ Open questions for the user: **none in the HLD**. Technical questions (Gemini st
 - 2026-12-17 Mock-data UI preview removed (Sonnet 5.5, D-076): Pest 1014 passed, Vitest 259, build and verify-build pass, PHPStan 6 older errors.
 - 2026-12-17 Test-mode notices removed from UI and receipt email (Sonnet 5.5, D-077).
 - 2026-12-17 Stage E C9 gap tests 1–7 added; two race bugs fixed (Opus 5.5, D-078): Pest 1044 passed, Vitest 260, PHPStan 6 older errors.
+- 2026-12-17 Unverified users can delete their account; unused Dashboard.vue and password-if-set removed (Opus 5.5, D-079).

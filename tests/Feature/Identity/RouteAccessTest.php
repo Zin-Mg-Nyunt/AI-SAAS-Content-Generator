@@ -28,8 +28,8 @@ const PUBLIC_ROUTES = [
     'email-change.confirm', 'email-change.apply', 'stripe.webhook', 'storage.local', 'storage.local.upload',
 ];
 
-/** Signed-in actions that need a verified email: they spend, buy or delete (HLD A2). */
-const VERIFIED_ROUTES = ['generations.store', 'billing.checkout', 'profile.destroy'];
+/** Signed-in actions that need a verified email: they spend or buy (HLD A2). */
+const VERIFIED_ROUTES = ['generations.store', 'billing.checkout'];
 
 /** @return list<RoutingRoute> the application's routes; dev-only tool routes start with "_" */
 function applicationRoutes(): array
@@ -107,7 +107,7 @@ test('a suspended user is refused on every signed-in page', function () {
     }
 });
 
-test('an unverified user may look around but not spend, buy or delete', function () {
+test('an unverified user may look around but not spend or buy', function () {
     $user = User::factory()->unverified()->create();
 
     foreach (VERIFIED_ROUTES as $name) {

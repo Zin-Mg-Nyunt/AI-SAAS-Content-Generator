@@ -60,8 +60,8 @@ Route::middleware(['auth'])->group(function () {
     });
 });
 
-// Only account deletion still needs a verified email (D-044).
-Route::middleware(['auth', 'verified'])->group(function () {
+// Account deletion, unverified users included (HLD A2, D-079).
+Route::middleware(['auth'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 

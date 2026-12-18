@@ -746,3 +746,8 @@ Owner-approved after the Opus review of phase 8 (built by Opus 5.5).
 - **Bug 1 fixed:** `GenerationEvents::append` read the last `seq` with a plain read, which in a REPEATABLE READ transaction could predate a chunk committed while waiting for the generation lock; a confirmed cancel could then fail on a duplicate key. Now a locking read. The repeated-cancel reservation read uses a locking read too.
 - **Bug 2 fixed:** two deliveries of one job at once could deadlock (model row held while the winner inserted its attempt). The claim transaction now locks the generation row before taking the model slot.
 - Still open from C9 (needs approval or the owner): Playwright E2E and browser matrix, Vue component tests, load test, real Safari check.
+
+## D-079 — Unverified users may delete their account; unused files removed (owner, 2026-12-17; closes the open item under D-044)
+
+- `DELETE /settings/profile` no longer needs `verified` (HLD A2); the Delete Account tab is enabled for unverified users. The same password / Google re-auth and DELETE confirmation apply. Only generating and buying still need a verified email.
+- Removed: the unused starter page `resources/js/pages/Dashboard.vue` and the unused `password-if-set` middleware (`RequirePasswordIfSet`).
